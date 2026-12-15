@@ -1,0 +1,122 @@
+/*
+ * The motion layer (v0.4). Every moment here runs only on a real event and
+ * only at :root[data-motion="full"] (motionPolicy.ts sets it: the in-app
+ * setting, with the OS reduce preference forcing "off"). The default CSS of
+ * each element is its final state, so Reduced and Off show it at once.
+ * Only transform, opacity and stroke-dashoffset are animated.
+ *
+ * Event moments are additionally wrapped in
+ * @media (prefers-reduced-motion: no-preference), so nothing moves before the
+ * script has set data-motion.
+ */
+
+/* ---------- Off: nothing moves --------------------------------------- */
+:root[data-motion="off"] {
+  --dur-press: 0ms;
+  --dur-fast: 0ms;
+  --dur-pop: 0ms;
+  --dur-panel: 0ms;
+}
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Indicators (meters, the stop-to-target bar) glide to a new value only at
+   Full; otherwise they jump to it. */
+:root:not([data-motion="full"]) .ae-range__fill,
+:root:not([data-motion="full"]) .ae-range__rail,
+:root:not([data-motion="full"]) .ae-meter__fill {
+  transition: none;
+}
+
+/* ---------- Reduced: fades and colour stay, slides and scales go ------ */
+:root[data-motion="reduced"] :active {
+  transform: none !important;
+}
+:root[data-motion="reduced"] .ae-dialog__box,
+:root[data-motion="reduced"] .ae-liverun__menu,
+:root[data-motion="reduced"] .ae-more__pop[data-open] {
+  animation-name: ae-motion-fade !important;
+}
+@keyframes ae-motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Trade flow: a row that really arrived ------------------- */
+  /* A new fill, open position or closed cycle slides in by 6 px and its
+     row is lit for a moment, then fades back. 900 ms in all; the slide
+     itself is 220 ms. The light is an overlay whose opacity fades, so no
+     colour is repainted per frame. */
+  :root[data-motion="full"] tr[data-arrived] > td {
+    animation: ae-row-in 220ms var(--ease-out) both;
+  }
+  :root[data-motion="full"] tr[data-arrived] > td:first-child {
+    position: relative;
+  }
+  :root[data-motion="full"] tr[data-arrived] > td:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: var(--accent);
+    pointer-events: none;
+    animation: ae-row-mark 900ms var(--ease-out) both;
+  }
+
+  /* ---------- Status: a bot that started, paused or stopped ----------- */
+  :root[data-motion="full"] [data-state-changed] .ae-status__dot,
+  :root[data-motion="full"] .ae-status__dot[data-state-changed] {
+    animation: ae-state-dot 320ms var(--ease-out) both;
+  }
+  :root[data-motion="full"] .ae-status[data-state-changed] {
+    animation: ae-state-in 200ms var(--ease-out) both;
+  }
+
+  /* ---------- Backtest: dots of the multi-start strip ----------------- */
+  :root[data-motion="full"] .ae-strip[data-reveal] .ae-strip__dot {
+    animation: ae-dot-in 180ms var(--ease-out) calc(var(--i, 0) * var(--strip-step, 40ms)) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+@keyframes ae-row-in {
+  from {
+    opacity: 0.4;
+    translate: 0 -6px;
+  }
+}
+@keyframes ae-row-mark {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ae-state-dot {
+  from {
+    scale: 0.4;
+    opacity: 0.3;
+  }
+}
+@keyframes ae-state-in {
+  from {
+    opacity: 0.55;
+  }
+}
+@keyframes ae-dot-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}

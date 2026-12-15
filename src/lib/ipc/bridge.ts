@@ -1,0 +1,84 @@
+/**
+ * Thin bridge to the Rust core. Every IPC module goes through here so the
+ * "are we inside Tauri?" check and the dynamic `invoke` import live in one place.
+ *
+ * In a plain browser (Vite dev without the Tauri shell) `inTauri()` is false and
+ * each IPC module supplies its own in-memory mock, so the whole UI is
+ * developable and reviewable without building the desktop binary.
+ */
+
+import { localizeError } from "@/lib/errorText";
+
+/** True when running inside the Tauri shell (vs. a plain browser). */
+export function inTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+/**
+ * Runs a browser-preview fallback, in the dev build only.
+ *
+ * Some previews are fail-open by design (the vault opens for any password,
+ * membership answers "active, aleph"), so dev mocks must not be in the release
+ * bundle. `import.meta.env.DEV` makes the released bundle reject here, but the
+ * bundler cannot see that `load` is then never called, so on its own every
+ * mock was still emitted as an unused chunk. The `aleph:strip-dev-mocks` plugin
+ * (vite.config.ts) replaces each `import("./x.mock")` in a build, and
+ * scripts/check-no-dev-mocks.cjs fails `npm run build` if a mock reaches dist/.
+ */
+export async function devMock<M, T>(load: () => Promise<M>, run: (mock: M) => Promise<T>): Promise<T> {
+  if (!import.meta.env.DEV) {
+    throw new Error("No browser fallback in this build. Run the desktop application.");
+  }
+  return run(await load());
+}
+
+/** Invoke a Rust command. Only call when `inTauri()` is true. */
+export async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke: tauriInvoke } = await import("@tauri-apps/api/core");
+  return tauriInvoke<T>(cmd, args);
+}
+
+/** Undoes a subscription made with `listenEvent`. */
+export type Unlisten = () => void;
+
+/**
+ * Subscribes to an event the Rust side pushes.
+ *
+ * Every other channel in this app is the UI asking a question. This one exists
+ * because the vault can lock itself while nobody is asking (auto-lock), and a
+ * panel that keeps showing an unlocked vault until the next action fails is a
+ * security control the user cannot see working.
+ *
+ * Outside the Tauri shell there is nothing to listen to, so this resolves to a
+ * no-op rather than throwing — a browser preview has no backend to push.
+ */
+export async function listenEvent<T>(event: string, handler: (payload: T) => void): Promise<Unlisten> {
+  if (!inTauri()) return () => undefined;
+  const { listen } = await import("@tauri-apps/api/event");
+  const unlisten = await listen<T>(event, (e) => handler(e.payload));
+  return () => unlisten();
+}
+
+/**
+ * Extracts a human message from a rejected IPC call. Tauri rejects a
+ * `Result<_, String>` command with the raw STRING (not an `Error`), so a plain
+ * `e.message` / `instanceof Error` check would hide the real reason behind a
+ * generic fallback. Handles string | Error | anything.
+ *
+ * Rust rejects with stable codes (`vaultWrongPassword`, `code|detail`); a code
+ * known under `errors.*` comes back in the user's language (localizeError).
+ * Codes owned by other namespaces (`strategy.errors.*`, `backtest.errors.*`)
+ * are not under `errors.*`, so they pass through raw for their own renderers.
+ */
+/** The rejection as Rust sent it ("code|detail"), never localized: for callers that branch on the code. */
+export function rawError(e: unknown, fallback: string): string {
+  if (typeof e === "string" && e.trim()) return e;
+  if (e instanceof Error && e.message) return e.message;
+  return fallback;
+}
+
+export function errorMessage(e: unknown, fallback: string): string {
+  if (typeof e === "string" && e.trim()) return localizeError(e);
+  if (e instanceof Error && e.message) return localizeError(e.message);
+  return fallback;
+}

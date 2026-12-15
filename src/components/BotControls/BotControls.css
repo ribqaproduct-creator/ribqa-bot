@@ -1,0 +1,123 @@
+/* A bot's control group: state in words, then its actions, same order everywhere. */
+.ae-botctl {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The buttons: one line that never wraps, so the destructive action (last,
+   outlined red) is never under or over the primary. 12px between targets,
+   each at least 32px tall (36px on a bot's page). Owner, 13 Dec 2026. */
+.ae-botctl__btns {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ae-botctl__btns > .ae-btn {
+  flex: none;
+  white-space: nowrap;
+}
+/* In a table row: 4px above and below, so two rows' targets sit 8px apart. */
+.ae-botctl[data-size="xs"] {
+  padding-block: var(--space-1);
+}
+.ae-botctl[data-size="xs"] .ae-botctl__btns > .ae-btn {
+  height: auto;
+  min-height: 32px;
+}
+.ae-botctl[data-size="sm"] .ae-botctl__btns > .ae-btn {
+  height: auto;
+  min-height: 36px;
+}
+/* A table too narrow for the row (nothing left to fold: DataTable's last
+   resort): the buttons stay side by side and their labels wrap onto two
+   lines instead, so the destructive action still never moves under the
+   primary. */
+.ae-dt[data-stack-actions] .ae-botctl__btns > .ae-btn {
+  inline-size: 9.5em;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+  padding-block: var(--space-1);
+}
+/* Delete has no outline of its own (it can be undone), but reads as an end. */
+.ae-botctl__btns > .ae-btn[data-control="delete"] {
+  color: var(--danger-text);
+}
+
+/* The line next to the controls: what the click did, or why not. Empty until a message. */
+.ae-botctl__msg:empty {
+  display: none;
+}
+.ae-botctl__msg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ae-botctl__msg[data-tone="error"] {
+  background: var(--danger-subtle);
+  color: var(--danger-text);
+}
+.ae-botctl__items {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: var(--space-3);
+  list-style: none;
+}
+.ae-botctl__items li[data-ok="true"] {
+  color: var(--text-muted);
+}
+.ae-botctl__dismiss {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-md, 1rem);
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--space-1);
+}
+
+/* One-click Delete's Undo line, above the status bar on every page. */
+.ae-undobar:empty {
+  display: none;
+}
+.ae-undobar {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--statusbar-h) + var(--space-3));
+  z-index: 40;
+  display: grid;
+  gap: var(--space-1);
+  max-width: min(480px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-md);
+}
+.ae-undobar__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ae-undobar__line[data-tone="error"] {
+  color: var(--danger-text);
+}
+
+/* The control bar at the top of a bot's page: controls, then their line. */
+.ae-botbar {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}

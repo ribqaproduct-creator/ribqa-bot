@@ -1,0 +1,51 @@
+name: macOS build and test
+
+# Apple silicon runner, no secrets: tests, then an unsigned .app as a smoke
+# build. Signing and notarization stay on the owner's Mac
+# (scripts/build-macos.sh).
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Rust 1.97 (the release toolchain)
+        run: |
+          rustup toolchain install 1.97 --profile minimal --target aarch64-apple-darwin
+          rustup default 1.97
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: macos-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: npm ci
+        run: npm ci
+      - name: Locale parity
+        run: npm run check:i18n
+      - name: Typecheck
+        run: npm run typecheck
+      - name: vitest
+        run: npm test
+      - name: Frontend build (no dev mocks)
+        run: npm run build
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --locked
+      - name: Unsigned app (smoke build)
+        run: npm run tauri:release -- --bundles app --no-sign
+      - name: No home-folder paths in the binary
+        run: node scripts/check-no-home-paths.cjs src-tauri/target/release/bundle/macos

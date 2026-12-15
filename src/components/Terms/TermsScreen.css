@@ -1,0 +1,34 @@
+/* The once-per-version terms acceptance: one narrow column of plain text. */
+
+.ae-terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 640px;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.ae-terms p {
+  margin: 0;
+}
+
+.ae-terms__docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.ae-terms__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ae-terms__check input {
+  accent-color: var(--accent);
+  margin-block-start: 3px;
+  flex: none;
+}

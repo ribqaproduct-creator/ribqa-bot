@@ -1,0 +1,33 @@
+/* Crash replay: the summary line and its table (light and dark use the same tokens). */
+.ae-crash__summary {
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ae-crash__summary[data-tone="down"] {
+  color: var(--pnl-down);
+}
+.ae-crash__sub {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+}
+.ae-crash__meta {
+  margin-top: var(--space-2);
+  font-size: var(--text-2xs);
+}
+/* One line per kind of refusal, in place of a refusal sentence per window
+   (8 Dec 2026): normal wrapping, full panel width, start-aligned. */
+.ae-crash__note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.ae-crash__note[data-tone="warn"] {
+  color: var(--warn-text);
+}
+.ae-crash__summary[data-tone="warn"] {
+  color: var(--warn-text);
+}

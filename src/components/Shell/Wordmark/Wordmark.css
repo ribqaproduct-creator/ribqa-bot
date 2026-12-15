@@ -1,0 +1,12 @@
+/* Same colour as the Lens ring (tokens.css sets --lens-ring per theme), as in
+   the brand lockups. */
+.ae-wordmark {
+  display: block;
+  flex: none;
+  fill: var(--lens-ring, var(--text));
+}
+@media (forced-colors: active) {
+  .ae-wordmark {
+    fill: CanvasText;
+  }
+}

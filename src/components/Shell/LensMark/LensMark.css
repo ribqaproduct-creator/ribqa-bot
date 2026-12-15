@@ -1,0 +1,89 @@
+/*
+ * LensMark. The default (and reduced-motion) state is the final, static mark:
+ * ring drawn, dot shown, sequence dots hidden. Motion is opted into inside
+ * prefers-reduced-motion: no-preference only, using stroke-dashoffset on the
+ * ring plus transform and opacity.
+ *
+ * Signature timeline (~1.15 s, once): ring draws 0-300 ms, dot appears
+ * 240-460 ms, five small dots pulse in turn 440-1150 ms (260 ms each,
+ * 110 ms apart).
+ */
+.lens-mark {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  overflow: visible;
+}
+.lens-mark__ring {
+  stroke: var(--lens-ring, var(--text));
+}
+.lens-mark__dot,
+.lens-mark__seq {
+  fill: var(--lens-dot, var(--accent));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lens-mark__seq {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lens-mark[data-animate="signature"] .lens-mark__ring {
+    stroke-dasharray: 1;
+    animation: lens-draw 300ms var(--ease-out) both;
+  }
+  .lens-mark[data-animate="signature"] .lens-mark__dot {
+    animation: lens-dot-in 220ms var(--ease-out) 240ms both;
+  }
+  .lens-mark[data-animate="signature"] .lens-mark__seq {
+    animation: lens-seq 260ms var(--ease-out) calc(440ms + var(--i, 0) * 110ms) both;
+  }
+  .lens-mark[data-animate="running"] .lens-mark__dot {
+    animation: lens-breathe 2400ms var(--ease-in-out) infinite;
+  }
+}
+
+@keyframes lens-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lens-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lens-seq {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+/* Slow and small: a status cue, not an attention grabber. */
+@keyframes lens-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(0.82);
+  }
+}

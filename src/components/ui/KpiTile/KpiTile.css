@@ -1,0 +1,95 @@
+/* Label pinned to the top so a row of tiles reads on one line even when one
+   tile carries a meter or a note. */
+.ae-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: var(--tile-h);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  min-width: 0;
+}
+/* In a KpiGrid the tile has a definite width from its track, so it can be
+   a size container: the value scales down with the tile (see below). */
+.ae-kpigrid > .ae-kpi {
+  container-type: inline-size;
+}
+.ae-kpi__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ae-kpi__warn {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--warn-subtle);
+  color: var(--warn-text);
+  font-weight: 700;
+  font-size: 10px;
+}
+.ae-kpi__value {
+  font-family: var(--font-mono);
+  /* A large balance (1,234,567.89 USDT) fits a narrow tile: the figure
+     shrinks with the tile down to --text-sm, then the unit wraps under it.
+     Outside a KpiGrid there is no container and the clamp keeps --text-md. */
+  font-size: clamp(var(--text-sm), 8.5cqi, var(--text-md));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow-wrap: normal;
+}
+.ae-kpi__value[data-tone="up"] {
+  color: var(--pnl-up);
+}
+.ae-kpi__value[data-tone="down"] {
+  color: var(--pnl-down);
+}
+.ae-kpi__value[data-tone="muted"] {
+  color: var(--pnl-flat);
+}
+.ae-kpi__note {
+  font-size: var(--text-2xs);
+  color: var(--text-subtle);
+  /* Notes carry figures (cap, free, split); they wrap rather than hide them. */
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ae-kpi__skel {
+  display: block;
+  height: 18px;
+  width: 60%;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+
+.ae-meter {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ae-meter__fill {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  transform-origin: left center;
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+.ae-meter[data-tone="warn"] .ae-meter__fill {
+  background: var(--warn);
+}
+.ae-meter[data-tone="danger"] .ae-meter__fill {
+  background: var(--danger);
+}

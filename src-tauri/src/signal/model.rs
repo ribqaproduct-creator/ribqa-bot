@@ -1,0 +1,168 @@
+//! Signal types.
+//!
+//! `Signal` mirrors the Sentinel wire format 1:1: the JSON of an SSE `signal`
+//! event and of each `/api/public/signals/pending` row. Field names stay
+//! snake_case on purpose, matching that JSON, rather than our usual camelCase
+//! convention for types we design ourselves.
+//!
+//! Parsing is deliberately tolerant (`mode` is an open string, `tp` and
+//! `confluence` may be null): one unexpected value must not drop the whole
+//! signal.
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    Long,
+    Short,
+}
+
+impl Direction {
+    /// The wire and storage text, identical to the serde form.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Direction::Long => "long",
+            Direction::Short => "short",
+        }
+    }
+
+    /// Exactly "long" or "short"; any other text is not a direction.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "long" => Some(Direction::Long),
+            "short" => Some(Direction::Short),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConfluenceItem {
+    pub source: String,
+    #[serde(default)]
+    pub score: f64,
+    #[serde(default)]
+    pub weighted: f64,
+}
+
+/// Sentinel's position-management plan. Every level is in R, where
+/// R = |entry − sl| of the SIGNAL. Absent fields disable that leg.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct ManagementPlan {
+    #[serde(default)]
+    pub breakeven_at_r: Option<f64>,
+    #[serde(default)]
+    pub partial_at_r: Option<f64>,
+    #[serde(default)]
+    pub partial_fraction: Option<f64>,
+}
+
+/// A live trade signal exactly as Sentinel emits it on the SSE stream.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Signal {
+    pub id: String,
+    pub symbol: String,
+    #[serde(default)]
+    pub timeframe: Option<String>,
+    /// "spot" | "futures": the Binance market the signal was published
+    /// on (its candles, its outcome). Absent on older payloads.
+    #[serde(default)]
+    pub market_type: Option<String>,
+    pub direction: Direction,
+    /// "smc_only" | "ind_only" | "hybrid" | … — open-ended on purpose: a new
+    /// mode upstream must not make every signal unparseable.
+    #[serde(default)]
+    pub mode: String,
+    pub entry: f64,
+    /// TP ladder; TP1 = tp[0]. JSON null reads as empty (refused later as
+    /// incoherent geometry, never a crash).
+    #[serde(default, deserialize_with = "null_as_empty")]
+    pub tp: Vec<f64>,
+    pub sl: f64,
+    #[serde(default)]
+    pub confidence: f64,
+    /// "Bull" | "Bear" | "Sideways" | "Transition" — display-only.
+    #[serde(default)]
+    pub regime: Option<String>,
+    #[serde(default, deserialize_with = "null_as_empty")]
+    pub confluence: Vec<ConfluenceItem>,
+    /// Most-specific matched confluence combo ("stophunt_snap", …) or absent.
+    #[serde(default)]
+    pub combo: Option<String>,
+    #[serde(default)]
+    pub rr: f64,
+    #[serde(default)]
+    pub investment_score: Option<f64>,
+    /// True when this signal replaces older ones for the same
+    /// symbol+timeframe; buffered unfilled predecessors are dropped.
+    #[serde(default)]
+    pub regenerated: bool,
+    #[serde(default)]
+    pub regenerated_at: Option<String>,
+    #[serde(default)]
+    pub management_plan: Option<ManagementPlan>,
+    #[serde(default)]
+    pub instrumentation: Option<serde_json::Map<String, serde_json::Value>>,
+    pub expires_at: String,
+    pub created_at: String,
+}
+
+impl Signal {
+    pub fn tp1(&self) -> Option<f64> {
+        self.tp.first().copied()
+    }
+
+    /// Key used for regeneration and the one-position-per-market rule.
+    pub fn market_key(&self) -> (String, String) {
+        (
+            self.symbol.clone(),
+            self.timeframe.clone().unwrap_or_default(),
+        )
+    }
+}
+
+fn null_as_empty<'de, D, T>(d: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Ok(Option::<Vec<T>>::deserialize(d)?.unwrap_or_default())
+}
+
+/// Whether Sentinel still lists a signal as open (no outcome yet), as far as
+/// the last pending list read can tell. `Unknown` when that read is stale or
+/// does not reach back to the signal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenStatus {
+    Open,
+    Resolved,
+    Unknown,
+}
+
+/// Sentinel's "veto" SSE event, mirroring the wire payload
+/// 1:1 like `Signal` does. `reason_code` stays a plain string rather than a
+/// strict enum — an unmapped code upstream must still parse, not vanish.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegimeVetoEvent {
+    pub signal_id: String,
+    pub symbol: String,
+    #[serde(default)]
+    pub direction: Option<Direction>,
+    pub reason_code: String,
+    #[serde(default)]
+    pub reason_text: String,
+    /// "regime_turn" | "extreme_move" — open-ended, display-only.
+    #[serde(default)]
+    pub trigger: String,
+    #[serde(default)]
+    pub btc_price: f64,
+    #[serde(default)]
+    pub btc_trend: String,
+    #[serde(default)]
+    pub btc_strength: f64,
+    #[serde(default)]
+    pub btc_change_1h_pct: f64,
+    #[serde(default)]
+    pub vetoed_at: String,
+}

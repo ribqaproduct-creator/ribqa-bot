@@ -1,0 +1,148 @@
+/* Bots pages: small shared bits. Tokens only; both themes. */
+
+/* A name cell with a trailing LIVE chip. */
+.ae-namecell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* A long bot name truncates (full name in its title) so the Symbol column
+   and the row's controls always keep their room (13 Dec 2026). */
+.ae-dt:has(.ae-namecell__name) {
+  container-type: inline-size;
+}
+.ae-namecell__name {
+  display: inline-block;
+  /* A share of the table's own width: narrow tables (the dashboard's
+     center column) keep their figures and controls in view. */
+  max-width: min(30ch, 24cqi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* A label + checkbox above a table (select all). */
+.ae-checkline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ae-checkline input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+}
+
+/* The bot type catalog (#/bots/new): equal-height panels, action at the foot. */
+.ae-typegrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.ae-typegrid__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+/* The one-click start's line: under the card's buttons, full width. */
+.ae-typegrid__line {
+  order: 1;
+  flex-basis: 100%;
+  min-width: 0;
+}
+.ae-typegrid__line:has(> .ae-botctl__msg:empty) {
+  display: none;
+}
+.ae-typegrid__how {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.ae-typegrid__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* A section the page scrolls to (signal bot settings): clear of the top edge. */
+.ae-scrollanchor {
+  scroll-margin-top: var(--space-4);
+}
+
+
+
+/* #/bots/new: paper / real money panel, then the type cards. */
+.ae-newbot__modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-4);
+}
+.ae-newbot__modehead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
+}
+.ae-newbot__steps {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.ae-newbot__fine {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+.ae-newbot__evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.ae-newbot__evidence[data-tone="warn"] {
+  color: var(--warn-text);
+}
+.ae-newbot__evidence[data-tone="muted"] {
+  color: var(--text-muted);
+}
+.ae-newbot__evidencehead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.ae-newbot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+/* Bot list Cycles cell: the last closed cycle's result after the count,
+   quieter, on the same line (rows keep one height). */
+.ae-lastcell {
+  margin-inline-start: var(--space-1);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}

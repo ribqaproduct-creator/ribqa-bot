@@ -1,0 +1,75 @@
+/* Show key: the ConfirmDialog frame, a little wider for 64-character keys. */
+.ae-dialog__box.ae-reveal {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.ae-reveal__warn {
+  font-size: var(--text-xs);
+  color: var(--danger-text);
+}
+
+.ae-reveal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ae-reveal__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.ae-reveal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ae-reveal__label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ae-reveal__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.ae-reveal__value {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  font-size: var(--text-xs);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ae-reveal__value[data-shown] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.ae-reveal__buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* Copy feedback: also the live region, so it stays in the tree when empty. */
+.ae-reveal__copied {
+  flex-basis: 100%;
+  min-height: 1em;
+  font-size: var(--text-2xs);
+  color: var(--text-muted);
+}
+.ae-reveal__copied:empty {
+  min-height: 0;
+}

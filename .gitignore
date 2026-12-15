@@ -1,0 +1,28 @@
+node_modules/
+dist/
+src-tauri/target/
+crates/*/target/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/build/
+src-tauri/gen/android/app/build/
+src-tauri/gen/schemas/
+google-services.json
+GoogleService-Info.plist
+*.p8
+*.keystore
+.env
+
+# Local working files, not part of the public repo.
+Aleph Edge.html
+CHECKPOINT.md
+.claude/
+
+# Internal notes stay local.
+docs/
+
+# crates/aleph-bot-farm (server-side paper farm) is tracked on the private
+# branches only and DROPPED from every public squash, like the retired
+# paper runner was.
+PRD.md
+
+release-live/

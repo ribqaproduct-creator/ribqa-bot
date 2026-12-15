@@ -1,0 +1,6 @@
+utils.nsh
+hooktest.exe
+olddir/
+newdefault/
+smprograms/
+desktop/

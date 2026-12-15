@@ -1,0 +1,15 @@
+# Aleph Edge against the Binance USD-M futures TESTNET.
+#
+# A separate app identity (src-tauri/tauri.testnet.conf.json), so this run has
+# its own vault, database, bots and positions: the real install is untouched.
+# The one build (the live order path is always compiled in); every order goes
+# to https://demo-fapi.binance.com. Testnet balances are not real money.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\testnet.ps1
+
+$ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..")
+# Set the variable to https://testnet.binancefuture.com beforehand to keep
+# an older testnet setup on its host; anything else gives the demo host.
+if (-not $env:ALEPH_EDGE_BINANCE_FUTURES_BASE) { $env:ALEPH_EDGE_BINANCE_FUTURES_BASE = "https://demo-fapi.binance.com" }
+npm run tauri dev -- --config src-tauri/tauri.testnet.conf.json

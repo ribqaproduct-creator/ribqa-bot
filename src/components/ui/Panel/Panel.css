@@ -1,0 +1,87 @@
+.ae-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  min-width: 0;
+}
+.ae-panel[data-tone="danger"] {
+  border-color: var(--danger);
+}
+.ae-panel[data-tone="live"] {
+  border: 2px solid var(--mode-live);
+  background: var(--mode-live-subtle);
+}
+.ae-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ae-panel__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ae-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+.ae-facts__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ae-facts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-muted);
+}
+.ae-facts dd {
+  /* The value keeps its own width (a short "Off" is never split into
+     "Of / f") up to 70% of the row; the label wraps first. */
+  flex: 0 0 auto;
+  max-width: 70%;
+  color: var(--text);
+  font-family: var(--font-mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* Prose values (isTextFact): below the label, full width, start-aligned,
+   muted body text rather than the mono figure style. */
+.ae-facts__row[data-layout="text"] {
+  flex-direction: column;
+  gap: 2px;
+}
+.ae-facts__row[data-layout="text"] dd {
+  max-width: none;
+  font-family: inherit;
+  text-align: start;
+  color: var(--text-muted);
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.ae-facts dd[data-tone="up"] {
+  color: var(--pnl-up);
+}
+.ae-facts dd[data-tone="down"] {
+  color: var(--pnl-down);
+}
+.ae-facts dd[data-tone="warn"] {
+  color: var(--warn-text);
+}
+.ae-facts dd[data-tone="danger"] {
+  color: var(--danger-text);
+}
+.ae-facts dd[data-tone="muted"] {
+  color: var(--text-subtle);
+}

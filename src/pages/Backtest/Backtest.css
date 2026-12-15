@@ -1,0 +1,44 @@
+.ae-bt__sub {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+}
+
+.ae-bt__runsaside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Multi-start: one dot per start on a net-result axis, 0 dashed. */
+.ae-strip {
+  margin: var(--space-2) 0;
+}
+.ae-strip__svg {
+  display: block;
+  overflow: visible;
+}
+.ae-strip__zero {
+  stroke: var(--chart-axis);
+  stroke-dasharray: 3 3;
+}
+.ae-strip__dot {
+  fill: var(--pnl-flat);
+  fill-opacity: 0.85;
+}
+.ae-strip__dot[data-tone="up"] {
+  fill: var(--pnl-up);
+}
+.ae-strip__dot[data-tone="down"] {
+  fill: var(--pnl-down);
+}
+.ae-strip__dot[data-liq] {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.ae-strip__axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-subtle);
+  font-size: var(--text-2xs);
+}

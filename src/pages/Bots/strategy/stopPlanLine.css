@@ -1,0 +1,12 @@
+/* Where the stop sits (rule L or a manual stop), under the preview head,
+   the stop field and the template settings. Numbers line up. */
+.ae-stopplan {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-1, 4px) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ae-stopplan__line {
+  display: block;
+}

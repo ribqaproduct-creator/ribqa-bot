@@ -1,0 +1,29 @@
+{
+  "productName": "ribqa bot TESTNET",
+  "identifier": "com.sentinelaleph.edge.testnet",
+  "app": {
+    "windows": [
+      {
+        "title": "ribqa bot TESTNET",
+        "width": 1618,
+        "height": 874,
+        "minWidth": 940,
+        "minHeight": 620,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "theme": null,
+        "decorations": true
+      }
+    ]
+  },
+  "bundle": {
+    "icon": [
+      "icons/testnet/32x32.png",
+      "icons/testnet/128x128.png",
+      "icons/testnet/128x128@2x.png",
+      "icons/testnet/icon.icns",
+      "icons/testnet/icon.ico"
+    ]
+  }
+}

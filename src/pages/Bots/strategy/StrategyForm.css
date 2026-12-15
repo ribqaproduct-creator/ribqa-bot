@@ -1,0 +1,229 @@
+/* DCA / Grid form and its summary. Tokens only; both themes. */
+
+.ae-sform {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ae-sform__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.ae-sform__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.ae-sform__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ae-sform__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+}
+
+.ae-sfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ae-sfield__input {
+  position: relative;
+  display: block;
+}
+.ae-sfield__input .ae-field__input {
+  padding-right: 48px;
+}
+/* One fact per line under a field (the minimum budget, the Live minimum, what is free). */
+.ae-sfield__line {
+  display: block;
+}
+/* "Use": fills the minimum budget. Text-weight, so it reads as part of the hint. */
+.ae-sfield__fill {
+  margin-left: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: opacity 120ms ease-out;
+}
+.ae-sfield__fill:hover {
+  color: var(--accent-hover);
+}
+.ae-sfield__fill:active {
+  opacity: 0.7;
+}
+.ae-sfield__fill:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ae-sfield__fill {
+    transition: none;
+  }
+}
+.ae-sfield__unit {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+.ae-sfield[data-invalid] .ae-field__input {
+  border-color: var(--danger);
+}
+.ae-sfield__error {
+  font-size: var(--text-2xs);
+  color: var(--danger-text);
+  line-height: 1.4;
+}
+.ae-scheck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ae-scheck label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.ae-scheck input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.ae-scheck input:disabled + span {
+  color: var(--text-subtle);
+}
+
+.ae-warntext {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+.ae-sform__suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.ae-sform__suggest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.ae-sform__warnings {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--warn-text);
+}
+
+
+/* Strategy bot detail: equity line and preset history. */
+.ae-equity {
+  width: 100%;
+  height: 160px;
+  display: block;
+}
+.ae-equity__line {
+  fill: none;
+  stroke: var(--series-strategy);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.ae-equity__base {
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+
+.ae-sform__guide {
+  font-size: var(--text-xs);
+}
+
+/* Why Create and start is disabled, right under the header buttons. */
+.ae-startnote {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-align: end;
+}
+
+/* Proven / Experimental badge of the template the form was opened from. */
+.ae-sform__evidence {
+  margin: 0 0 var(--space-1);
+}
+
+/* The stop loss's price and cost, under its help text. */
+.ae-sform__slline {
+  display: block;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* New bot: the DCA/Grid budget cap stops a start (8 Dec 2026). One block,
+   one cause per line: who holds the cap, free against this budget, the
+   minimum budget when it is above what is free, then what to do. */
+.ae-capblock {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-subtle);
+  color: var(--warn-text);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.ae-capblock p {
+  margin: 0;
+}
+.ae-capblock__head {
+  font-weight: 600;
+}
+.ae-capblock__line {
+  font-variant-numeric: tabular-nums;
+}
+.ae-capblock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}

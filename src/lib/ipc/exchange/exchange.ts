@@ -10,19 +10,28 @@ import { devMock, inTauri, invoke } from "../bridge";
 type Mock = typeof import("./exchange.mock");
 const mock = <T>(run: (m: Mock) => Promise<T>) => devMock(() => import("./exchange.mock"), run);
 
-/** Where an order venue stands for real money (Rust `caps::LiveState`). */
-export type VenueLive = "verified" | "notVerified" | "paperOnly";
+/**
+ * Where a venue stands for real money (Rust `caps::LiveState`).
+ * `noTestNetwork`: price data and paper only, because the venue has no test
+ * network for the dry run (Kraken Futures).
+ * `notInRelease`: price data and paper only, because the venue is not in this
+ * release's live target (WOO X; Rust `caps::NOT_IN_RELEASE`).
+ */
+export type VenueLive = "verified" | "notVerified" | "paperOnly" | "noTestNetwork" | "notInRelease";
 
 /** What an order venue can do (Rust `caps::OrderView`). */
 export interface OrderView {
-  keyFields: "keySecret" | "keySecretPassphrase";
+  keyFields: "keySecret" | "keySecretPassphrase" | "walletAgentKey";
   stop: "closesPosition" | "reduceOnlyFullSize";
   stopMove: "stopBeside" | "inPlace" | "placeThenCancel";
-  isolated: "setMode" | "perOrder" | "viaLeverage" | "notOffered";
+  /** `accountSetting`: one setting for the whole account, read and never switched (Bybit). */
+  isolated: "setMode" | "perOrder" | "viaLeverage" | "accountSetting" | "notOffered";
+  /** The price the stop and take-profit fire on (Rust `caps::TriggerPrice`). */
+  trigger: "last" | "mark";
   testnet: boolean;
 }
 
-/** One of the 15 venues (Rust `caps::VenueView`). */
+/** One of the 14 venues (Rust `caps::VenueView`). */
 export interface VenueView {
   /** Margin and settlement coin of its perpetuals: USDT, USDC or USD. */
   margin: string;
@@ -36,7 +45,7 @@ export interface ExchangeInfo {
   name: string;
   supportsFutures: boolean;
   supportsSpot: boolean;
-  /** Present for the 15 venues (8 order venues, 7 paper venues). */
+  /** Present for the 14 venues (9 order venues, 5 paper venues). */
   venue?: VenueView;
 }
 

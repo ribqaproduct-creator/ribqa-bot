@@ -18,11 +18,10 @@
     "allDone": "Alles bereit · Simulation läuft",
     "progress": "{{done}} von {{total}} erledigt",
     "steps": {
-      "signedIn": "Bei ribqa.com angemeldet",
-      "botConfigured": "Ein Bot ist eingerichtet",
-      "botRunning": "Ein Bot läuft",
-      "botRunningHint": "Starten Sie einen eingerichteten Bot",
-      "firstPreset": "Empfohlener erster Bot: {{name}} · Testergebnisse unter ribqa.com/edge/tested"
+      "botConfigured": "Einen Simulations-Bot erstellen",
+      "botRunning": "Den Bot starten",
+      "firstPreset": "Empfohlener erster Bot: {{name}}",
+      "testRecord": "Testergebnisse"
     },
     "liveAvailableNote": "Live-Handel: pro Bot, aus, bis Sie Live wählen"
   },
@@ -46,7 +45,7 @@
   },
   "membership": {
     "signInTitle": "Bei ribqa.com anmelden",
-    "signInSubtitle": "ribqa bot nutzt Ihr ribqa.com-Konto. Melden Sie sich an, um fortzufahren.",
+    "signInSubtitle": "Live-Handel und einige Funktionen von ribqa.com brauchen ein Konto. Simulations-Bots laufen ohne Konto.",
     "email": "E-Mail",
     "emailPlaceholder": "sie@beispiel.de",
     "password": "Passwort",
@@ -54,17 +53,35 @@
     "signingIn": "Anmeldung läuft…",
     "signOut": "Abmelden",
     "loginFailed": "Anmeldung fehlgeschlagen. Prüfen Sie E-Mail und Passwort.",
+    "codeTitle": "Anmeldecode eingeben",
+    "codeSubtitle": "Für dieses Konto ist die Zwei-Faktor-Anmeldung aktiv.",
+    "code": "Code",
+    "codeHint": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.",
+    "codeBack": "Zurück",
+    "codeFailed": "Anmeldung fehlgeschlagen. Versuchen Sie es erneut.",
     "refreshFailed": "Ihr Mitgliedsstatus konnte nicht aktualisiert werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "lockedTitle": "Mitgliedschaft erforderlich",
-    "lockedInactive": "Ihre Mitgliedschaft ist nicht aktiv. Aktivieren Sie einen Tarif auf ribqa.com, um den Bot freizuschalten.",
-    "lockedUnknown": "Ihre Mitgliedschaft konnte nicht geprüft werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "signedInAs": "Angemeldet als {{email}}",
-    "retry": "Erneut versuchen",
     "state": {
       "active": "Aktiv",
       "expiring": "Läuft ab",
       "inactive": "Inaktiv",
       "unknown": "Unbekannt"
+    },
+    "createAccount": "Kostenloses Konto erstellen",
+    "forgotPassword": "Passwort vergessen?",
+    "linkFailed": "Die Seite wurde nicht geöffnet. Öffnen Sie ribqa.com in Ihrem Browser.",
+    "closeSignIn": "Anmeldung schließen",
+    "signedOut": "Nicht angemeldet",
+    "notice": {
+      "ended": "Ihre ribqa.com-Sitzung ist beendet. Simulations-Bots laufen weiter. Live-Bots eröffnen nichts Neues, bis Sie sich anmelden.",
+      "resuming": "ribqa.com war nicht erreichbar, daher sind Sie noch nicht angemeldet. Die App versucht es jede Minute erneut. Simulations-Bots laufen weiter."
+    },
+    "needs": {
+      "marketData": "Auf der Risikostufe {{level}} braucht ein Einstieg Funding- und Orderbuchdaten von ribqa.com. Ohne Anmeldung wird kein Trade eröffnet.",
+      "backtest": "Backtests nutzen den Kerzenverlauf von ribqa.com. Melden Sie sich an, um einen zu starten.",
+      "candles": "Die Wiedergabe nutzt den Kerzenverlauf von ribqa.com. Melden Sie sich an, um sie zu starten.",
+      "suggest": "Der Spannenvorschlag nutzt den Kerzenverlauf von ribqa.com. Melden Sie sich an, um einen zu erhalten.",
+      "beta": "Beta wird aus dem Kerzenverlauf von ribqa.com berechnet. Melden Sie sich an, um es zu sehen.",
+      "phone": "Zum Koppeln eines Telefons brauchen Sie ein ribqa.com-Konto."
     }
   },
   "account": {
@@ -88,14 +105,18 @@
   },
   "vault": {
     "createTitle": "Tresor erstellen",
-    "createSubtitle": "Legen Sie ein Passwort fest, um Ihre Börsenschlüssel auf diesem Gerät zu verschlüsseln.",
+    "createSubtitle": "Legen Sie ein Passwort für dieses Gerät fest. Es verschlüsselt Börsenschlüssel, falls Sie welche hinzufügen. Simulations-Bots brauchen keine.",
     "unlockTitle": "Tresor entsperren",
     "unlockSubtitle": "Geben Sie Ihr Tresor-Passwort ein, um Ihre Börsenschlüssel zu laden.",
+    "lockedIdle": "Nach {{duration}} ohne Aktivität gesperrt.",
+    "lockedWrongPassword": "Nach zu vielen falschen Passwörtern gesperrt.",
+    "lockedPaper": "Weiter laufende Simulations-Bots: {{count}}",
+    "lockedLive": "Live-Bots: {{count}}. Bis zum Entsperren wird keine echte Order gesendet. Stops, die schon an der Börse liegen, bleiben dort.",
     "password": "Tresor-Passwort",
     "passwordHint": "Mindestens 8 Zeichen.",
     "confirmPassword": "Passwort bestätigen",
     "passwordMismatch": "Die Passwörter stimmen nicht überein.",
-    "noRecoveryWarning": "Keine Passwort-Wiederherstellung · ein verlorenes Passwort bedeutet Tresor zurücksetzen",
+    "noRecoveryWarning": "Ein verlorenes Passwort lässt sich nicht wiederherstellen. Das Zurücksetzen des Tresors löscht die gespeicherten Schlüssel.",
     "create": "Tresor erstellen",
     "creating": "Wird erstellt…",
     "unlock": "Entsperren",
@@ -111,7 +132,9 @@
     "apiKey": "API-Schlüssel",
     "apiSecret": "API-Secret",
     "passphrase": "Passphrase",
-    "passphraseOptional": "(optional)",
+    "walletAddress": "Wallet-Adresse",
+    "agentKey": "Privater Schlüssel der API-Wallet",
+    "agentKeyHint": "Erstellen und autorisieren Sie zuerst eine API-Wallet auf hyperliquid.xyz (More, dann API) und fügen Sie hier ihren privaten Schlüssel ein. Die Wallet-Adresse ist die Ihres Kontos. Fügen Sie nie den Schlüssel Ihrer Haupt-Wallet ein: der Tresor lehnt ihn ab, weil dieser Schlüssel abheben kann.",
     "perm": {
       "tradeOnly": "Nur Handel",
       "withdrawEnabled": "Auszahlung aktiviert",
@@ -139,6 +162,9 @@
     "keyInUse": "In Verwendung",
     "keyNotUsed": "Nicht verwendet: Die App signiert mit „{{label}}“. Erneuern Sie diesen Schlüssel oder entfernen Sie einen der beiden.",
     "tradeOnlyRule": "Nur Schlüssel mit reinem Handelsrecht werden akzeptiert. Deaktivieren Sie Auszahlungen und Transfers für den Schlüssel an der Börse.",
+    "autoLockNever": "Nie",
+    "autoLockNeverHint": "Bleibt offen, bis Sie ihn sperren oder die App schließen. Wer an diesem Computer sitzt, kann die App dann benutzen.",
+    "autoLockOff": "keine automatische Sperre",
     "autoLockHint": "Sperrt nach {{duration}} ohne Aktivität. Ein Tresor ohne Schlüssel bleibt entsperrt.",
     "changePassword": "Passwort ändern",
     "changingPassword": "Wird geändert…",
@@ -217,7 +243,34 @@
     },
     "removeBlockedLive": "Es ist Echtgeld im Einsatz, daher können Schlüssel jetzt nicht geändert werden. Stoppen und schließen Sie diese Bots oder stellen Sie sie wieder auf Simulation um:",
     "openBot": "Bot öffnen",
-    "removeTip": "Entfernt den Schlüssel aus dem Tresor. Sie können dies 12 Sekunden lang rückgängig machen."
+    "removeTip": "Entfernt den Schlüssel aus dem Tresor. Sie können dies 12 Sekunden lang rückgängig machen.",
+    "okxRegion": "OKX-Website",
+    "okxRegionPick": "Wählen Sie die Website, auf der Sie den Schlüssel erstellt haben",
+    "okxRegionGlobal": "okx.com",
+    "okxRegionGlobalTr": "okx.com, wohnhaft in der Türkei",
+    "okxRegionEea": "my.okx.com (EWR)",
+    "okxRegionUsAu": "app.okx.com (USA, Australien)",
+    "okxRegionTr": "tr.okx.com (OKX TR)",
+    "okxRegionHint": "OKX teilt der App nicht mit, von welcher Website ein Schlüssel stammt. Für Echtgeld ist ein okx.com-Konto im Futures-Modus und im Net-Modus nötig, mit Identitätsprüfung ab Stufe 2.",
+    "okxRegionTurkeyNote": "Der Schlüssel wird gespeichert und kann das Konto lesen. Echtgeld ist für Einwohner der Türkei noch nicht verfügbar.",
+    "okxRegionNoteEea": "Nicht unterstützt: Die EWR-Website hat keine USDT-Perpetual-Futures, mit denen die App handelt.",
+    "okxRegionNoteUsAu": "Nicht unterstützt: OKX beschränkt Derivate auf seinen Websites für die USA und Australien.",
+    "okxRegionNoteTr": "Nicht unterstützt: OKX TR bietet nur Spot-Handel an.",
+    "okxTransferNote": "Bei OKX erlaubt das Handelsrecht auch Transfers zwischen Ihren eigenen OKX-Konten. Es kann kein Geld aus OKX heraus senden.",
+    "ipGuideOkx": "OKX löscht einen Handelsschlüssel ohne IP-Adresse nach 14 Tagen ohne Nutzung. Tragen Sie Ihre IP-Adresse auf der API-Seite von OKX beim Schlüssel ein.",
+    "keyPermissions": {
+      "bingx": "BingX: Nur Read (Lesen) und Perpetual Futures Trading (Perpetual-Futures-Handel) einschalten. Withdraw (Auszahlung), Universal Transfer und interne Übertragung von Unterkonten bleiben aus.",
+      "bybit": "Bybit: unter Contract nur Orders und Positions einschalten. Alle Wallet-Rechte (Übertragungen, Auszahlungen) bleiben aus.",
+      "okx": "OKX: nur Read (Lesen) und Trade (Handel) einschalten. Withdraw (Auszahlung) bleibt aus. Die Passphrase genau so notieren, wie sie eingegeben wurde.",
+      "bitget": "Bitget: nur Read (Lesen) und Trade (Handel) für Futures einschalten. Transfer und Withdraw (Auszahlung) bleiben aus.",
+      "gate": "Gate: dem Schlüssel nur Lese- und Schreibzugriff auf Perpetual Futures geben. Wallet und Withdrawal (Auszahlung) bleiben aus.",
+      "woo": "WOO X: nur Read (Lesen) und Trade (Handel) einschalten. Withdraw (Auszahlung) bleibt aus."
+    },
+    "keyExpiry": {
+      "bybit": "Bybit: Ein Schlüssel ohne gebundene IP-Adresse läuft nach 90 Tagen ab. IP-Adresse binden, um ihn zu behalten.",
+      "okx": "OKX: Ein Schlüssel mit Handelsrechten ohne gebundene IP-Adresse läuft nach 14 Tagen ohne Nutzung ab. Demo-Trading-Schlüssel laufen nicht ab.",
+      "gate": "Gate: Ein Schlüssel ohne gebundene IP-Adresse gilt 90 Tage."
+    }
   },
   "workspace": {
     "loading": "Wird geladen…"
@@ -296,7 +349,7 @@
       "symbolFiltered": "Symbol nicht in der Whitelist",
       "comboFiltered": "Kombination nicht in der Whitelist ({{detail}})",
       "engineFiltered": "Primäre Engine nicht in der Whitelist ({{detail}})",
-      "membershipInactive": "Mitgliedschaft nicht aktiv",
+      "membershipInactive": "Live braucht ein angemeldetes, aktives ribqa.com-Konto.",
       "invalidated": "Signal von ribqa.com für ungültig erklärt",
       "vetoedByRegime": "ribqa.com-Veto ({{detail}}) · kein Einstieg · offene Position geschlossen",
       "expired": "Signal abgelaufen",
@@ -341,6 +394,7 @@
       "livePartialBelowMinimum": "Teilschließung übersprungen · unter der Mindestorder der Börse",
       "livePartialFailed": "Die Order zur Teilschließung ist an der Börse fehlgeschlagen.",
       "liveFillsUnavailable": "Genaue Ausführungspreise und Kommission waren für diesen Trade von der Börse nicht verfügbar.",
+      "liveWalletUnavailable": "Der Tagesverlust-Stopp für Echtgeld wartet: Das Börsen-Wallet wurde noch nicht gelesen. Entsperren Sie den Tresor, falls er gesperrt ist.",
       "liveFeeNotUsdt": "Gebühr nicht in USDT · Kommission nicht angezeigt",
       "untrackedExchangePosition": "Börsenposition wird von keinem Bot verfolgt · Konto prüfen",
       "liveKeyReplacedFlat": "An der Börse keine Position, aber der Tresor wurde nach dem Eröffnen dieser Position zurückgesetzt: Der jetzt gespeicherte Schlüssel gehört möglicherweise zu einem anderen Konto. Nicht von der App geschlossen · prüfen Sie die Börse und schließen Sie sie dann unter Positionen & Orders",
@@ -384,15 +438,21 @@
       "livePilotBelowMinimum": "Pilot-Einstieg übersprungen: Die Grenze der Pilotphase liegt unter der kleinsten zulässigen Order für dieses Symbol.",
       "liveAppClosing": "Nicht gesendet: Die App wird geschlossen oder installiert ein Update.",
       "liveInflightWriteFailed": "Nicht gesendet: Die App konnte den Datensatz des Einstiegs nicht vorab speichern.",
+      "liveOffEntryUnsettled": "Ausgeschaltet und gestoppt. Ein bereits gesendeter echter Einstieg wird noch bestätigt, daher bleibt er vorerst ein Live-Bot. Stellen Sie ihn danach auf Paper um.",
+      "liveEntryInFlight": "Nicht gesendet: Ein anderer echter Einstieg auf diesem Symbol wird noch bestätigt. Danach ist es wieder frei.",
       "liveInflightAdopted": "Ein vor dem Schließen der App gesendeter Einstieg wurde ausgeführt; er hat jetzt seinen Stop an der Börse und wird verfolgt.",
       "liveInflightFlattened": "Ein vor dem Schließen der App gesendeter Einstieg wurde ausgeführt, konnte aber nicht abgesichert werden; er wurde zum Marktpreis geschlossen.",
       "liveInflightClosedMeanwhile": "Ein vor dem Schließen der App gesendeter Einstieg wurde ausgeführt und ist an der Börse bereits geschlossen; prüfen Sie das Ergebnis auf Binance.",
       "liveInflightUnreadable": "Die Aufzeichnung laufender Einstiege kann nicht gelesen werden; echte Einstiege sind pausiert. Prüfen Sie Positionen & Orders → Börse.",
       "liveStopReplaced": "Der Stop einer echten Position an der Börse fehlte; ein neuer wurde platziert.",
+      "liveStopUnconfirmed": "Der Börsen-Stop einer echten Position fehlt oder ist nicht bestätigt. Die App prüft in etwa einer Minute erneut und schließt am Stop-Niveau selbst, solange sie läuft.",
       "liveStopLostFlattened": "Der Stop einer echten Position an der Börse fehlte und konnte nicht erneut platziert werden; die Position wurde zum Marktpreis geschlossen.",
       "liveTakeProfitReplaced": "Der Take-Profit einer echten Position an der Börse fehlte; ein neuer wurde platziert.",
       "liveLeftoverOrders": "Ein Stop oder Take-Profit einer geschlossenen Position konnte nicht storniert werden; neuer Versuch läuft. Prüfen Sie die offenen Orders auf Binance.",
-      "tvLiveNeedsPassphrase": "Der TradingView-Bot ist auf Echtgeld eingestellt, hat aber keine Passphrase: Er bleibt entschärft, bis Sie eine festlegen."
+      "tvLivePassphraseRenew": "Der TradingView-Bot ist auf Echtgeld eingestellt, aber seine Passphrase wurde gespeichert, bevor die App die Länge prüfte: Er bleibt entschärft, bis Sie in seinen Einstellungen eine mit mindestens 12 Zeichen festlegen.",
+      "tvLiveNeedsPassphrase": "Der TradingView-Bot ist auf Echtgeld eingestellt, hat aber keine Passphrase: Er bleibt entschärft, bis Sie eine festlegen.",
+      "liveVenueAccountRefused": "Übersprungen: Das Börsenkonto kann die Orders dieser App nicht annehmen (Kontomodus, Verifizierungsstufe oder Region). Beheben Sie das auf der Website der Börse.",
+      "marketDataSignIn": "Keine Funding- oder Orderbuchdaten · bei ribqa.com anmelden"
     },
     "exchange": "Börse",
     "direction": "Richtung",
@@ -586,6 +646,8 @@
     "lastCheck": "Letzte Prüfung",
     "failed": "fehlgeschlagen",
     "noKey": "kein Schlüssel",
+    "locked": "gesperrt",
+    "vaultLocked": "Tresor gesperrt",
     "exchangeKey": "Börsenschlüssel",
     "none": "Keiner",
     "clickToCheck": "Zum Prüfen klicken",
@@ -803,7 +865,7 @@
       "paperHead": "Simulation: Jeder neue Bot startet hier",
       "paperBody": "Simulierte Ausführungen zu Live-Preisen, inklusive Gebühren. Keine Order erreicht die Börse; nichts kann verloren gehen.",
       "realHead": "Live: wird beim Erstellen des Bots gewählt",
-      "realBody": "Nur auf {{venues}} USDT-M Futures: die TradingView- und Pine-Bots sowie DCA- oder Grid-Bots, die auf dieser Börse auf Futures eingestellt sind. Spot bleibt in der Simulation.",
+      "realBody": "Nur auf {{venues}} USDT-M Futures. Spot bleibt in der Simulation.",
       "step1": "Ein Schlüssel mit Futures- und Handelsrecht im Tresor:",
       "step2": "Die Live-Bereitschaftsprüfung ist bestanden:",
       "step3": "Wählen Sie beim Erstellen des Bots Live, prüfen Sie den eingesetzten Betrag und geben Sie LIVE ein.",
@@ -816,8 +878,8 @@
     "how": {
       "dca": "Eröffnet mit einer Basis-Order, setzt Nachkauf-Orders, wenn sich der Preis dagegen bewegt, und schließt die gesamte Position mit einem Take-Profit auf den Durchschnittspreis.",
       "grid": "Platziert Kauf- und Verkaufsorders auf festen Stufen innerhalb einer Preisspanne und handelt die Bewegungen dazwischen.",
-      "tradingview": "Führt Ihre eigenen TradingView-Alerts aus: Indikator- oder Strategie-Alerts erreichen die App über das ribqa.com-Relay und eröffnen, schließen oder drehen eine USDT-M-Futures-Position pro Paar, innerhalb Ihrer Limits.",
-      "pine": "Führt Ihr eigenes Pine-lite-Skript auf diesem Computer auf geschlossenen Binance-USDT-M-Kerzen aus, 1 bis 10 Paare, ein Zeitrahmen. Jeder zugeordnete Trigger eröffnet, schließt oder dreht eine Futures-Position pro Paar, innerhalb Ihrer Limits."
+      "tradingview": "Handelt Ihre eigenen TradingView-Alerts: Jeder Alert eröffnet, schließt oder dreht eine Futures-Position pro Paar, innerhalb Ihrer Limits.",
+      "pine": "Führt Ihr eigenes Pine-Skript auf diesem Computer aus: Jeder Trigger eröffnet, schließt oder dreht eine Futures-Position pro Paar, innerhalb Ihrer Limits. 1 bis 10 Paare."
     },
     "yours": "Ihre Bots",
     "yoursNone": "Noch keine",
@@ -827,7 +889,7 @@
     "yoursLive": "{{n}} LIVE",
     "evidence": "Testergebnis",
     "evidenceNone": "Keine Vorlage dieses Typs hat den ersten Test bestanden. Alle sind experimentell.",
-    "evidenceInfo": "Historische Simulation auf vergangenen Kerzen mit Gebühren, einmalig auf einem zurückgehaltenen TEST-Zeitraum bewertet. Keine Prognose; unter Vorlagen stehen die Prüfungen jeder Vorlage.",
+    "evidenceInfo": "Historische Simulation mit Gebühren, einmalig auf zurückgehaltenen Daten bewertet. Der Bereich ist das 95-%-Konfidenzintervall des Mittelwerts pro Bot-Monat. Keine Prognose; unter Vorlagen stehen die Prüfungen jeder Vorlage.",
     "realMoney": "Echtgeld",
     "realFutures": "Futures auf {{venues}}",
     "fromTemplate": "Aus einer Vorlage",
@@ -847,7 +909,7 @@
     },
     "templatesProven": "{{n}} in Prüfung",
     "templatesExperimental": "{{n}} experimentell",
-    "evidenceProven": "{{name}}, in Prüfung. Erster Test: {{mean}} pro Bot-Monat (95-%-Konfidenzintervall {{lo}} bis {{hi}}), schlechtester Bot {{dd}}",
+    "evidenceProven": "{{name}}, in Prüfung. Erster Test: im Schnitt {{mean}} pro Bot und Monat (wahrscheinlicher Bereich {{lo}} bis {{hi}}), schlechtester Bot {{dd}}",
     "startProven": "Mit {{name}} starten",
     "evidenceTradingview": "Nicht von ribqa.com getestet: Die Ergebnisse stammen aus Ihrer Strategie.",
     "templatesTradingview": "Nachrichten-Builder unter Einstellungen, TradingView",
@@ -972,8 +1034,6 @@
     "from": "Von (UTC)",
     "to": "Bis (UTC)",
     "sourceHint": "Kerzenquelle: ribqa.com.",
-    "signInRequired": "Anmeldung erforderlich",
-    "signInDetail": "Historische Kerzen kommen über die ribqa.com-API mit Ihrer Sitzung.",
     "notAvailableDetail": "Die ribqa.com-API liefert noch keine Kerzenhistorie. Es wurde kein Lauf durchgeführt.",
     "runs": "Läufe",
     "runsKept": "{{n}} von {{max}} gespeichert",
@@ -1312,7 +1372,7 @@
   "accounts": {
     "vault": "Tresor",
     "keys": "Schlüssel",
-    "autoLock": "Automatische Sperre",
+    "autoLock": "Automatisch sperren nach",
     "storageFact": "Verschlüsselt · lokal",
     "connectivity": "Verbindung",
     "testConnection": "Verbindung testen",
@@ -1373,7 +1433,7 @@
       "effect": {
         "normal": "Aus: Kein Einstieg wird zurückgehalten.",
         "break": "An: ribqa.com hält neue Long-Einstiege zurück; Shorts laufen weiter.",
-        "unknown": "Kein Messwert: Einstiege, die diesen Wert benötigen, werden abgelehnt."
+        "unknown": "Noch nicht gelesen. Bis dahin eröffnen TradingView, Pine und Neuer Trade keine Einstiege."
       }
     },
     "live": {
@@ -1700,11 +1760,12 @@
       },
       "sentinel": {
         "title": "An ribqa.com gesendet",
-        "signIn": "Anmeldung und Mitgliedschaftsprüfung",
+        "signIn": "Anmeldung und Mitgliedschaftsprüfung, wenn Sie ein Konto nutzen",
         "tvAlerts": "Ihre TradingView-Alerts, wenn Sie das Webhook-Relay nutzen",
         "market": "Marktdatenabfragen für Bot-Prüfungen und Backtests: Funding, Orderbuchtiefe, Kerzen",
         "none": "Keine Ihrer Schlüssel oder Guthaben und keine Position oder Trade außerhalb dieser Telegram-Hinweise",
-        "telegram": "Telegram-Hinweise, wenn Sie den Telegram-Bot von ribqa.com verknüpfen"
+        "telegram": "Telegram-Hinweise, wenn Sie den Telegram-Bot von ribqa.com verknüpfen",
+        "publicData": "Abfragen öffentlicher Marktseiten und des Dienststatus"
       },
       "exchanges": {
         "title": "An Börsen gesendet",
@@ -1781,7 +1842,6 @@
         "active": "Aktiv"
       },
       "signedOut": "Melden Sie sich an, um TradingView-Alerts zu nutzen. Solange Sie abgemeldet sind, wird nichts gelesen.",
-      "signIn": "Anmelden",
       "noUrl": "Noch keine Webhook-URL.",
       "created": "Erstellt",
       "lastReceived": "Letzter Alert empfangen",
@@ -1985,18 +2045,18 @@
     "checkedNote": "Die App liest die Mitgliedschaft bei der Anmeldung, beim Start und wenn Sie auf Aktualisieren klicken.",
     "betaNote": "Derzeit kostenlos. Kostenpflichtige Tarife werden vor ihrem Start angekündigt.",
     "adminNote": "Admin-Konten haben vollen Zugriff ohne Abonnement.",
-    "canTrade": "Bots dürfen handeln",
     "yes": "Ja",
     "no": "Nein",
-    "coversTitle": "Was die Mitgliedschaft umfasst",
+    "coversTitle": "Wofür ein Konto nötig ist",
     "covers": {
-      "dcaGrid": "DCA- und Grid-Bots mit {{n}} Vorlagen",
       "backtest": "Backtests auf dem Kerzenverlauf von ribqa.com",
       "market": "Marktprüfungen vor einem Einstieg: Funding und Orderbuchtiefe",
-      "positionBots": "TradingView- und Pine-Bots mit Ihren eigenen Alerts und Skripten",
-      "dcaGridPending": "DCA- und Grid-Bots und ihre Vorlagen"
+      "live": "Live: Bots, die Orders an Ihr Börsenkonto senden",
+      "tvAlerts": "TradingView-Alerts",
+      "telegram": "Nachrichten vom Telegram-Bot von ribqa.com",
+      "phone": "Koppeln eines Telefons"
     },
-    "coversGate": "Ohne aktive Mitgliedschaft eröffnet kein Bot einen Trade.",
+    "coversGate": "DCA- und Grid-Bots in der Simulation laufen ohne Konto. Pine-Bots auch, ab der Risikostufe Ausgewogen.",
     "sessionTitle": "Anmeldung auf diesem Computer",
     "keptIn": "Gespeichert in",
     "keptInValue": "Windows-Anmeldeinformationsverwaltung",
@@ -2013,7 +2073,13 @@
     "webBilling": "Abrechnung",
     "webApiKeys": "API-Schlüssel",
     "glanceTitle": "Auf einen Blick",
-    "keys": "Börsenschlüssel"
+    "keys": "Börsenschlüssel",
+    "signedOutLine": "Simulations-Bots laufen ohne Konto. Für Live und die Funktionen unten brauchen Sie eines.",
+    "inactiveLine": "Ihre Mitgliedschaft ist nicht aktiv. Simulations-Bots laufen weiter, Live-Bots eröffnen nichts Neues.",
+    "unknownLine": "Die Mitgliedschaft konnte nicht gelesen werden. Klicken Sie auf Aktualisieren. Simulations-Bots laufen weiter, Live-Bots eröffnen bis dahin nichts Neues.",
+    "paperBots": "Simulations-Bots dürfen Trades eröffnen",
+    "liveBots": "Live-Bots dürfen Trades eröffnen",
+    "signOutBody": "Simulations-Bots laufen weiter. Live-Bots eröffnen nichts Neues, offene Trades werden weiter verwaltet. Bots, Positionen, Verlauf und Börsenschlüssel bleiben auf diesem Computer."
   },
   "alerts": {
     "title": "Alerts",
@@ -2150,19 +2216,19 @@
       "save": "Änderungen speichern",
       "saved": "Gespeichert.",
       "notANumber": "Keine gültige Zahl für dieses Feld.",
-      "fromPreset": "Aus Vorlage {{id}}: Die Einstellungen entsprechen ihrer historischen Simulation auf {{universe}}. Ihr Paar wird nicht mit dieser Liste abgeglichen.",
-      "presetDiffers": "Gegenüber Vorlage {{id}} geändert: Ihre historische Simulation beschreibt diese Einstellungen nicht mehr. Der Bot wird ohne Verknüpfung zur Vorlage gespeichert.",
+      "fromPreset": "Aus Vorlage {{name}}: Die Einstellungen entsprechen ihrer historischen Simulation auf {{universe}}. Ihr Paar wird nicht mit dieser Liste abgeglichen.",
+      "presetDiffers": "Gegenüber Vorlage {{name}} geändert: Ihre historische Simulation beschreibt diese Einstellungen nicht mehr. Der Bot wird ohne Verknüpfung zur Vorlage gespeichert.",
       "presetUnknown": "Vorlage {{id}} nicht gefunden",
-      "presetKind": "Vorlage {{id}} ist für einen anderen Bot-Typ",
+      "presetKind": "Vorlage {{name}} ist für einen anderen Bot-Typ",
       "copyName": "{{name}} Kopie",
       "cycleLocked": "Ein Zyklus ist offen: Nur Name, Start, Neustart und Schutzeinstellungen lassen sich ändern. Um den Rest jetzt zu ändern, nutzen Sie „Stoppen und Position schließen“ (schließt zum Marktpreis), bearbeiten Sie die Einstellungen und starten Sie dann.",
       "slotLocked": "Der Bot läuft: Pausieren Sie ihn, um Markt, Paar oder Richtung zu ändern.",
       "leaveTitle": "Ungespeicherte Änderungen verwerfen?",
       "discard": "Änderungen verwerfen",
       "presetFailed": "Diese Vorlage hat ihre Prüfungen nicht bestanden ({{reasons}}). Ihre Einstellungen bleiben zum Lernen erhalten; testen Sie sie zuerst in einem Backtest.",
-      "fromPresetPairChecked": "Aus Vorlage {{id}}: Einstellungen und Paar entsprechen ihrer historischen Simulation ({{universe}}).",
-      "fromPresetPairInList": "Aus Vorlage {{id}}: Die Einstellungen entsprechen ihrer historischen Simulation, und {{symbol}} steht auf ihrer Paarliste für {{month}} ({{list}}).",
-      "presetPairOutside": "{{symbol}} steht nicht auf der Paarliste für {{month}} der Vorlage {{id}} ({{list}}). Die Ergebnisse der Vorlage wurden nur auf diesen Paaren gemessen; auf anderen Paaren sind sie unbekannt.",
+      "fromPresetPairChecked": "Aus Vorlage {{name}}: Einstellungen und Paar entsprechen ihrer historischen Simulation ({{universe}}).",
+      "fromPresetPairInList": "Aus Vorlage {{name}}: Die Einstellungen entsprechen ihrer historischen Simulation, und {{symbol}} steht auf ihrer Paarliste für {{month}} ({{list}}).",
+      "presetPairOutside": "{{symbol}} steht nicht auf der Paarliste für {{month}} der Vorlage {{name}} ({{list}}). Die Ergebnisse der Vorlage wurden nur auf diesen Paaren gemessen; auf anderen Paaren sind sie unbekannt.",
       "presetPairOutsideWide": "Gemessen auf den {{n}} umsatzstärksten Paaren lieferten dieselben Einstellungen {{train}} (Training), {{valid}} (Validierung) und {{test}} (Test) pro Bot-Monat; der schlechteste Bot fiel um {{dd}}.",
       "custom": {
         "base": "Eigene Einstellungen: keine historische Simulation.",
@@ -2170,7 +2236,7 @@
         "noneGrid": "Eigene Einstellungen: keine historische Simulation. 0 von {{total}} Grid-Vorlagen haben ihre Prüfungen bestanden.",
         "proven": "Eigene Einstellungen: keine historische Simulation. Vorlagen in Prüfung: {{names}}."
       },
-      "presetPairOnly": "Vorlage {{id}} wurde nur auf BTCUSDT getestet und öffnet nicht mit {{symbol}}.",
+      "presetPairOnly": "Vorlage {{name}} wurde nur auf BTCUSDT getestet und öffnet nicht mit {{symbol}}.",
       "startBlocked": "„Erstellen und starten“ ist deaktiviert. {{reason}}",
       "blocked": {
         "invalid": "Korrigieren Sie zuerst die markierten Felder.",
@@ -2241,6 +2307,7 @@
       "gridSpotInventory": "Spot-Grids halten einen Bestand der Basiswährung (Long).",
       "pairUsdt": "USDT-Paare aus der Binance-Liste für diesen Markt.",
       "budgetAvailable": "Frei unter der Strategiegrenze: {{value}}",
+      "budgetShare": "Nutzt {{pct}} % des freien Strategiebudgets.",
       "leverageMax": "1 bis {{max}}x bei Ihrer Risikostufe.",
       "marginMode": "Das Simulationsmodell nutzt isolierte Margin.",
       "sizingWeights": "Die Staffel wird so skaliert, dass sie bei voller Ausführung das gesamte Budget nutzt.",
@@ -2251,8 +2318,8 @@
       "volumeScale": "1,0 = gleich große Nachkauf-Orders.",
       "volumeScaleGrows": "Die Ordergrößen wachsen mit jeder Nachkauf-Order: Der Kapitalbedarf im schlechtesten Fall steigt.",
       "tp": "Ab dem durchschnittlichen Einstieg, nach der Ausführung.",
-      "slLong": "Fällt der Preis so weit unter Ihren durchschnittlichen Einstieg, verkauft der Bot die gesamte Position zum Marktpreis. Beispiel: Durchschnittlicher Einstieg 100 $ und Stop-Loss 65 % bedeuten einen Verkauf bei etwa 35 $; das kostet etwa 65 % des Geldes im Zyklus, plus Gebühren. Betrachten Sie ihn als Notbremse für einen Coin, der einbricht; der Take-Profit ist der normale Ausstieg. Er muss unter Ihrer letzten Nachkauf-Order liegen, damit der Bot zuerst fertig kaufen kann, und mit Hebel muss er vor der Liquidation auslösen.",
-      "slShort": "Steigt der Preis so weit über Ihren durchschnittlichen Einstieg, kauft der Bot die gesamte Position zum Marktpreis zurück. Beispiel: Durchschnittlicher Einstieg 100 $ und Stop-Loss 65 % bedeuten einen Rückkauf bei etwa 165 $; das kostet etwa 65 % des Geldes im Zyklus, plus Gebühren. Betrachten Sie ihn als Notbremse für einen Coin, der stark steigt; der Take-Profit ist der normale Ausstieg. Er muss über Ihrer letzten Nachkauf-Order liegen, damit der Bot zuerst fertig verkaufen kann, und mit Hebel muss er vor der Liquidation auslösen.",
+      "slLong": "Fällt der Preis so weit unter Ihren durchschnittlichen Einstieg, verkauft der Bot die gesamte Position zum Marktpreis. Er muss unter Ihrer letzten Nachkauf-Order liegen, damit der Bot zuerst fertig kaufen kann, und mit Hebel muss er vor der Liquidation auslösen.",
+      "slShort": "Steigt der Preis so weit über Ihren durchschnittlichen Einstieg, kauft der Bot die gesamte Position zum Marktpreis zurück. Er muss über Ihrer letzten Nachkauf-Order liegen, damit der Bot zuerst fertig verkaufen kann, und mit Hebel muss er vor der Liquidation auslösen.",
       "slLine": "Stop-Preis ≈ {{price}} · Max. Verlust ≈ {{loss}} USDT ({{pct}} % des Budgets)",
       "slLineRelative": "Stop ≈ {{rel}} vom durchschnittlichen Einstieg · Max. Verlust ≈ {{loss}} USDT ({{pct}} % des Budgets)",
       "rangeRelative": "Wird um den Preis beim Start jedes Zyklus gesetzt.",
@@ -2545,7 +2612,7 @@
         "failed": "Nicht bestanden",
         "underReview": "In Prüfung"
       },
-      "use": "Vorlage verwenden",
+      "use": "In Simulation starten",
       "settings": "Einstellungen",
       "none": "Keine",
       "on": "An",
@@ -2655,13 +2722,13 @@
         "collectingShort": "{{days}}/{{min}} T",
         "notTracked": "Diese Vorlage ist nicht im Schattenverlauf."
       },
-      "checksToWindow": "Ersten Test im Fenster bis {{date}} bestanden. Wird überprüft.",
+      "checksToWindow": "Nur mit der vorherigen Stop-Regel bestanden (Fenster bis {{date}}). Wird überprüft.",
       "recheckBanner": "Wird überprüft. Im ersten Test (Fenster bis {{windowEnd}}) liefen Zyklen über das Monatsende hinaus. Der Status wird neu ermittelt, wobei offene Zyklen zum jeweiligen Monatsende bewertet werden. Ohne Gewähr.",
       "summary": {
         "label": "Vorlagen im Überblick",
         "passed": "Prüfungen bestanden",
         "passedNote": "Jede Prüfung im Testfenster",
-        "review": "Wird überprüft",
+        "review": "In Prüfung",
         "failed": "Nicht bestanden",
         "failedNote": "Mit den nicht bestandenen Prüfungen aufgeführt",
         "ghostDay": "Tag {{days}} / {{min}}",
@@ -2670,8 +2737,8 @@
         "ghostOff": "ribqa.com hat nicht geantwortet"
       },
       "evidence": {
-        "proven": "Wird überprüft",
-        "provenTip": "Ersten Test auf der eigenen Liste großer Coins bestanden. Wird nun überprüft, da offene Zyklen zum jeweiligen Monatsende bewertet werden. Testprotokoll: ribqa.com/edge/tested",
+        "proven": "In Prüfung",
+        "provenTip": "Hat mit der aktuellen Stop-Regel noch keinen Test bestanden.",
         "experimental": "Experimentell",
         "experimentalResult": "Experimentell · TEST {{mean}} pro Bot-Monat",
         "experimentalTip": "Experimentell: hat den ersten Test nicht bestanden oder war nicht Teil davon.",
@@ -2680,9 +2747,9 @@
         "pickBody": "TEST {{mean}} pro Bot-Monat, schlechtester Bot {{dd}}.",
         "pickWide": "Nur große Coins: Auf den Top-{{n}}-Paaren fiel der schlechteste Bot um {{dd}}.",
         "pickOthers": "Alle anderen Vorlagen sind experimentell.",
-        "pickAlso": "Ebenfalls in Überprüfung: {{names}}. Alle anderen Vorlagen sind experimentell.",
+        "pickAlso": "Ebenfalls in Prüfung: {{names}}. Alle anderen Vorlagen sind experimentell.",
         "pickAlsoItem": "{{name}}, TEST {{mean}} pro Bot-Monat",
-        "pickUse": "{{name}} verwenden"
+        "pickUse": "{{name}} in Simulation starten"
       },
       "note": {
         "dca_long_steady": "Für stetiges Nachkaufen bei großen Coins gedacht, nicht um einem Trend hinterherzulaufen. Ein Rückgang kann länger dauern, als das Budget des Bots reicht."
@@ -2711,11 +2778,15 @@
         "failedNote": "Diese Vorlage hat ihre historischen Prüfungen nicht bestanden: Sie läuft in der Simulation, damit Sie sie beobachten können.",
         "undoOpenCycle": "{{name}} ist pausiert, wurde aber nicht gelöscht: Er hat bereits einen Zyklus eröffnet. Schließen Sie ihn auf seiner Seite mit „Stoppen und Position schließen“."
       },
-      "useTip": "Erstellt aus dieser Vorlage einen Simulations-Bot mit einem Budget passend zu Ihrer Risikostufe und startet ihn."
+      "useTip": "Erstellt aus dieser Vorlage einen Simulations-Bot mit einem Budget passend zu Ihrer Risikostufe und startet ihn.",
+      "replaced": {
+        "note": "{{name}} wird für neue Bots nicht mehr angeboten. Mit der aktuellen Stop-Regel läuft die Vorlage genau wie {{other}}. Bots, die daraus erstellt wurden, laufen weiter.",
+        "open": "{{other}} öffnen"
+      }
     },
     "notes": {
       "portfolioDdTripped": "Portfolio-Schutzschalter ausgelöst: Die Zyklen der zugehörigen Bots wurden geschlossen. Ab dem nächsten UTC-Tag wieder scharf schalten.",
-      "membershipInactive": "Mitgliedschaft inaktiv: keine neuen Zyklen.",
+      "membershipInactive": "Keine neuen Live-Zyklen: Melden Sie sich mit einem aktiven ribqa.com-Konto an.",
       "btcBreak": "Long-Pause aktiv: neue Zyklen angehalten.",
       "btcDowntrend": "BTC-Schlusskurs unter seinem 50-Tage-Durchschnitt: neue Zyklen angehalten.",
       "btcTrendUnknown": "50-Tage-Durchschnitt von BTC noch nicht gelesen: neue Zyklen angehalten.",
@@ -2746,9 +2817,11 @@
       "liveExchangeCheckFailed": "Die Börse konnte nicht gelesen werden; neuer Versuch läuft.",
       "liveLeverageRejected": "Die Börse hat Isolierte Margin oder den Hebel für dieses Symbol abgelehnt.",
       "liveOrderFailed": "Die Börse hat die Order abgelehnt.",
+      "liveOrderUnconfirmed": "Die Börse hat die Order nicht bestätigt. Die App liest die echte Position, bevor sie etwas anderes sendet.",
       "livePartialFailed": "Ein Teilschließen ist an der Börse fehlgeschlagen; neuer Versuch läuft.",
       "liveCloseFailed": "Das Schließen ist an der Börse fehlgeschlagen; neuer Versuch läuft.",
       "liveProtectiveStopFailed": "Der Börsen-Stop konnte nicht gesetzt werden.",
+      "liveStopUnconfirmed": "Die Börse hat das Verschieben des Stopps nicht bestätigt. Der alte Stopp bleibt bestehen; beim nächsten Durchlauf prüft die App die Börse, bevor sie etwas sendet.",
       "liveUnprotected": "An der Börse konnte kein Stop gesetzt werden und das Schließen ist noch nicht bestätigt. Neuer Versuch läuft; bleibt die Position offen, schließen Sie sie unter Positionen & Orders → Börse.",
       "liveStopFilled": "Der Börsen-Stop hat die Position auf dem Stop-Niveau geschlossen.",
       "liveMissedOrders": "Die Börse war über 2 Minuten nicht erreichbar. In der Zeit hat die Simulation des Bots Orders ausgeführt, die nie an die Börse gesendet wurden; daher wurde der Live-Bot gestoppt, statt zum aktuellen Preis nachzuziehen. Prüfen Sie seine Position an der Börse.",
@@ -2769,7 +2842,12 @@
       "waitingPriceCrossDown": "Gestartet: wartet, bis der Preis auf {{price}} oder tiefer fällt",
       "pausedAfterStop": "Am Stop-Loss gestoppt: Der Bot ist pausiert. Klicken Sie auf Fortsetzen, um weiterzumachen.",
       "pauseAfterStopFrom040": "Ab 0.4.0 pausiert dieser Bot nach einem Stop-Loss; klicken Sie auf Fortsetzen, um weiterzumachen.",
-      "stopApplied": "Stop-Loss zum offenen Zyklus hinzugefügt."
+      "stopApplied": "Stop-Loss zum offenen Zyklus hinzugefügt.",
+      "bybitNeedsIsolatedMargin": "Echtgeld gestoppt: Der Margin-Modus des Bybit-Kontos ist nicht Isolated. Stelle ihn auf bybit.com um und starte den Bot dann neu. Die App ändert ihn nicht, weil die Einstellung für alle deine Bybit-Positionen gilt.",
+      "bybitClassicAccount": "Echtgeld gestoppt: Dies ist ein klassisches Bybit-Konto. Stelle es auf bybit.com auf ein Unified Trading Account um, setze den Margin-Modus auf Isolated und starte den Bot dann neu.",
+      "bitgetUnifiedAccount": "Echtgeld gestoppt: Dieses Bitget-Konto ist ein Unified Trading Account. Die App braucht ein Konto im klassischen Modus. Nutze ein klassisches Konto und starte den Bot dann neu.",
+      "bitgetAccountSwitching": "Echtgeld gestoppt: Dieses Bitget-Konto wechselt gerade den Kontomodus. Starte den Bot neu, sobald Bitget den Wechsel als abgeschlossen zeigt.",
+      "gateNotIsolated": "Echtgeld gestoppt: Gate hat die Position nach dem Setzen des Hebels auf Cross-Margin belassen. Stelle den Margin-Modus für Futures auf gate.com auf isoliert und starte den Bot dann neu."
     },
     "closed": {
       "line": "Zyklus #{{seq}} geschlossen ({{reason}}): {{result}}",
@@ -2845,7 +2923,7 @@
       "budgetCapInvalid": "Obergrenze: über 0 und höchstens die Obergrenze der Stufe.",
       "priceUnavailable": "Kein aktueller Preis für dieses Paar.",
       "portfolioDdTripped": "Portfolio-Schutzschalter ausgelöst. Ab dem nächsten UTC-Tag wieder scharf schalten.",
-      "membershipInactive": "Mitgliedschaft inaktiv.",
+      "membershipInactive": "Live braucht ein angemeldetes, aktives ribqa.com-Konto.",
       "storeReadFailed": "Strategiespeicher konnte nicht gelesen werden.",
       "trailingAboveTp": "Trailing-Abstand: unter dem Take-Profit.",
       "slInsideLadder": "Stop-Loss: Der Stop liegt näher als die nächste Nachkauf-Order, sodass diese Order nie ausgeführt werden könnte. Setzen Sie den Stop weiter oder senken Sie Max. Nachkauf-Orders.",
@@ -2858,6 +2936,7 @@
       "liveNeedsStop": "Setzen Sie zuerst einen Stop-Loss, einen Grid-Stop-out oder einen Drawdown-Stopp: Dort liegt der Börsen-Stop.",
       "liveSymbolBusy": "Ein anderer Live-Bot oder eine Position nutzt dieses Symbol bereits an der Börse.",
       "liveCloseFirst": "Schließen Sie zuerst die echte Position des Bots und wechseln Sie dann zurück zur Simulation.",
+      "liveOffPending": "Die Börse hat die letzte Order oder den Stop des Bots noch nicht bestätigt. Warten Sie einen Moment und versuchen Sie es dann erneut.",
       "liveOrderBelowMinNotional": "Die kleinste Order des Bots liegt unter dem Börsenminimum ({{detail}} USDT) für dieses Symbol.",
       "liveSymbolNotTrading": "Dieses Symbol wird am Futures-Markt der Börse nicht gehandelt.",
       "liveExchangeCheckFailed": "Die Börse war nicht erreichbar. Versuchen Sie es erneut.",
@@ -2890,7 +2969,13 @@
       "gridStopDropsAllLevels": "Abstand zu groß für diesen Stop: Auf einer Seite bleibt keine Grid-Order übrig. Senken Sie den Hebel oder wählen Sie einen engeren Abstand.",
       "stopPricePast": "Der Preis liegt bereits jenseits des Stop-Niveaus ({{price}}). Nutzen Sie „Stoppen und Position schließen“ oder warten Sie.",
       "stopAlreadySet": "Dieser Bot hat bereits einen Stop-Loss.",
-      "stopRuleInvalid": "Der Stop konnte für diesen Bot nicht berechnet werden."
+      "stopRuleInvalid": "Der Stop konnte für diesen Bot nicht berechnet werden.",
+      "okxRegionMissing": "Wählen Sie die OKX-Website, auf der dieser Schlüssel erstellt wurde. Für einen gespeicherten Schlüssel: Einstellungen, Börsenschlüssel, Erneuern.",
+      "okxRegionRefused": "Schlüssel von dieser OKX-Website werden nicht unterstützt: Die App handelt USDT-Perpetual-Futures nur auf okx.com.",
+      "okxTurkeyLiveClosed": "Echtgeld auf OKX ist für Einwohner der Türkei noch nicht verfügbar. Simulation funktioniert.",
+      "okxIsolatedRefused": "OKX hat auf diesem Konto keine isolierte Margin verwendet, daher bleibt Echtgeld aus. Prüfen Sie, ob das Konto im Futures-Modus ist.",
+      "hlIsolatedRefused": "Hyperliquid hat auf diesem Konto keine isolierte Margin verwendet, daher bleibt Echtgeld aus.",
+      "liveVenueAccountRefused": "Das Börsenkonto kann die Orders dieser App nicht annehmen (Kontomodus, Verifizierungsstufe oder Region). Beheben Sie das auf der Website der Börse."
     },
     "leverageConfirm": {
       "title": "Liquidation möglich, kein Stop",
@@ -2929,7 +3014,8 @@
         "title": "Vor dem Wechsel zu Echtgeld",
         "key": "Ein verifizierter Handelsschlüssel für die Börse",
         "stop": "Ein Stop-Loss, Grid-Stop-out oder Drawdown-Stop",
-        "idle": "Kein offener Simulationszyklus"
+        "idle": "Kein offener Simulationszyklus",
+        "account": "Ein angemeldetes, aktives ribqa.com-Konto"
       },
       "listLine": "Standardmäßig Simulation: simulierte Ausführungen zu Live-Preisen, inklusive Gebühren. Echtgeld wird pro Bot eingeschaltet, und nur an einer Börse, deren Order-Weg den Testnet-Lauf bestanden hat (derzeit Binance).",
       "pilot": "Pilotphase, verbleibende Zyklen: {{count}}, mit {{pct}} % der simulierten Größe. Ein Beenden gilt ab dem nächsten Zyklus.",
@@ -3047,7 +3133,7 @@
       "droppedGridSell": "{{after}} von {{before}} Verkaufsstufen über dem Start behalten eine Order (der Stop bei {{stop}} liegt vor den übrigen)",
       "orders": "Orders",
       "manualOff": "Aus: Der Stop unten ergibt sich aus dem Hebel. Schalten Sie dies ein, um einen eigenen festzulegen.",
-      "historyPrevious": "Mit der vorherigen Stop-Regel getestet. Die Vorlagenergebnisse hier entstanden mit dem alten Stop jeder Vorlage, bevor der Stop auf die Hebel-Regel umgestellt wurde. Sie wurden noch nicht neu berechnet.",
+      "historyPrevious": "Mit der vorherigen Stop-Regel getestet. Nur die Durchschnitte für Monate mit steigendem und fallendem BTC stammen aus einem neueren Lauf mit der aktuellen Regel.",
       "noSafetyOrders": "0 Nachkauf-Orders: Der Stop bei {{stop}} liegt vor der ersten Nachkauf-Order, daher kauft der Bot einmal und steigt bei seinem Take-Profit oder Stop aus.",
       "sideLong": "Long-Seite",
       "sideShort": "Short-Seite",
@@ -3091,13 +3177,15 @@
     "keychainSaltMissing": "Das Tresor-Salt fehlt im Schlüsselbund dieses Computers. Dieser Tresor gehört zu einem anderen Gerät oder Benutzerkonto.",
     "keychainReadFailed": "macOS hat ribqa bot das Lesen des Tresor-Salts aus dem Schlüsselbund nicht erlaubt. Entsperren Sie erneut, geben Sie bei der Abfrage von macOS Ihr Mac-Anmeldepasswort ein und wählen Sie „Immer erlauben“.",
     "keyNoFutures": "Dieser Schlüssel hat keine Futures-Berechtigung. Aktivieren Sie Futures an der Börse und fügen Sie ihn dann erneut hinzu.",
+    "okxKeyUnknown": "OKX kennt diesen Schlüssel auf der gewählten Website nicht. Prüfen Sie, ob der API-Schlüssel vollständig ist und ob Sie die Website gewählt haben, auf der er erstellt wurde: Ein Schlüssel von my.okx.com, app.okx.com oder tr.okx.com funktioniert auf okx.com nicht.",
     "keyRejected": "Die Börse hat diesen API-Schlüssel und das API-Secret abgelehnt. Prüfen Sie auf Tippfehler.",
     "keyRsaUnsupported": "RSA-Schlüssel werden nicht unterstützt. Erstellen Sie an der Börse einen systemgenerierten API-Schlüssel (HMAC) und fügen Sie ihn dann erneut hinzu.",
     "sentinelUnreachable": "ribqa.com ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
     "unexpectedResponse": "ribqa.com hat eine unerwartete Antwort gesendet.",
     "serverRejected": "ribqa.com hat die Anfrage abgelehnt: {{detail}}",
     "requestFailed": "Anfrage fehlgeschlagen.",
-    "twoFactorUnsupported": "Dieses Konto nutzt eine Zwei-Faktor-Anmeldung, die ribqa bot noch nicht unterstützt.",
+    "twoFactorWrongCode": "Der Code ist falsch. Geben Sie den aktuellen Code aus Ihrer Authenticator-App ein.",
+    "twoFactorExpired": "Die Anmeldung ist abgelaufen. Geben Sie Ihr Passwort erneut ein.",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
     "refreshFailed": "Die Sitzung konnte nicht erneuert werden.",
     "accountLookupFailed": "Ihr Konto konnte nicht gelesen werden.",
@@ -3261,6 +3349,7 @@
     "tvPriceGuardRange": "Preisschutz: {{detail}} %, über 0",
     "tvSettingsMissing": "Die Einstellungen des TradingView-Bots fehlen",
     "tvPassphraseTooLong": "Passphrase zu lang (höchstens {{detail}} Zeichen)",
+    "tvPassphraseTooShort": "Passphrase zu kurz. Verwenden Sie mindestens {{detail}} Zeichen.",
     "tvPassphraseHashFailed": "Die Passphrase konnte nicht gespeichert werden. Versuchen Sie es erneut.",
     "tvOfflineAfterRange": "Offline-Verzögerung: {{detail}} s",
     "tvStreamRead": "Der TradingView-Ereignisstream ist abgebrochen; Abfrage per Polling",
@@ -3319,6 +3408,7 @@
     "cockpitAccountNetwork": "Kontoprüfung fehlgeschlagen (Netzwerk)",
     "tvLiveNeedsPassphrase": "Legen Sie eine Passphrase fest, bevor Sie den TradingView-Bot mit Echtgeld scharf schalten.",
     "tvPassphraseClearLive": "Die Passphrase kann nicht gelöscht werden, solange der TradingView-Bot mit Echtgeld läuft. Legen Sie eine neue fest oder stellen Sie den Bot zuerst auf Simulation um.",
+    "tvLivePassphraseRenew": "Echtgeld erfordert eine Passphrase mit mindestens 12 Zeichen, und diese wurde gespeichert, bevor die App die Länge prüfte. Legen Sie sie in den Bot-Einstellungen erneut fest; wenn Sie sie ändern, ändern Sie sie auch in Ihren TradingView-Alerts.",
     "pineClockUnknown": "Binance-Uhrzeit noch nicht gelesen · die Kerze wartet",
     "pineClockOff": "Die Uhr dieses Computers weicht {{detail}} s von Binance ab · Kerzen warten, bis die Uhr korrigiert ist",
     "pineBotStopped": "Der Pine-Bot wurde gestoppt · kein neuer Einstieg",
@@ -3329,7 +3419,36 @@
     "deleteExchangeOrders": "Löschen abgelehnt: Ein Stop oder Take-Profit der geschlossenen Position dieses Bots liegt noch an der Börse. Die App storniert ihn weiterhin; versuchen Sie es erneut, sobald er entfernt ist.",
     "deleteCheckFailed": "Löschen abgelehnt: Die Aufzeichnung laufender echter Einstiege konnte nicht gelesen werden.",
     "vaultRevealLockout": "Dreimal falsches Passwort. Der Tresor ist gesperrt; entsperren Sie ihn, um fortzufahren.",
-    "liveVaultLocked": "Der Tresor ist gesperrt: Entsperren Sie ihn und versuchen Sie es dann erneut."
+    "liveVaultLocked": "Der Tresor ist gesperrt: Entsperren Sie ihn und versuchen Sie es dann erneut.",
+    "dryRunTestnetOnly": "Die Testnet-Prüfung läuft nur im TESTNET-Build.",
+    "dryRunNoOrderVenue": "Diese Börse hat keinen Order-Weg, der geprüft werden kann ({{detail}}).",
+    "dryRunBusy": "Eine Testnet-Prüfung läuft bereits.",
+    "dryRunSymbolInUse": "Ein Live-DCA- oder Grid-Bot handelt {{detail}} an dieser Börse. Stoppen Sie ihn vor der Prüfung.",
+    "dryRunNotTestnet": "Abgelehnt: Der Börsen-Client zeigt nicht auf das Testnetz ({{detail}}).",
+    "dryRunSaveFailed": "Der Bericht konnte nicht gespeichert werden ({{detail}}).",
+    "dryRunNoReport": "Für diese Börse gibt es noch keinen Bericht einer Testnet-Prüfung.",
+    "okxRegionMissing": "Wählen Sie die OKX-Website, auf der dieser Schlüssel erstellt wurde. Für einen gespeicherten Schlüssel: Einstellungen, Börsenschlüssel, Erneuern.",
+    "okxRegionRefused": "Schlüssel von dieser OKX-Website werden nicht unterstützt: Die App handelt USDT-Perpetual-Futures nur auf okx.com.",
+    "okxTurkeyLiveClosed": "Echtgeld auf OKX ist für Einwohner der Türkei noch nicht verfügbar. Simulation funktioniert.",
+    "okxIsolatedRefused": "OKX hat auf diesem Konto keine isolierte Margin verwendet, daher bleibt Echtgeld aus. Prüfen Sie, ob das Konto im Futures-Modus ist.",
+    "hlIsolatedRefused": "Hyperliquid hat auf diesem Konto keine isolierte Margin verwendet, daher bleibt Echtgeld aus.",
+    "hlKeyMalformed": "Das ist kein privater Schlüssel einer API-Wallet (64 Hex-Zeichen, 0x optional). Prüfen Sie, was Sie eingefügt haben.",
+    "hlWalletMalformed": "Das ist keine Wallet-Adresse (0x und 40 Hex-Zeichen). Geben Sie die Adresse Ihres Hyperliquid-Kontos ein.",
+    "hlMainWalletKey": "Das ist der eigene Schlüssel einer Wallet, kein API-Wallet-Schlüssel. Autorisieren Sie eine API-Wallet auf hyperliquid.xyz und fügen Sie deren Schlüssel ein.",
+    "hlAgentNotApproved": "Diese API-Wallet ist für dieses Konto nicht autorisiert. Autorisieren Sie sie auf hyperliquid.xyz (More, dann API) oder prüfen Sie die Wallet-Adresse.",
+    "hlAgentExpired": "Die Autorisierung dieser API-Wallet ist abgelaufen. Autorisieren Sie auf hyperliquid.xyz eine neue API-Wallet.",
+    "hlWalletNotUser": "Diese Adresse ist kein Hyperliquid-Handelskonto (ein Vault, ein Unterkonto oder noch keine Einzahlung). Geben Sie die Adresse Ihres Hauptkontos ein.",
+    "okxNeedsFuturesMode": "Stellen Sie den OKX-Kontomodus auf Futures-Modus und fügen Sie den Schlüssel dann erneut hinzu.",
+    "okxNeedsNetMode": "Stellen Sie den OKX-Positionsmodus auf Net-Modus (One-Way) und fügen Sie den Schlüssel dann erneut hinzu.",
+    "okxNeedsKyc2": "OKX verlangt für Futures-Orders eine Identitätsprüfung ab Stufe 2.",
+    "okxKeyCanWithdraw": "Dieser OKX-Schlüssel kann Auszahlungen vornehmen. Erstellen Sie einen Schlüssel nur mit Lesen und Handeln.",
+    "okxKeyCannotTrade": "Dieser OKX-Schlüssel hat kein Handelsrecht. Erstellen Sie einen Schlüssel mit Lesen und Handeln.",
+    "bybitNeedsIsolatedMargin": "Echtgeld bleibt aus: Stelle den Margin-Modus deines Bybit-Kontos auf bybit.com auf Isolated (isoliert) und versuche es dann erneut. Die App ändert ihn nicht für dich, weil die Einstellung für alle deine Bybit-Positionen gilt.",
+    "bybitClassicAccount": "Echtgeld bleibt aus: Dies ist ein klassisches Bybit-Konto. Die App handelt über ein Unified Trading Account (einheitliches Konto). Stelle das Konto auf bybit.com um, setze den Margin-Modus auf Isolated und versuche es dann erneut.",
+    "liveVenueAccountUnread": "Echtgeld bleibt aus: Das Börsenkonto konnte nicht gelesen werden. Prüfe die Verbindung und den Schlüssel und versuche es dann erneut.",
+    "bitgetUnifiedAccount": "Echtgeld bleibt aus: Dieses Bitget-Konto ist ein Unified Trading Account (einheitliches Konto). Die App handelt über Bitgets klassische Futures-API und braucht daher ein Konto im klassischen Modus. Nutze ein klassisches Konto und versuche es dann erneut.",
+    "bitgetAccountSwitching": "Echtgeld bleibt aus: Dieses Bitget-Konto wechselt gerade den Kontomodus. Versuche es erneut, sobald Bitget den Wechsel als abgeschlossen zeigt.",
+    "gateNotIsolated": "Echtgeld bleibt aus: Gate hat diese Position nach dem Setzen des Hebels auf Cross-Margin belassen. Stelle den Margin-Modus für Futures auf gate.com auf isoliert (isolated) und versuche es dann erneut."
   },
   "status": {
     "running": "Läuft",
@@ -3421,7 +3540,8 @@
       "liveBots": "Live-Bots (TradingView, Pine + DCA/Grid)",
       "venue": "Order-Weg",
       "foreignTrades": "Fremde Trades",
-      "keySafety": "IP-Beschränkung und Alter des Schlüssels"
+      "keySafety": "IP-Beschränkung und Alter des Schlüssels",
+      "venueAccount": "Kontoeinstellungen"
     },
     "codes": {
       "production": "Produktion",
@@ -3458,7 +3578,14 @@
       "watchOff": "Überwachung ausgeschaltet",
       "keyNoIpRestriction": "Keine IP-Beschränkung: Beschränken Sie den Schlüssel bei {{exchange}} auf Ihre IP",
       "keyOld": "Älter als 90 Tage: Erneuern Sie den Schlüssel",
-      "keyNoIpAndOld": "Keine IP-Beschränkung und älter als 90 Tage: beschränken und erneuern"
+      "keyNoIpAndOld": "Keine IP-Beschränkung und älter als 90 Tage: beschränken und erneuern",
+      "accountReady": "Wie die App sie braucht",
+      "accountUnread": "Kontoeinstellungen nicht lesbar",
+      "bybitNeedsIsolatedMargin": "Margin-Modus ist nicht Isolated: auf bybit.com umstellen",
+      "bybitClassicAccount": "Klassisches Konto: auf bybit.com auf Unified umstellen",
+      "bitgetUnifiedAccount": "Unified-Konto: die App braucht den klassischen Modus",
+      "bitgetAccountSwitching": "Wechsel des Kontomodus läuft",
+      "gateNotIsolated": "Position blieb auf Cross-Margin"
     },
     "exchange": "Börse"
   },
@@ -3470,10 +3597,27 @@
     "sma50": "50-Tage-Durchschnitt",
     "gap": "Abstand zum Durchschnitt",
     "more": "So wird es gelesen",
-    "formNow": "BTC-Tagesschluss gegenüber dem 50-Tage-Durchschnitt: {{gap}}.",
-    "warn": {
-      "longBelow": "Der BTC-Tagesschluss liegt unter dem 50-Tage-Durchschnitt ({{gap}}, {{days}} Tage) und dieser Bot eröffnet Longs.",
-      "shortAbove": "Der BTC-Tagesschluss liegt über dem 50-Tage-Durchschnitt ({{gap}}, {{days}} Tage) und dieser Bot eröffnet Shorts."
+    "fit": {
+      "warning": "Warnung:",
+      "gainsRise": "Dieser Bot gewinnt, wenn der Markt steigt.",
+      "gainsFall": "Dieser Bot gewinnt, wenn der Markt fällt.",
+      "noSide": "Dieses Grid ergreift im Markt keine Seite.",
+      "below": "BTC liegt jetzt unter seinem 50-Tage-Durchschnitt ({{gap}} zum letzten Tagesschluss).",
+      "above": "BTC liegt jetzt über seinem 50-Tage-Durchschnitt ({{gap}} zum letzten Tagesschluss).",
+      "unavailable": "BTC-Daten sind gerade nicht verfügbar, die Lage zum 50-Tage-Durchschnitt ist daher unbekannt.",
+      "test": "In unserem Test ({{from}} bis {{to}}) lag diese Vorlage im Schnitt bei {{rise}} in den {{riseMonths}} Monaten, in denen BTC stieg, und bei {{fall}} in den {{fallMonths}} Monaten, in denen BTC fiel.",
+      "testBothLost": "In unserem Test ({{from}} bis {{to}}) verlor diese Vorlage im Schnitt in beiden Fällen: {{rise}} in den {{riseMonths}} Monaten, in denen BTC stieg, und {{fall}} in den {{fallMonths}} Monaten, in denen BTC fiel.",
+      "basis": "Dieser Test lief mit der aktuellen Stop-Regel und zählt jeden Monat gleich. Ob ein Monat gestiegen oder gefallen ist, steht erst nach seinem Ende fest.",
+      "table": "Testdurchschnitte unten: {{from}} bis {{to}}. BTC stieg in {{riseMonths}} dieser Monate und fiel in {{fallMonths}}.",
+      "short": {
+        "row": "Testdurchschnitt: {{rise}} in Monaten, in denen BTC stieg, {{fall}} in Monaten, in denen BTC fiel.",
+        "gainsRise": "Gewinnt, wenn der Markt steigt.",
+        "gainsFall": "Gewinnt, wenn der Markt fällt.",
+        "noSide": "Ergreift im Markt keine Seite.",
+        "below": "BTC liegt jetzt unter seinem 50-Tage-Durchschnitt.",
+        "above": "BTC liegt jetzt über seinem 50-Tage-Durchschnitt.",
+        "unavailable": "BTC-Daten sind gerade nicht verfügbar."
+      }
     },
     "gateOffer": "Neue Zyklen pausieren, solange der Schluss unter dem Durchschnitt liegt",
     "gateOn": "Neue Zyklen warten, solange der Schluss unter dem Durchschnitt liegt.",
@@ -3768,7 +3912,7 @@
     "models": {
       "title": "Bot-Modelle und ihre Testergebnisse",
       "template": "Vorlage",
-      "proven": "Bewährt",
+      "proven": "In Prüfung",
       "experimental": "Experimentell",
       "universe": "Paare",
       "btcOnly": "Nur BTCUSDT",
@@ -3780,8 +3924,8 @@
       "monthsValue": "{{pos}} von {{n}}",
       "testBots": "Test-Bots (n)",
       "worstDd": "Schlechtester Bot-DD",
-      "ghost": "Schattenverlauf",
-      "ghostTip": "Vorwärtssimulation ab 8. Okt. 2026, Simulation. Früh: vor 30 Tagen nicht vergleichbar.",
+      "ghost": "Seit 8. Okt.",
+      "ghostTip": "Schattenverlauf: Vorwärtssimulation ab 8. Okt. 2026. Früh: vor 30 Tagen nicht vergleichbar.",
       "ghostValue": "{{ret}} ({{bots}} Bots, {{cycles}} Zyklen)",
       "farm": "Bot-Farm",
       "farmTip": "Die eigene Engine der App in der Simulation mit simulierten Ausführungen, ohne Rangfolge, bis ihre vorab registrierte Schwelle erreicht ist.",
@@ -3790,7 +3934,7 @@
       "openHint": "Klicken Sie auf den Namen einer Vorlage, um sie in „Neuer Bot“ zu öffnen. Dort prüfen und bestätigen Sie jede Einstellung."
     },
     "ghost": {
-      "title": "Schattenverlauf (vorwärts)",
+      "title": "Simulation seit 8. Okt.",
       "measuring": "Messung läuft: {{days}} von {{min}} Tagen.",
       "notRanked": "Keine Rangfolge."
     },
@@ -3818,7 +3962,7 @@
       "impactTitle": "Gemessene Wirkung ({{days}}-Tage-Fenster)",
       "impactMeasured": "Nach {{label}}-Nachrichten, BTC 24 h: Median {{median}}, gestiegen {{up}} (n={{n}}). Zufällige Stunden: gestiegen {{base}}.",
       "noDifference": "Kein messbarer Unterschied.",
-      "differs": "Unterschied im Mittelwert: {{lo}} bis {{hi}} (Intervall 95 %).",
+      "differs": "Wahrscheinlicher Unterschied im Schnitt: {{lo}} bis {{hi}}.",
       "impactMeasuring": "{{label}}: Messung läuft, {{n}} von {{needed}} Meldungen.",
       "impactNone": "{{label}}: keine Daten.",
       "impactUnavailable": "{{label}}: nicht verfügbar, {{reason}}",
@@ -3872,14 +4016,14 @@
       "chart_no_successful_read": "Es ist keine erfolgreiche Chart-Auswertung gespeichert.",
       "chart_read_too_old": "Keine erfolgreiche Chart-Auswertung in den letzten {{max_age_h}} h (neueste {{newest}}).",
       "chart_direction_withdrawn": "BTC-Richtungsaussagen wurden am {{withdrawn_at}} zurückgezogen: Kein Modell war im vorab registrierten Test besser als eine konstante Spannenantwort. Die Niveaus werden weiterhin gelesen.",
-      "ghost_path_not_configured": "Die Datei des Schattenverlaufs ist auf dem Server nicht eingerichtet.",
-      "ghost_file_not_found": "Die Datei des Schattenverlaufs wurde nicht gefunden.",
-      "ghost_file_unreadable": "Die Datei des Schattenverlaufs konnte nicht gelesen werden.",
-      "ghost_invalid_json": "Die Datei des Schattenverlaufs ist beschädigt.",
-      "ghost_version_unknown": "Die Datei des Schattenverlaufs hat Version {{version}}, die der Server nicht liest.",
-      "ghost_no_updated_at": "Die Datei des Schattenverlaufs hat keine Aktualisierungszeit.",
-      "ghost_stale": "Der Schattenverlauf wurde zuletzt am {{updated_at}} aktualisiert, vor mehr als {{max_age_h}} h.",
-      "ghost_no_templates": "Der Schattenverlauf enthält keine der zwölf Vorlagen.",
+      "ghost_path_not_configured": "Die Datei der Simulation ist auf dem Server nicht eingerichtet.",
+      "ghost_file_not_found": "Die Datei der Simulation wurde nicht gefunden.",
+      "ghost_file_unreadable": "Die Datei der Simulation konnte nicht gelesen werden.",
+      "ghost_invalid_json": "Die Datei der Simulation ist beschädigt.",
+      "ghost_version_unknown": "Die Datei der Simulation hat Version {{version}}, die der Server nicht liest.",
+      "ghost_no_updated_at": "Die Datei der Simulation hat keine Aktualisierungszeit.",
+      "ghost_stale": "Die Simulation wurde zuletzt am {{updated_at}} aktualisiert, vor mehr als {{max_age_h}} h.",
+      "ghost_no_templates": "Die Simulation enthält keine der zwölf Vorlagen.",
       "ghost_younger_than_min": "Der Vorwärtsverlauf ist jünger als sein Minimum von {{min_days}} Tagen: Die Zahlen sind früh und nicht vergleichbar.",
       "farm_not_started": "Die Bot-Farm ist noch nicht gestartet.",
       "farm_unreadable": "Der Export der Bot-Farm konnte nicht gelesen werden.",
@@ -3931,8 +4075,8 @@
     "text": {
       "unknown": "Diese Erklärung ist in dieser App-Version nicht verfügbar.",
       "listJoin": " und ",
-      "proven_majors_v1": "Bewährt = {{names}}, nur im Majors-Universum (Top {{top}} USDT-Perpetuals nach 90-Tage-Quote-Volumen). Jede andere Vorlage ist experimentell, unabhängig von ihrem Laborergebnis. Für heute wird keine Vorlage vorgeschlagen.",
-      "top30_worst_bot_v1": "{{name}} wurde auf den fünf meistgehandelten USDT-Perpetuals gemessen. Dieselben Einstellungen auf den Top {{top}}, je Bot-Monat: Training {{train}}, Validierung {{valid}}, Test {{test}}; der schlechteste Bot hatte einen Drawdown von {{dd}}.",
+      "proven_majors_v1": "In Prüfung: {{names}}, auf den Top {{top}} USDT-Perpetuals nach 90-Tage-Volumen. Jede andere Vorlage ist experimentell. Für heute wird keine Vorlage vorgeschlagen.",
+      "top30_worst_bot_v1": "{{name}} wurde auf den fünf meistgehandelten USDT-Perpetuals gemessen. Dieselben Einstellungen auf den Top {{top}}, im Schnitt pro Bot und Monat in den drei Testzeiträumen: {{train}}, {{valid}}, {{test}}; der schlechteste Bot fiel um {{dd}}.",
       "fixed_template_order_v1": "Vorlagen stehen in jeder Quelle in fester Reihenfolge T01 bis T12 und werden nie nach einem Ergebnis sortiert.",
       "partial_month_open_v1": "Der Neulauf im Oktober fügte einen Teilmonat hinzu ({{month}}, {{days}} Tage), in dem jeder Zyklus noch offen und der Mittelwert negativ war; „jeder Testmonat positiv“ galt daher nicht. Die Prüfungen werden an einem vollen Monat erneut gelesen ({{next}}).",
       "btcd_shield_48h_v1": "Trendcode des BTCD-Schilds aus dem Math-Core auf 48 BTCUSDT-1-h-Kerzen.",
@@ -3965,8 +4109,8 @@
     },
     "about": {
       "notAdvice": "Gemessener Verlauf und Berichte Dritter: keine Beratung und keine Prognose.",
-      "simulations": "Laborzahlen sind historische Simulationen; Schattenverlauf und Bot-Farm sind Simulationen. Keines davon ist eine Erfolgsbilanz.",
-      "proven": "Als bewährt gelten nur {{names}}, auf den {{top}} meistgehandelten USDT-Perpetuals.",
+      "simulations": "Jede Zahl hier ist eine Simulation: die des Labors auf alten Daten, die seit 8. Okt. und die der Bot-Farm auf aktuellen Kursen. Keine davon ist eine Erfolgsbilanz.",
+      "proven": "Keine Vorlage gilt als bewährt. In Prüfung: {{names}}, auf den {{top}} meistgehandelten USDT-Perpetuals.",
       "wide": "Auf den {{top}} meistgehandelten Paaren verloren dieselben Einstellungen in {{losing}} von {{splits}} Abschnitten Geld, und der schlechteste Bot hatte einen Drawdown von {{dd}}.",
       "noSuggestion": "Für heute wird keine Vorlage vorgeschlagen: Ein Test zur Auswahl von Vorlagen nach Marktregime ist gescheitert."
     },
@@ -4110,14 +4254,15 @@
     "label": "Modus",
     "paper": "Simulation",
     "live": "Live",
-    "blockersTitle": "Live erfordert",
+    "blockersTitle": "Nur für Live nötig:",
     "blockers": {
       "futuresOnly": "Echtgeld: nur Futures auf Binance",
       "tradingBlocked": "Risikoeinstellungen oder lokale Daten nicht lesbar: Kein Bot kann starten",
       "key": "Ein geprüfter {{exchange}}-Schlüssel nur mit Handelsrecht im entsperrten Tresor",
       "paperPositions": "Schließen Sie zuerst die Simulationspositionen dieses Bots: Simulation und Echtgeld teilen sich nie einen Bot",
       "stop": "Ein Stop-Loss, Grid-Stop-out oder Drawdown-Stop",
-      "tradeSignalsRetired": "Neuer Trade ist nur Simulation: Signale wurden eingestellt, und der Futures-Bot wechselt nicht mehr zu Echtgeld."
+      "tradeSignalsRetired": "Neuer Trade ist nur Simulation: Signale wurden eingestellt, und der Futures-Bot wechselt nicht mehr zu Echtgeld.",
+      "account": "Ein angemeldetes, aktives ribqa.com-Konto"
     },
     "terms": {
       "orders": "Orders",
@@ -4141,7 +4286,7 @@
       "stoppedState": "Gestoppt",
       "positionsStay": "Offene echte Positionen bleiben unter ihren Stops an der Börse. Schließen Sie sie unter Positionen & Orders → Börse.",
       "stopAll": "Neue Einstiege bei allen Live-Bots stoppen",
-      "stopAllBody": "Jeder Live-Bot wird entschärft und eröffnet nichts Neues: keine neuen Einstiege, keine neuen DCA- oder Grid-Zyklen, keine Orders, die eine Position vergrößern. Ein neuer Start erfordert LIVE. Nichts wird geschlossen: Offene echte Positionen bleiben unter ihren Stops an der Börse, und ein DCA- oder Grid-Zyklus schließt weiterhin bei seinem Take-Profit oder Stop. Um eine Position sofort zu schließen, nutzen Sie Positionen & Orders → Börse.",
+      "stopAllBody": "Jeder Live-Bot wird entschärft und eröffnet nichts Neues. Ein neuer Start erfordert LIVE. Nichts wird geschlossen: Offene echte Positionen bleiben unter ihren Stops an der Börse, und ein DCA- oder Grid-Zyklus schließt weiterhin bei seinem Take-Profit oder Stop. Um eine Position sofort zu schließen, nutzen Sie Positionen & Orders → Börse.",
       "stopped": "Gestoppt: {{count}}",
       "tooltipNone": "Kein Live-Bot aktiv. Starten Sie einen Bot im Live-Modus, um echte Orders zu platzieren.",
       "closeWhere": "Positionen unter Positionen & Orders → Börse schließen"
@@ -4165,7 +4310,7 @@
     "startLive": "Mit Echtgeld starten",
     "restartNote": "Nach einem Neustart ist dieser Bot gestoppt und fragt erneut nach LIVE.",
     "strategy": {
-      "createNote": "Erstellen prüft Schlüssel, Börse, Symbol und Mindestorder, zeigt das eingesetzte Geld und fragt nach LIVE. Schlägt eine Prüfung fehl, wird nichts gespeichert.",
+      "createNote": "Erstellen prüft Schlüssel, Börse, Symbol und Mindestorder, zeigt das Geld im Risiko und bittet Sie, LIVE einzutippen. Schlägt eine Prüfung fehl, wird nichts gespeichert.",
       "createTitle": "Neuer Live-Bot: {{name}}",
       "mirrorNote": "Jeder Kauf und Verkauf, den dieser Bot auf {{symbol}} simuliert, wird als Market-Order mit Isolierter Margin gesendet. Ein Stop bleibt an der Börse. Nach einem Neustart ist der Bot gestoppt und fragt erneut nach LIVE.",
       "createLive": "Live-Bot erstellen",
@@ -4240,7 +4385,7 @@
     "priceGuardHint": "Einstieg ablehnen, wenn sich der aktuelle Preis um mehr als diesen Wert vom Preis des Alerts entfernt hat.",
     "requirePrice": "Preis im Alert verlangen",
     "requirePriceLive": "Für Live empfohlen: Ohne Preis kann der Preisschutz nicht greifen.",
-    "passphraseHint": "Wird nur als gesalzener Hash gespeichert; die Passphrase des Alerts muss übereinstimmen.",
+    "passphraseHint": "Die App speichert davon nur einen Hash. Der Alert läuft samt Passphrase über ribqa.com und bleibt dort etwa 7 Tage gespeichert. Die Passphrase des Alerts muss übereinstimmen.",
     "passKeep": "Beibehalten",
     "passNone": "Keine",
     "passSet": "Neu festlegen",
@@ -4257,7 +4402,7 @@
       "stale": "Aktualitätsfenster: {{min}} bis {{max}} s",
       "guard": "Preisschutz: über 0, höchstens {{max}} %",
       "allowList": "Zulassungsliste: nur USDT-Paare, z. B. BTCUSDT",
-      "passphrase": "Passphrase: 1 bis 64 Zeichen",
+      "passphrase": "Passphrase: {{min}} bis {{max}} Zeichen",
       "budgetEmpty": "Geben Sie ein Budget ein (mindestens {{min}} USDT)",
       "budgetBelow": "Mindestens {{min}} USDT nötig: Ein Alert in max. Größe ({{size}} USDT, {{leverage}}x) bindet so viel Margin",
       "sizeEmpty": "Geben Sie eine Größe ein (mindestens {{min}} USDT)"
@@ -4274,32 +4419,70 @@
       "invalid": "Geben Sie ein USDT-Paar ein, z. B. BTCUSDT"
     },
     "passphraseLiveRequired": "Echtgeld erfordert eine Passphrase. Legen Sie unten eine fest, bevor Sie LIVE eingeben.",
+    "passphraseRenewLive": "Echtgeld erfordert eine Passphrase mit mindestens 12 Zeichen. Diese wurde gespeichert, bevor die App die Länge prüfte: Legen Sie sie erneut fest, bevor Sie LIVE eingeben.",
     "passphrasePaperWarn": "Keine Passphrase: Jeder mit der Webhook-URL kann Alerts an diesen Bot senden."
   },
   "venues": {
     "title": "Börsen",
     "col": {
       "venue": "Börse",
-      "margin": "Margin",
       "prices": "Preise",
       "account": "Konto",
       "orders": "Orders",
       "testnet": "Testnet",
-      "live": "Live"
+      "live": "Live",
+      "check": "Testnet-Prüfung",
+      "trigger": "Stop-Auslöser"
     },
     "tip": {
       "account": "Zum Lesen des Kontos ist ein Schlüssel nötig, den der Tresor als Schlüssel nur mit Handelsrecht bestätigen kann (keine Auszahlungen, keine Transfers).",
-      "orders": "Der Order-Weg ist in der App gebaut. Außer bei Binance hat er noch nirgends mit Echtgeld gehandelt."
+      "orders": "Der Order-Weg ist in der App gebaut. Außer bei Binance hat er noch nirgends mit Echtgeld gehandelt.",
+      "check": "Zehn Schritte im Testnetz der Börse mit einer kleinen BTCUSDT-Position: Kontoeinstellungen, Einstieg, Stop, Stop-Verschiebung, Stop-Verschiebung nach einem Neustart, Aufstocken, Reduzieren, Schließen, ein zweiter Einstieg mit eigenem Stop, Schließen. Jeder Schritt wird von der Börse zurückgelesen.",
+      "trigger": "Der Preis, auf den die Börse Stop und Take-Profit auslöst, so wie die App ihn sendet. Letzter Preis, wo die Börse ihn anbietet; Hyperliquid löst nur auf seinen Mark-Preis aus.",
+      "margin": "Die Münze nach jedem Namen ist die Margin- und Abrechnungswährung seiner Perpetuals. Signale sind USDT-Paare; an einer USDC- oder USD-Börse wird das Perpetual derselben Münze gehandelt, mit kleinem Preisunterschied."
     },
     "yes": "Ja",
     "no": "Nein",
     "built": "Gebaut",
     "live": {
-      "verified": "Live: bestätigt",
-      "notVerified": "Live: im Testnet noch nicht bestätigt",
-      "paperOnly": "Preisdaten · Nur Simulation"
+      "verified": "Bestätigt",
+      "notVerified": "Nicht bestätigt: Testnet-Prüfung ausstehend",
+      "paperOnly": "Preisdaten · Nur Simulation",
+      "noTestNetwork": "Kein Testnetz: nur Simulation",
+      "notInRelease": "Nicht in diesem Release: nur Simulation"
     },
-    "note": "15 Börsen: 8 haben einen Order-Weg, und jede geht erst live, wenn sie einen vollständigen Lauf im Testnet ihrer Börse besteht (Einstieg, Stop, Stop-Verschiebung, Aufstocken, Reduzieren, Schließen) und ein Release sie freischaltet; Binance hat bestanden. Die anderen 7 liefern Preisdaten und Handel in der Simulation. Solange eine Börse nicht live ist, liest ihr Schlüssel das Konto und schließt Positionen, und Bots laufen in Simulation."
+    "note": "{{total}} Börsen: {{orders}} mit Orderweg, {{paper}} nur mit Preisdaten und Simulation. Eine Börse geht live, wenn sie einen vollen Lauf im Testnetz ihrer Börse besteht und ein Release sie freischaltet. Bis dahin liest ihr Schlüssel das Konto und schließt Positionen, und Bots laufen als Simulation.",
+    "dryRun": {
+      "run": "Testnet-Prüfung starten",
+      "running": "Läuft",
+      "passed": "Bestanden 10/10",
+      "failedAt": "Fehlgeschlagen bei Schritt {{n}}",
+      "notRun": "Nicht gelaufen",
+      "busy": "Eine Prüfung läuft bereits.",
+      "pass": "Bestanden",
+      "fail": "Fehlgeschlagen",
+      "cleanup": "Aufräumen",
+      "orders": "Orders",
+      "error": "Börsenfehler",
+      "reportTitle": "{{venue}}: {{passed}} von {{total}} Schritten bestanden · {{when}}",
+      "meta": "{{symbol}} · Teil {{qty}} zu {{price}} · {{hosts}} · App {{version}}",
+      "step": {
+        "account": "Konto, Margin, Hebel",
+        "entry": "Markt-Einstieg",
+        "stop": "Schutz-Stop",
+        "stopMove": "Stop-Verschiebung",
+        "restartMove": "Neustart, dann Stop-Verschiebung",
+        "add": "Aufstocken",
+        "reduce": "Reduzieren",
+        "close": "Schließen",
+        "secondCycle": "Zweiter Zyklus",
+        "finalClose": "Letztes Schließen"
+      }
+    },
+    "trigger": {
+      "last": "Letzter Preis",
+      "mark": "Mark-Preis"
+    }
   },
   "botsPine": {
     "script": "Skript",
@@ -4512,6 +4695,8 @@
     "resume": "Fortsetzen",
     "startTip": "Startet den Bot. Er eröffnet neue Einstiege gemäß seinen Einstellungen.",
     "pause": "Neue Einstiege pausieren",
+    "stop": "Stoppen",
+    "stopTip": "Stoppt den Bot. Er eröffnet nichts, bis Sie ihn wieder starten.",
     "pauseTip": "Keine neuen Zyklen. Ein offener Zyklus wird weiter verwaltet: Take-Profit und Stop bleiben bestehen.",
     "pauseTipDesk": "Keine neuen Einstiege. Offene Positionen werden weiter unter Stop und Ziel verwaltet.",
     "armAndStart": "Scharf schalten und starten",
@@ -4571,7 +4756,8 @@
       "vault": "Tresor entsperrt",
       "key": "Handelsschlüssel für {{exchange}} gespeichert",
       "venue": "{{exchange}} bereit für Live-Orders",
-      "data": "Marktdaten in Ordnung (Handel nicht gesperrt)"
+      "data": "Marktdaten in Ordnung (Handel nicht gesperrt)",
+      "account": "Mit einem aktiven Konto bei ribqa.com angemeldet"
     },
     "loading": "Die Einstellungen des Bots werden noch geladen. Versuchen Sie es gleich noch einmal.",
     "deleting": "{{name}} wird gelöscht…",

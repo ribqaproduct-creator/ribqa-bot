@@ -1,4 +1,5 @@
 import { DataTable } from "@/components/ui/DataTable/DataTable";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
@@ -25,6 +26,19 @@ interface Props {
 
 const pct = (frac: number, locale: string) => `${formatNumber(frac * 100, locale, { maximumFractionDigits: 3 })}%`;
 
+const usdtText = (v: number, locale: string) => `${formatNumber(v, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+
+/** The "Worst case" row of a DCA bot, as Rust computed it; null for a grid (its preview has no such figure). */
+export function worstCaseFact(t: TFunction, preview: PreviewDto, locale: string): Fact | null {
+  const dca = preview.dca;
+  if (!dca) return null;
+  return {
+    label: t("strategy.preview.worstLoss"),
+    value: dca.worstLossQuote === null ? t("strategy.preview.worstOpen") : `${usdtText(dca.worstLossQuote, locale)} · ${t(`strategy.preview.basis.${dca.worstLossBasis}`)}`,
+    tone: dca.worstLossQuote === null ? "warn" : "down",
+  };
+}
+
 /**
  * The derived summary Rust serves for the form (strategy_preview): ladder or
  * grid levels, capital, liquidation, worst case, warnings, fees. Rendered as
@@ -33,7 +47,7 @@ const pct = (frac: number, locale: string) => `${formatNumber(frac * 100, locale
 export function StrategyPreviewPanel({ preview, error, cfg, available, minBudget, backtest }: Props) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const usdt = (v: number) => `${formatNumber(v, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+  const usdt = (v: number) => usdtText(v, locale);
   const px = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatPrice(v, locale));
 
   if (!preview) {
@@ -44,6 +58,7 @@ export function StrategyPreviewPanel({ preview, error, cfg, available, minBudget
     );
   }
 
+  const worst = worstCaseFact(t, preview, locale);
   const budgetOk = available === null || cfg.budget <= available + 1e-9;
   const head: Fact[] = [
     { label: t("strategy.preview.referencePrice"), value: px(preview.referencePrice) },
@@ -132,14 +147,7 @@ export function StrategyPreviewPanel({ preview, error, cfg, available, minBudget
               ...(preview.dca.liqDistancePct !== null
                 ? [{ label: t("strategy.preview.liqDistance"), value: `${formatNumber(preview.dca.liqDistancePct, locale, { maximumFractionDigits: 2 })}%` }]
                 : []),
-              {
-                label: t("strategy.preview.worstLoss"),
-                value:
-                  preview.dca.worstLossQuote === null
-                    ? t("strategy.preview.worstOpen")
-                    : `${usdt(preview.dca.worstLossQuote)} · ${t(`strategy.preview.basis.${preview.dca.worstLossBasis}`)}`,
-                tone: preview.dca.worstLossQuote === null ? "warn" : "down",
-              },
+              ...(worst ? [worst] : []),
             ]}
           />
         </Panel>

@@ -39,6 +39,8 @@ async function mount(node: React.ReactNode) {
   return host;
 }
 
+/** The template rows; each has its BTC line in a row of its own under it. */
+const templateRows = (el: ParentNode) => [...el.querySelectorAll<HTMLElement>("tbody tr:not(.ae-dt__note)")];
 const buttons = (el: ParentNode, text: string) => [...el.querySelectorAll("button")].filter((b) => b.textContent === text);
 const click = async (el: HTMLElement) => act(async () => el.click());
 
@@ -58,9 +60,10 @@ afterEach(async () => {
 describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under review", () => {
   it("lists Classic then Safe under review with no Proven badge; every other one is Experimental", async () => {
     const el = await mount(<PresetsPage />);
-    const rows = [...el.querySelectorAll<HTMLElement>("tbody tr")];
-    // The dev mock serves all thirteen templates of presets.rs: Classic, Safe, ten failed ones and Steady.
-    expect(rows.length).toBe(13);
+    const rows = templateRows(el);
+    // The dev mock serves the thirteen templates of presets.rs; DCA Long Stop is replaced by Classic, so twelve are offered.
+    expect(rows.length).toBe(12);
+    expect(el.textContent).not.toContain("DCA Long with Stop");
     expect(rows[0].textContent).toContain("DCA Long Classic");
     expect(rows[1].textContent).toContain("DCA Long Wide");
     for (const r of rows.slice(0, 2)) {
@@ -69,15 +72,12 @@ describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under r
     }
     expect(el.textContent).not.toMatch(/proven/i);
     const badges = [...el.querySelectorAll<HTMLElement>("tbody [data-evidence]")];
-    expect(badges.length).toBe(11);
+    expect(badges.length).toBe(10);
     for (const b of badges) expect(b.dataset.evidence).toBe("experimental");
-    // The chip's own label; the stop-rule tag beside it is checked in templateResults1213.
-    const texts = badges.map((b) => (b.textContent ?? "").replace(b.querySelector('[data-testid="previous-stop-tag"]')?.textContent ?? "", ""));
-    expect(texts).toContain("Experimental · TEST -2.43% per bot-month");
-    expect(texts).toContain("Experimental · TEST -8.61% per bot-month");
-    // Steady was not in the first test: no TEST number beside its badge.
-    expect(texts.filter((t) => t === "Experimental")).toHaveLength(1);
-    expect(texts.filter((t) => t.startsWith("Experimental · TEST "))).toHaveLength(10);
+    // The figure stands once, in the Test column beside the name.
+    for (const b of badges) expect(b.textContent).toBe("Experimental");
+    const cells = rows.map((r) => r.textContent ?? "");
+    for (const mean of ["-2.43%", "-8.61%"]) expect(cells.some((c) => c.includes(mean))).toBe(true);
   });
 
   it("recommends Classic on its majors list, names Safe as also under review with its numbers from the data, and opens Classic's form", async () => {
@@ -88,9 +88,9 @@ describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under r
     expect(pick.textContent).not.toContain("months positive");
     expect(pick.textContent).toContain("on the top 30 pairs the worst bot fell -97.7%");
     expect(pick.textContent).toContain("Also under review: DCA Long Wide, TEST +1.45% per bot-month. Every other template is experimental.");
-    expect(buttons(pick, "Use DCA Long Wide")).toHaveLength(0);
+    expect(buttons(pick, "Start DCA Long Wide on paper")).toHaveLength(0);
     // One click: the Paper bot is created and started, and the line says so (12 Dec 2026).
-    await click(buttons(pick, "Use DCA Long Classic")[0]);
+    await click(buttons(pick, "Start DCA Long Classic on paper")[0]);
     await settle();
     await settle();
     expect(el.textContent).toContain("DCA Long Classic created on paper with");
@@ -99,7 +99,7 @@ describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under r
 
   it("lists DCA Long Steady last, under review, with its market, note and month-end drawdown", async () => {
     const el = await mount(<PresetsPage />);
-    const rows = [...el.querySelectorAll<HTMLElement>("tbody tr")];
+    const rows = templateRows(el);
     const steady = rows.find((r) => r.textContent?.includes("DCA Long Steady"))!;
     expect(rows.indexOf(steady)).toBe(rows.length - 1);
     expect(steady.textContent).toContain("Rising market, top 5 coins");
@@ -123,8 +123,8 @@ describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under r
 });
 
 describe("First-run checklist line", () => {
-  it("points at the published test record and claims no pass", () => {
-    expect(i18n.t("checklist.steps.firstPreset", { name: "DCA Long Classic" })).toBe("Recommended first bot: DCA Long Classic · test record at ribqa.com/edge/tested");
+  it("names the first template and claims no pass", () => {
+    expect(i18n.t("checklist.steps.firstPreset", { name: "DCA Long Classic" })).toBe("Recommended first bot: DCA Long Classic");
   });
 });
 
@@ -170,12 +170,14 @@ describe("New bot page: the proven template is the first choice", () => {
     const start = buttons(el, "Start with DCA Long Classic");
     expect(start).toHaveLength(1);
     expect(start[0].className).toContain("ae-btn--primary");
-    expect(el.textContent).toContain("Presets2 under review · 7 experimental");
+    expect(el.textContent).toContain("Templates2 under review · 6 experimental");
     expect(buttons(el, "Start with DCA Long Wide")).toHaveLength(0);
-    expect(el.textContent).toContain("Presets4 experimental");
+    expect(el.textContent).toContain("Templates4 experimental");
     expect(el.textContent).not.toContain("0 under review");
     expect(el.textContent).not.toMatch(/proven/i);
-    expect(el.textContent).toContain("DCA Long Classic, under review. First test: +1.90% per bot-month");
+    expect(el.textContent).toContain("DCA Long Classic, under review. First test: +1.90% a month per bot on average (likely range");
+    expect(el.querySelector('[data-testid="review-note"]')!.textContent).toBe("Has not passed a test with the current stop rule.");
+    expect(el.textContent).not.toMatch(/95% CI|bot-month/);
     expect(el.textContent).toContain("No template of this type passed the first test. Every one is experimental.");
     await click(start[0]);
     await settle();

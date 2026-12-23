@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "@/app/router/router";
 import { useDeskContext } from "@/app/DeskProvider";
 import { CLOSE_WORD } from "@/components/Account/AccountPanel/AccountPanel";
+import { AccountAction } from "@/components/Membership/SignInLine/SignInLine";
 import { ModePicker } from "@/components/LiveMode/LiveMode";
 import { Button } from "@/components/ui/Button/Button";
 import { LiveChip, PaperChip } from "@/components/ui/Chip/Chip";
@@ -111,7 +112,15 @@ export function ModePanel({
       {saved === "live" && !armed && live.blockers.length > 0 ? (
         <ul className="ae-livemode__blockers">
           {live.blockers.map((b) => (
-            <li key={b.key}>{t(b.key, b.params)}</li>
+            <li key={b.key}>
+              {t(b.key, b.params)}
+              {b.account ? (
+                <>
+                  {" "}
+                  <AccountAction />
+                </>
+              ) : null}
+            </li>
           ))}
         </ul>
       ) : null}

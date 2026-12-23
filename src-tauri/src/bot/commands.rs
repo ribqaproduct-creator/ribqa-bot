@@ -91,13 +91,15 @@ pub(crate) fn apply_config(app: &AppHandle, bots: &BotManager, config: BotConfig
     // stale form can never switch real money on or off by accident.
     let mut config = config;
     let prev = bots.config_for(config.kind);
+    // Entries not booked yet first, then the book (`unsettled_for`).
+    let in_flight = super::engine::inflight::unsettled_for(app, config.kind);
     let positions = bots.positions_snapshot();
     // The exchange is where the typed LIVE sent real money, and where its
     // real positions are reconciled and closed: it cannot move under them.
     if let Some(refusal) = exchange_change_refusal(prev.as_ref(), &config, &positions) {
         return Err(refusal);
     }
-    let holds_real = positions.iter().any(|p| p.bot_kind == config.kind && p.live);
+    let holds_real = in_flight > 0 || positions.iter().any(|p| p.bot_kind == config.kind && p.live);
     let (mode, armed) = saved_mode(prev.as_ref(), &config, keep, holds_real);
     (config.mode, config.live) = (mode, armed);
     let disarmed = prev.as_ref().is_some_and(|p| p.live) && !armed;
@@ -197,7 +199,7 @@ pub fn live_enable_refusal(
     if !live_build {
         return Some("liveBuildDisabled".to_string());
     }
-    if !kind.live_capable() || !crate::exchange::has_order_path(exchange_id) {
+    if !kind.live_capable() || !crate::exchange::has_order_path_in(exchange_id, sandbox) {
         return Some("liveFuturesBinanceOnly".to_string());
     }
     // Only a venue whose order path passed its test-network dry run.
@@ -219,8 +221,12 @@ pub fn paper_book_refusal(kind: BotKind, positions: &[OpenPosition]) -> Option<&
     positions.iter().any(|p| p.bot_kind == kind && !p.live).then_some("liveHasPaperPositions")
 }
 
+/// Switched off while a real entry was still being settled: it stays Live.
+pub const NOTE_OFF_ENTRY_UNSETTLED: &str = "liveOffEntryUnsettled";
+
 /// What switching real money OFF leaves the bot as (pure): it goes back to
-/// Paper only once it holds no real position, else it stays a Live bot,
+/// Paper only once it holds no real position and no real entry of it is
+/// unsettled (`inflight::unsettled_for`), else it stays a Live bot,
 /// disarmed and stopped, until they close (the book keeps managing them).
 pub fn off_mode(holds_real: bool) -> TradeMode {
     if holds_real {
@@ -238,7 +244,8 @@ pub fn bot_live_terms(bots: State<BotManager>, risk: State<RiskManager>, kind: B
 }
 
 /// Real money for one signal bot: the "Go live" of a Paper bot and the
-/// per-session arm of a Live bot share this one gate. On needs: the Futures
+/// per-session arm of a Live bot share this one gate. On needs: a signed-in,
+/// active ribqa.com account, the Futures
 /// bot on a venue whose order path passed its dry run, a verified trade-only
 /// key in the unlocked vault, readable risk settings and store, no paper
 /// position in the bot's book, the typed confirmation and the margin at risk
@@ -260,18 +267,28 @@ pub fn bot_set_live(
     let mut cfg = bots
         .config_for(kind)
         .ok_or_else(|| "botSaveFirst".to_string())?;
-    let positions = bots.positions_snapshot();
     if !enabled {
-        let holds_real = positions.iter().any(|p| p.bot_kind == kind && p.live);
+        // Disarmed first: an entry that has no record yet then refuses
+        // itself; one that has a record keeps the bot Live (F9).
         bots.disarm_and_stop(&app, kind);
         bots.set_pilot(kind, 0);
+        let in_flight = super::engine::inflight::unsettled_for(&app, kind);
+        let holds_real = in_flight > 0 || !own_live_rows(kind, &bots.positions_snapshot()).is_empty();
+        cfg = bots.config_for(kind).unwrap_or(cfg);
         cfg.live = false;
         cfg.mode = off_mode(holds_real);
         bots.store_config(&app, cfg);
+        if in_flight > 0 {
+            bots.push_skip("—", NOTE_OFF_ENTRY_UNSETTLED, None);
+        }
         return Ok(bots.status());
     }
+    let positions = bots.positions_snapshot();
     // Off (above) always works; On would only serve new entries.
     if let Some(code) = super::retired::arm_refusal(kind, true) {
+        return Err(code.to_string());
+    }
+    if let Some(code) = super::account_gate::live_refusal(&app) {
         return Err(code.to_string());
     }
     let sandbox = crate::exchange::venue::ccxt::sandbox_from_env();
@@ -281,9 +298,10 @@ pub fn bot_set_live(
     if let Some(code) = crate::app::data_health::trading_blocked(&app) {
         return Err(code);
     }
-    // M6: a TradingView bot trades real money only behind its passphrase.
+    // M6: a TradingView bot trades real money only behind its passphrase,
+    // one whose length was checked when it was set (S2).
     if kind == BotKind::Tradingview {
-        if let Some(code) = crate::bot::engine::tv_passphrase::live_passphrase_refusal(cfg.tv.as_ref()) {
+        if let Some(code) = crate::bot::engine::tv_passphrase::arm_passphrase_refusal(cfg.tv.as_ref()) {
             return Err(code.to_string());
         }
     }
@@ -304,6 +322,14 @@ pub fn bot_set_live(
         Some(crate::vault::model::CredentialPermission::TradeOnly) => {}
         Some(_) => return Err("liveNeedsVerifiedKey".to_string()),
         None => return Err("liveNeedsTradeKey".to_string()),
+    }
+    // OKX: the key's region and the isolated go/no-go (venue::okx).
+    if let Some(code) = app
+        .state::<crate::vault::VaultManager>()
+        .credential(&cfg.exchange_id)
+        .and_then(|c| app.state::<crate::exchange::ExchangeManager>().okx_live_refusal(&c))
+    {
+        return Err(code);
     }
     let terms = live_terms::signal_terms(&cfg, &app.state::<RiskManager>().limits());
     live_terms::confirmed(&terms, at_risk_usdt)?;
@@ -348,14 +374,18 @@ pub fn close_and_paper_verdict(left: usize) -> Result<TradeMode, String> {
 #[tauri::command]
 pub async fn bot_close_live_and_paper(app: AppHandle, kind: BotKind) -> Result<BotDeskStatus, String> {
     let bots = app.state::<BotManager>();
-    let mut cfg = bots.config_for(kind).ok_or_else(|| "botSaveFirst".to_string())?;
+    let before = bots.config_for(kind).ok_or_else(|| "botSaveFirst".to_string())?;
     bots.disarm_and_stop(&app, kind);
     bots.set_pilot(kind, 0);
     for id in own_live_rows(kind, &bots.positions_snapshot()) {
         super::engine::book::close_now(&app, &id, kind, MANUAL_EXIT_REASON).await;
     }
-    let left = own_live_rows(kind, &bots.positions_snapshot()).len();
+    // An entry still on the wire has no row yet: counted as open (F9).
+    let in_flight = super::engine::inflight::unsettled_for(&app, kind);
+    let left = in_flight + own_live_rows(kind, &bots.positions_snapshot()).len();
     let verdict = close_and_paper_verdict(left);
+    // Settings saved while the closes ran are kept.
+    let mut cfg = bots.config_for(kind).unwrap_or(before);
     cfg.live = false;
     cfg.mode = verdict.clone().unwrap_or(TradeMode::Live);
     bots.store_config(&app, cfg);
@@ -605,9 +635,15 @@ mod tests {
         assert_eq!(on("bybit", false), Some("liveVenueNotDryRun|bybit".to_string()));
         assert_eq!(on("okx", false), Some("liveVenueNotDryRun|okx".to_string()));
         // Every ccxt venue has an order path but no dry run yet.
-        for venue in crate::exchange::venue::ccxt::CCXT_VENUES {
+        for venue in crate::exchange::orders::dry_run_venues().filter(|v| !crate::exchange::venue::caps::testnet_only(v)) {
             assert_eq!(on(venue, false), Some(format!("liveVenueNotDryRun|{venue}")), "{venue}");
         }
+        // Hyperliquid has an order path only on the test network.
+        assert_eq!(on("hyperliquid", false), Some("liveFuturesBinanceOnly".to_string()));
+        assert_eq!(on("hyperliquid", true), None);
+        // WOO X too: it is out of the 0.4.1 live target.
+        assert_eq!(on("woo", false), Some("liveFuturesBinanceOnly".to_string()));
+        assert_eq!(on("woo", true), None);
         // MEXC has no order path (price data only), sandbox or not.
         assert_eq!(on("mexc", false), Some("liveFuturesBinanceOnly".to_string()));
         assert_eq!(on("mexc", true), Some("liveFuturesBinanceOnly".to_string()));

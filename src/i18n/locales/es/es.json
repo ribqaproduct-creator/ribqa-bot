@@ -27,18 +27,13 @@
   },
   "membership": {
     "signInTitle": "Iniciar sesión en ribqa.com",
-    "signInSubtitle": "ribqa bot funciona con tu cuenta de ribqa.com. Inicia sesión para continuar.",
+    "signInSubtitle": "La operativa real y algunas funciones de ribqa.com necesitan una cuenta. Los bots en papel funcionan sin ella.",
     "email": "Correo",
     "emailPlaceholder": "tu@ejemplo.com",
     "password": "Contraseña",
     "signIn": "Iniciar sesión",
     "signingIn": "Iniciando sesión…",
     "signOut": "Cerrar sesión",
-    "lockedTitle": "Se requiere membresía",
-    "lockedInactive": "Tu membresía no está activa. Activa un plan en ribqa.com para habilitar el bot.",
-    "lockedUnknown": "No pudimos verificar tu membresía. Revisa tu conexión e inténtalo de nuevo.",
-    "signedInAs": "Sesión iniciada como {{email}}",
-    "retry": "Reintentar",
     "state": {
       "active": "Activa",
       "expiring": "Por vencer",
@@ -46,7 +41,30 @@
       "unknown": "Desconocida"
     },
     "loginFailed": "No se pudo iniciar sesión. Comprueba tu correo y contraseña.",
-    "refreshFailed": "No se pudo actualizar el estado de tu membresía. Comprueba tu conexión e inténtalo de nuevo."
+    "codeTitle": "Introduce tu código de acceso",
+    "codeSubtitle": "Esta cuenta tiene activado el inicio de sesión en dos pasos.",
+    "code": "Código",
+    "codeHint": "Introduce el código de 6 dígitos de tu app de autenticación o un código de recuperación.",
+    "codeBack": "Atrás",
+    "codeFailed": "No se pudo iniciar sesión. Inténtalo de nuevo.",
+    "refreshFailed": "No se pudo actualizar el estado de tu membresía. Comprueba tu conexión e inténtalo de nuevo.",
+    "createAccount": "Crear una cuenta gratis",
+    "forgotPassword": "¿Olvidaste la contraseña?",
+    "linkFailed": "La página no se abrió. Abre ribqa.com en tu navegador.",
+    "closeSignIn": "Cerrar el inicio de sesión",
+    "signedOut": "Sin iniciar sesión",
+    "notice": {
+      "ended": "Tu sesión de ribqa.com terminó. Los bots en papel siguen funcionando. Los bots en Real no abren nada nuevo hasta que inicies sesión.",
+      "resuming": "No se pudo conectar con ribqa.com, así que aún no has iniciado sesión. La app lo intenta de nuevo cada minuto. Los bots en papel siguen funcionando."
+    },
+    "needs": {
+      "marketData": "En el nivel de riesgo {{level}}, una entrada necesita datos de funding y del libro de órdenes de ribqa.com. No se abre ninguna operación hasta que inicies sesión.",
+      "backtest": "Los backtests usan el historial de velas de ribqa.com. Inicia sesión para ejecutar uno.",
+      "candles": "La repetición usa el historial de velas de ribqa.com. Inicia sesión para ejecutarla.",
+      "suggest": "La sugerencia de rango usa el historial de velas de ribqa.com. Inicia sesión para obtenerla.",
+      "beta": "La beta se calcula con el historial de velas de ribqa.com. Inicia sesión para verla.",
+      "phone": "Vincular un teléfono requiere una cuenta de ribqa.com."
+    }
   },
   "account": {
     "title": "Cuenta",
@@ -69,14 +87,18 @@
   },
   "vault": {
     "createTitle": "Crea tu bóveda",
-    "createSubtitle": "Establece una contraseña para cifrar tus claves de exchange en este dispositivo.",
+    "createSubtitle": "Define una contraseña para este dispositivo. Cifra las claves de exchange si añades alguna. Los bots en papel no necesitan ninguna.",
     "unlockTitle": "Desbloquea tu bóveda",
     "unlockSubtitle": "Introduce la contraseña de la bóveda para cargar tus claves de exchange.",
+    "lockedIdle": "Bloqueada tras {{duration}} sin actividad.",
+    "lockedWrongPassword": "Bloqueada tras demasiadas contraseñas incorrectas.",
+    "lockedPaper": "Bots en papel que siguen activos: {{count}}",
+    "lockedLive": "Bots reales: {{count}}. No se envía ninguna orden real hasta que desbloquees. Los stops que ya están en el exchange se mantienen.",
     "password": "Contraseña de la bóveda",
     "passwordHint": "Al menos 8 caracteres.",
     "confirmPassword": "Confirmar contraseña",
     "passwordMismatch": "Las contraseñas no coinciden.",
-    "noRecoveryWarning": "Sin recuperación de contraseña · perderla obliga a restablecer la bóveda",
+    "noRecoveryWarning": "Una contraseña perdida no se puede recuperar. Restablecer la bóveda borra las claves guardadas.",
     "create": "Crear bóveda",
     "creating": "Creando…",
     "unlock": "Desbloquear",
@@ -92,7 +114,9 @@
     "apiKey": "Clave API",
     "apiSecret": "Secreto API",
     "passphrase": "Frase de contraseña",
-    "passphraseOptional": "(opcional)",
+    "walletAddress": "Dirección de la wallet",
+    "agentKey": "Clave privada de la API wallet",
+    "agentKeyHint": "Primero crea y autoriza una API wallet en hyperliquid.xyz (More y luego API) y pega aquí su clave privada. La dirección de la wallet es la de tu cuenta. Nunca pegues la clave de tu wallet principal: la bóveda la rechaza, porque esa clave puede retirar fondos.",
     "perm": {
       "tradeOnly": "Solo trading",
       "withdrawEnabled": "Retiro habilitado",
@@ -120,6 +144,9 @@
     "keyInUse": "En uso",
     "keyNotUsed": "No se usa: la app firma con «{{label}}». Renueva esa clave o elimina una de las dos.",
     "tradeOnlyRule": "Solo se aceptan claves de solo trading. Desactiva los retiros y las transferencias de la clave en el exchange.",
+    "autoLockNever": "Nunca",
+    "autoLockNeverHint": "Sigue abierta hasta que la bloquees o cierres la aplicación. Cualquiera que use este ordenador podrá usar la aplicación.",
+    "autoLockOff": "sin bloqueo automático",
     "autoLockHint": "Se bloquea tras {{duration}} sin actividad. Una bóveda sin claves permanece desbloqueada.",
     "changePassword": "Cambiar contraseña",
     "changingPassword": "Cambiando…",
@@ -198,7 +225,34 @@
     },
     "removeBlockedLive": "Hay dinero real en juego, así que las claves no pueden cambiar ahora. Detén y cierra estos bots, o pásalos a papel:",
     "openBot": "Abrir el bot",
-    "removeTip": "Quita la clave de la bóveda. Puedes deshacerlo durante 12 segundos."
+    "removeTip": "Quita la clave de la bóveda. Puedes deshacerlo durante 12 segundos.",
+    "okxRegion": "Sitio de OKX",
+    "okxRegionPick": "Elige el sitio donde creaste la clave",
+    "okxRegionGlobal": "okx.com",
+    "okxRegionGlobalTr": "okx.com, residente en Turquía",
+    "okxRegionEea": "my.okx.com (EEE)",
+    "okxRegionUsAu": "app.okx.com (EE. UU., Australia)",
+    "okxRegionTr": "tr.okx.com (OKX TR)",
+    "okxRegionHint": "OKX no le dice a la app de qué sitio viene una clave. El dinero real requiere una cuenta de okx.com en modo Futuros y modo Neto, con verificación de identidad de nivel 2 o superior.",
+    "okxRegionTurkeyNote": "La clave se guarda y puede leer la cuenta. El dinero real aún no está disponible para residentes en Turquía.",
+    "okxRegionNoteEea": "No compatible: el sitio del EEE no tiene futuros perpetuos en USDT, que es lo que opera la app.",
+    "okxRegionNoteUsAu": "No compatible: OKX restringe los derivados en sus sitios de EE. UU. y Australia.",
+    "okxRegionNoteTr": "No compatible: OKX TR solo ofrece trading al contado.",
+    "okxTransferNote": "En OKX, el permiso de trading también permite transferencias entre tus propias cuentas de OKX. No puede enviar fondos fuera de OKX.",
+    "ipGuideOkx": "OKX elimina una clave de trading sin dirección IP tras 14 días sin uso. Añade tu dirección IP a la clave en la página de API de OKX.",
+    "keyPermissions": {
+      "bingx": "BingX: activa solo Read (lectura) y Perpetual Futures Trading (futuros perpetuos). Deja desactivados Withdraw (retiro), Universal Transfer y la transferencia interna de subcuentas.",
+      "bybit": "Bybit: en Contract, activa solo Orders y Positions. Deja desactivados todos los permisos de Wallet (transferencias, retiros).",
+      "okx": "OKX: activa solo Read (lectura) y Trade (operar). Deja Withdraw (retiro) desactivado. Anota la frase de contraseña tal como la escribiste.",
+      "bitget": "Bitget: activa solo Read (lectura) y Trade (operar) para futuros. Deja Transfer y Withdraw (retiro) desactivados.",
+      "gate": "Gate: da a la clave solo acceso de lectura y escritura a futuros perpetuos. Deja Wallet y Withdrawal (retiro) desactivados.",
+      "woo": "WOO X: activa solo Read (lectura) y Trade (operar). Deja Withdraw (retiro) desactivado."
+    },
+    "keyExpiry": {
+      "bybit": "Bybit: una clave sin dirección IP vinculada caduca a los 90 días. Vincula tu IP para conservarla.",
+      "okx": "OKX: una clave con permiso de operar y sin IP vinculada caduca tras 14 días sin uso. Las claves de demo trading no caducan.",
+      "gate": "Gate: una clave sin dirección IP vinculada es válida 90 días."
+    }
   },
   "workspace": {
     "loading": "Cargando…"
@@ -263,7 +317,7 @@
       "symbolFiltered": "Símbolo fuera de la lista blanca",
       "comboFiltered": "Combo no está en la lista ({{detail}})",
       "engineFiltered": "Motor principal no está en la lista ({{detail}})",
-      "membershipInactive": "Membresía inactiva",
+      "membershipInactive": "Real necesita una cuenta de ribqa.com activa y con sesión iniciada.",
       "invalidated": "Señal invalidada por ribqa.com",
       "vetoedByRegime": "Veto de ribqa.com ({{detail}}) · sin entrada · posición abierta cerrada",
       "expired": "Señal expirada",
@@ -308,6 +362,7 @@
       "livePartialBelowMinimum": "Cierre parcial omitido · por debajo de la orden mínima del exchange",
       "livePartialFailed": "La orden de cierre parcial falló en el exchange.",
       "liveFillsUnavailable": "No se obtuvieron del exchange los precios de ejecución exactos ni la comisión de esta operación.",
+      "liveWalletUnavailable": "El límite de pérdida diaria para dinero real está en espera: aún no se ha leído la cartera del exchange. Desbloquea la bóveda si está bloqueada.",
       "liveFeeNotUsdt": "Comisión no cobrada en USDT · no se muestra",
       "untrackedExchangePosition": "Posición del exchange sin bot asociado · revisa la cuenta",
       "liveKeyReplacedFlat": "Sin posición en el exchange, pero la bóveda se restableció después de abrirla: la clave actual puede ser de otra cuenta. La app no la cerró · revisa el exchange y ciérrala en Posiciones y órdenes",
@@ -351,15 +406,21 @@
       "livePilotBelowMinimum": "Entrada piloto omitida: el límite piloto quedó por debajo de la orden mínima aceptada de este símbolo.",
       "liveAppClosing": "No enviada: la app se está cerrando o instalando una actualización.",
       "liveInflightWriteFailed": "No enviada: la app no pudo guardar antes el registro de la entrada.",
+      "liveOffEntryUnsettled": "Desactivado y detenido. Una entrada real que ya envió aún se está confirmando, así que sigue siendo un bot en real por ahora. Pásalo a Paper cuando se resuelva.",
+      "liveEntryInFlight": "No enviada: otra entrada real en este símbolo aún se está confirmando. Quedará libre cuando se resuelva.",
       "liveInflightAdopted": "Una entrada enviada antes de cerrar la app se ejecutó; ahora tiene su stop en el exchange y se sigue.",
       "liveInflightFlattened": "Una entrada enviada antes de cerrar la app se ejecutó pero no pudo protegerse; se cerró a mercado.",
       "liveInflightClosedMeanwhile": "Una entrada enviada antes de cerrar la app se ejecutó y ya está cerrada en el exchange; revisa el resultado en Binance.",
       "liveInflightUnreadable": "No se puede leer el registro de entradas en curso; las entradas reales están en pausa. Revisa Posiciones → Exchange.",
       "liveStopReplaced": "Faltaba el stop en el exchange de una posición real; se colocó uno nuevo.",
+      "liveStopUnconfirmed": "El stop en el exchange de una posición real falta o no está confirmado. La app lo comprueba de nuevo en un minuto y, mientras esté abierta, cierra ella misma en el nivel del stop.",
       "liveStopLostFlattened": "Faltaba el stop en el exchange de una posición real y no se pudo volver a colocar; la posición se cerró a mercado.",
       "liveTakeProfitReplaced": "Faltaba el take-profit en el exchange de una posición real; se colocó uno nuevo.",
       "liveLeftoverOrders": "No se pudo cancelar un stop o take-profit de una posición cerrada; reintentando. Revisa las órdenes abiertas en Binance.",
-      "tvLiveNeedsPassphrase": "El bot de TradingView está en dinero real pero no tiene frase de acceso: sigue desarmado hasta que pongas una."
+      "tvLivePassphraseRenew": "El bot de TradingView está en dinero real, pero su frase de acceso se guardó antes de que la app comprobara la longitud: sigue desarmado hasta que pongas una de al menos 12 caracteres en sus ajustes.",
+      "tvLiveNeedsPassphrase": "El bot de TradingView está en dinero real pero no tiene frase de acceso: sigue desarmado hasta que pongas una.",
+      "liveVenueAccountRefused": "Omitido: la cuenta del exchange no puede recibir las órdenes de esta app (modo de cuenta, nivel de verificación o región). Corrígelo en el sitio del exchange.",
+      "marketDataSignIn": "Sin datos de funding o del libro de órdenes · inicia sesión en ribqa.com"
     },
     "exchange": "Exchange",
     "direction": "Dirección",
@@ -567,6 +628,8 @@
     "lastCheck": "Última comprobación",
     "failed": "falló",
     "noKey": "sin clave",
+    "locked": "bloqueada",
+    "vaultLocked": "Bóveda bloqueada",
     "exchangeKey": "Clave del exchange",
     "none": "Ninguna",
     "clickToCheck": "Haz clic para comprobar",
@@ -583,11 +646,10 @@
     "allDone": "Listo · trading simulado en marcha",
     "progress": "{{done}} de {{total}} completados",
     "steps": {
-      "signedIn": "Sesión iniciada en ribqa.com",
-      "botConfigured": "Un bot está configurado",
-      "botRunning": "Un bot está en marcha",
-      "botRunningHint": "Inicia un bot configurado",
-      "firstPreset": "Primer bot recomendado: {{name}} · registro de pruebas en ribqa.com/edge/tested"
+      "botConfigured": "Crea un bot en papel",
+      "botRunning": "Inicia el bot",
+      "firstPreset": "Primer bot recomendado: {{name}}",
+      "testRecord": "Resultados de prueba"
     },
     "liveAvailableNote": "Operativa real: por bot, apagada hasta que elijas Real"
   },
@@ -803,7 +865,7 @@
       "paperHead": "Papel: todo bot nuevo empieza aquí",
       "paperBody": "Ejecuciones simuladas a precios en vivo, comisiones incluidas. Ninguna orden llega al exchange; no se puede perder nada.",
       "realHead": "Real: se elige al crear el bot",
-      "realBody": "Solo en Futuros USDT-M de {{venues}}: los bots de TradingView y Pine, y los bots DCA o Grid configurados en Futuros de ese exchange. Spot sigue en papel.",
+      "realBody": "Solo en Futuros USDT-M de {{venues}}. Spot sigue en papel.",
       "step1": "Una clave con acceso a Futuros y Trade en la bóveda:",
       "step2": "Se supera la comprobación de preparación para real:",
       "step3": "En la pantalla de creación del bot elige Real, revisa el dinero en riesgo y escribe LIVE.",
@@ -816,8 +878,8 @@
     "how": {
       "dca": "Abre con una orden base, añade órdenes de seguridad cuando el precio va en contra y cierra toda la posición con un único take profit sobre el precio medio.",
       "grid": "Coloca órdenes de compra y venta en niveles fijos dentro de un rango de precios y opera los movimientos entre ellos.",
-      "tradingview": "Ejecuta tus propias alertas de TradingView: las alertas de indicador o de estrategia llegan a la app por el relé de ribqa.com y abren, cierran o invierten una posición de futuros USDT-M por par, dentro de los límites que fijes.",
-      "pine": "Ejecuta tu propio script Pine-lite en este equipo sobre velas cerradas de Binance USDT-M, de 1 a 10 pares, una temporalidad. Cada disparador que asignes abre, cierra o invierte una posición de futuros por par, dentro de los límites que fijes."
+      "tradingview": "Opera tus propias alertas de TradingView: cada una abre, cierra o invierte una posición de futuros por par, dentro de tus límites.",
+      "pine": "Ejecuta tu propio script Pine en este equipo: cada disparador abre, cierra o invierte una posición de futuros por par, dentro de tus límites. De 1 a 10 pares."
     },
     "yours": "Tus bots",
     "yoursNone": "Aún ninguno",
@@ -827,7 +889,7 @@
     "yoursLive": "{{n}} LIVE",
     "evidence": "Resultado probado",
     "evidenceNone": "Ninguna plantilla de este tipo superó la primera prueba. Todas son experimentales.",
-    "evidenceInfo": "Simulación histórica con velas pasadas y comisiones, evaluada una vez en un periodo TEST reservado. No es una previsión; Plantillas muestra las comprobaciones de cada una.",
+    "evidenceInfo": "Simulación histórica con comisiones, evaluada una vez con datos reservados. El rango es el intervalo de confianza del 95% de la media por bot-mes. No es una previsión; Plantillas muestra las comprobaciones de cada una.",
     "realMoney": "Dinero real",
     "realFutures": "Futuros en {{venues}}",
     "fromTemplate": "Desde una plantilla",
@@ -847,7 +909,7 @@
     },
     "templatesProven": "{{n}} en revisión",
     "templatesExperimental": "{{n}} experimentales",
-    "evidenceProven": "{{name}}, en revisión. Primera prueba: {{mean}} por bot-mes (IC 95% {{lo}} a {{hi}}), peor bot {{dd}}",
+    "evidenceProven": "{{name}}, en revisión. Primera prueba: {{mean}} al mes por bot de media (rango probable {{lo}} a {{hi}}), peor bot {{dd}}",
     "startProven": "Empezar con {{name}}",
     "evidenceTradingview": "Sin prueba de ribqa.com: los resultados son los de tu estrategia.",
     "templatesTradingview": "Generador de mensajes en Ajustes, TradingView",
@@ -972,8 +1034,6 @@
     "from": "Desde (UTC)",
     "to": "Hasta (UTC)",
     "sourceHint": "Fuente de velas: ribqa.com.",
-    "signInRequired": "Inicio de sesión requerido",
-    "signInDetail": "Las velas históricas vienen de la API de ribqa.com con tu sesión.",
     "notAvailableDetail": "La API de ribqa.com aún no ofrece historial de velas. No se ejecutó nada.",
     "runs": "Ejecuciones",
     "runsKept": "{{n}} de {{max}} guardadas",
@@ -1312,7 +1372,7 @@
   "accounts": {
     "vault": "Bóveda",
     "keys": "Claves",
-    "autoLock": "Bloqueo automático",
+    "autoLock": "Bloqueo automático tras",
     "storageFact": "Cifrado · local",
     "connectivity": "Conectividad",
     "testConnection": "Probar conexión",
@@ -1373,7 +1433,7 @@
       "effect": {
         "normal": "Inactiva: ninguna entrada retenida.",
         "break": "Activa: ribqa.com retiene las nuevas entradas largas; los cortos continúan.",
-        "unknown": "Sin lectura: se rechazan las entradas que necesitan esta lectura."
+        "unknown": "Aún sin lectura. Hasta que la haya, TradingView, Pine y Nueva operación no abren entradas."
       }
     },
     "live": {
@@ -1700,11 +1760,12 @@
       },
       "sentinel": {
         "title": "Se envía a ribqa.com",
-        "signIn": "Inicio de sesión y verificación de membresía",
+        "signIn": "Inicio de sesión y verificación de membresía, si usas una cuenta",
         "tvAlerts": "Tus alertas de TradingView, si usas el relé de webhook",
         "market": "Solicitudes de datos de mercado para comprobaciones de bots y backtests: funding, profundidad del libro de órdenes, velas",
         "none": "Ninguna clave ni saldo tuyo, y ninguna posición ni operación fuera de esos avisos de Telegram",
-        "telegram": "Avisos de Telegram, si vinculas el bot de Telegram de ribqa.com"
+        "telegram": "Avisos de Telegram, si vinculas el bot de Telegram de ribqa.com",
+        "publicData": "Solicitudes de páginas públicas de mercado y del estado del servicio"
       },
       "exchanges": {
         "title": "Se envía a los exchanges",
@@ -1781,7 +1842,6 @@
         "active": "Activa"
       },
       "signedOut": "Inicia sesión para usar las alertas de TradingView. Con la sesión cerrada no se lee nada.",
-      "signIn": "Iniciar sesión",
       "noUrl": "Aún no hay URL de webhook.",
       "created": "Creada",
       "lastReceived": "Última alerta recibida",
@@ -1985,18 +2045,18 @@
     "checkedNote": "La app lee la membresía al iniciar sesión, al abrirse y cuando pulsas Actualizar.",
     "betaNote": "Gratis por ahora. Los planes de pago se anunciarán antes de empezar.",
     "adminNote": "Las cuentas de administrador tienen acceso completo sin suscripción.",
-    "canTrade": "Los bots pueden operar",
     "yes": "Sí",
     "no": "No",
-    "coversTitle": "Qué cubre la membresía",
+    "coversTitle": "Qué necesita una cuenta",
     "covers": {
-      "dcaGrid": "Bots DCA y Grid, con {{n}} plantillas",
       "backtest": "Backtests sobre el historial de velas de ribqa.com",
       "market": "Comprobaciones de mercado antes de una entrada: funding y profundidad del libro de órdenes",
-      "positionBots": "Bots de TradingView y Pine con tus propias alertas y scripts",
-      "dcaGridPending": "Bots DCA y Grid y sus plantillas"
+      "live": "Real: bots que envían órdenes a tu cuenta del exchange",
+      "tvAlerts": "Alertas de TradingView",
+      "telegram": "Avisos del bot de Telegram de ribqa.com",
+      "phone": "Vincular un teléfono"
     },
-    "coversGate": "Sin una membresía activa ningún bot abre operaciones.",
+    "coversGate": "Los bots DCA y Grid en papel funcionan sin cuenta. Los bots Pine también, desde el nivel de riesgo Equilibrado.",
     "sessionTitle": "Sesión en este equipo",
     "keptIn": "Guardada en",
     "keptInValue": "Administrador de credenciales de Windows",
@@ -2013,7 +2073,13 @@
     "webBilling": "Facturación",
     "webApiKeys": "Claves API",
     "glanceTitle": "De un vistazo",
-    "keys": "Claves de exchange"
+    "keys": "Claves de exchange",
+    "signedOutLine": "Los bots en papel funcionan sin cuenta. La necesitas para Real y para las funciones de abajo.",
+    "inactiveLine": "Tu membresía no está activa. Los bots en papel siguen funcionando; los bots en Real no abren nada nuevo.",
+    "unknownLine": "No se pudo leer la membresía. Pulsa Actualizar. Los bots en papel siguen funcionando; los bots en Real no abren nada nuevo hasta leerla.",
+    "paperBots": "Los bots en papel pueden abrir operaciones",
+    "liveBots": "Los bots en Real pueden abrir operaciones",
+    "signOutBody": "Los bots en papel siguen funcionando. Los bots en Real no abren nada nuevo y las operaciones abiertas se siguen gestionando. Los bots, las posiciones, el historial y las claves del exchange se quedan en este equipo."
   },
   "alerts": {
     "title": "Alertas",
@@ -2150,19 +2216,19 @@
       "save": "Guardar cambios",
       "saved": "Guardado.",
       "notANumber": "No es un número válido para este campo.",
-      "fromPreset": "De la plantilla {{id}}: los ajustes coinciden con su simulación histórica, hecha con {{universe}}. Tu par no se comprueba contra esa lista.",
-      "presetDiffers": "Cambiado respecto a la plantilla {{id}}: su simulación histórica ya no describe estos ajustes. El bot se guarda sin el vínculo a la plantilla.",
+      "fromPreset": "De la plantilla {{name}}: los ajustes coinciden con su simulación histórica, hecha con {{universe}}. Tu par no se comprueba contra esa lista.",
+      "presetDiffers": "Cambiado respecto a la plantilla {{name}}: su simulación histórica ya no describe estos ajustes. El bot se guarda sin el vínculo a la plantilla.",
       "presetUnknown": "Plantilla {{id}} no encontrada",
-      "presetKind": "La plantilla {{id}} es para otro tipo de bot",
+      "presetKind": "La plantilla {{name}} es para otro tipo de bot",
       "copyName": "{{name}} (copia)",
       "cycleLocked": "Hay un ciclo abierto: solo se pueden cambiar el nombre, el inicio, el reinicio y la protección. Para cambiar el resto ahora, usa Detener y cerrar posición (cierra a mercado), edita y luego pulsa Iniciar.",
       "slotLocked": "El bot está en marcha: páusalo para cambiar el mercado, el par o la dirección.",
       "leaveTitle": "¿Descartar los cambios sin guardar?",
       "discard": "Descartar cambios",
       "presetFailed": "Esta plantilla no superó sus controles ({{reasons}}). Sus ajustes se mantienen para aprender; pruébalos primero en un backtest.",
-      "fromPresetPairChecked": "De la plantilla {{id}}: los ajustes y el par coinciden con su simulación histórica ({{universe}}).",
-      "fromPresetPairInList": "De la plantilla {{id}}: los ajustes coinciden con su simulación histórica y {{symbol}} está en su lista de pares de {{month}} ({{list}}).",
-      "presetPairOutside": "{{symbol}} no está en la lista de pares de {{month}} de la plantilla {{id}} ({{list}}). Los resultados de la plantilla se midieron solo en esos pares; en otros no se conocen.",
+      "fromPresetPairChecked": "De la plantilla {{name}}: los ajustes y el par coinciden con su simulación histórica ({{universe}}).",
+      "fromPresetPairInList": "De la plantilla {{name}}: los ajustes coinciden con su simulación histórica y {{symbol}} está en su lista de pares de {{month}} ({{list}}).",
+      "presetPairOutside": "{{symbol}} no está en la lista de pares de {{month}} de la plantilla {{name}} ({{list}}). Los resultados de la plantilla se midieron solo en esos pares; en otros no se conocen.",
       "presetPairOutsideWide": "Medidos en los {{n}} pares con más volumen, los mismos ajustes dieron {{train}} (entrenamiento), {{valid}} (validación) y {{test}} (prueba) por bot-mes; el peor bot cayó {{dd}}.",
       "custom": {
         "base": "Ajustes propios: sin simulación histórica.",
@@ -2170,7 +2236,7 @@
         "noneGrid": "Ajustes propios: sin simulación histórica. 0 de {{total}} plantillas grid superaron los controles.",
         "proven": "Ajustes propios: sin simulación histórica. Plantillas en revisión: {{names}}."
       },
-      "presetPairOnly": "La plantilla {{id}} se probó solo en BTCUSDT y no se abre con {{symbol}}.",
+      "presetPairOnly": "La plantilla {{name}} se probó solo en BTCUSDT y no se abre con {{symbol}}.",
       "startBlocked": "Crear e iniciar no está disponible. {{reason}}",
       "blocked": {
         "invalid": "Corrige primero los campos marcados.",
@@ -2241,6 +2307,7 @@
       "gridSpotInventory": "Las grids spot mantienen inventario base (largo).",
       "pairUsdt": "Pares USDT de la lista de Binance para este mercado.",
       "budgetAvailable": "Libre bajo el tope de estrategias: {{value}}",
+      "budgetShare": "Usa el {{pct}}% del presupuesto de estrategias libre.",
       "leverageMax": "De 1 a {{max}}x en tu nivel de riesgo.",
       "marginMode": "El modelo en papel usa margen aislado.",
       "sizingWeights": "La escalera se ajusta para que su ejecución completa use todo el presupuesto.",
@@ -2251,8 +2318,8 @@
       "volumeScale": "1,0 = órdenes de seguridad del mismo tamaño.",
       "volumeScaleGrows": "Los tamaños crecen con cada orden de seguridad: el capital en el peor caso aumenta.",
       "tp": "Desde la entrada media, tras la ejecución.",
-      "slLong": "Si el precio baja hasta este punto por debajo de tu entrada media, el bot vende toda la posición a mercado. Ejemplo: con una entrada media de 100 $ y un stop loss del 65 %, la venta se hace a unos 35 $ y se pierde cerca del 65 % del dinero del ciclo, más las comisiones. Piénsalo como un freno de emergencia para una moneda que se desploma; el take profit es la salida normal. Tiene que quedar por debajo de tu última orden de seguridad para que el bot termine de comprar antes y, con apalancamiento, debe saltar antes de la liquidación.",
-      "slShort": "Si el precio sube hasta este punto por encima de tu entrada media, el bot recompra toda la posición a mercado. Ejemplo: con una entrada media de 100 $ y un stop loss del 65 %, la recompra se hace a unos 165 $ y se pierde cerca del 65 % del dinero del ciclo, más las comisiones. Piénsalo como un freno de emergencia para una moneda que se dispara; el take profit es la salida normal. Tiene que quedar por encima de tu última orden de seguridad para que el bot termine de vender antes y, con apalancamiento, debe saltar antes de la liquidación.",
+      "slLong": "Si el precio baja hasta este punto por debajo de tu entrada media, el bot vende toda la posición a mercado. Tiene que quedar por debajo de tu última orden de seguridad para que el bot termine de comprar antes y, con apalancamiento, debe saltar antes de la liquidación.",
+      "slShort": "Si el precio sube hasta este punto por encima de tu entrada media, el bot recompra toda la posición a mercado. Tiene que quedar por encima de tu última orden de seguridad para que el bot termine de vender antes y, con apalancamiento, debe saltar antes de la liquidación.",
       "slLine": "Precio de stop ≈ {{price}} · Pérdida máxima ≈ {{loss}} USDT ({{pct}} % del presupuesto)",
       "slLineRelative": "Stop ≈ {{rel}} desde la entrada media · Pérdida máxima ≈ {{loss}} USDT ({{pct}} % del presupuesto)",
       "rangeRelative": "Se fija alrededor del precio al iniciar cada ciclo.",
@@ -2545,7 +2612,7 @@
         "failed": "No superó",
         "underReview": "En revisión"
       },
-      "use": "Usar plantilla",
+      "use": "Iniciar en papel",
       "settings": "Ajustes",
       "none": "Ninguno",
       "on": "Activado",
@@ -2655,7 +2722,7 @@
         "collectingShort": "{{days}}/{{min}} d",
         "notTracked": "Esta plantilla no está en el seguimiento fantasma."
       },
-      "checksToWindow": "La primera prueba se superó en la ventana hasta {{date}}. En revisión.",
+      "checksToWindow": "Superada solo con la regla de stop anterior (ventana hasta {{date}}). En revisión.",
       "recheckBanner": "En revisión. La primera prueba (ventana hasta {{windowEnd}}) dejaba seguir las operaciones después de fin de mes. El estado se vuelve a leer valorando las operaciones abiertas al cierre de cada mes. No es una garantía.",
       "summary": {
         "label": "Plantillas de un vistazo",
@@ -2671,7 +2738,7 @@
       },
       "evidence": {
         "proven": "En revisión",
-        "provenTip": "Superó su primera prueba en su propia lista de monedas grandes. En revisión ahora que las operaciones abiertas se valoran al cierre de cada mes. Registro: ribqa.com/edge/tested",
+        "provenTip": "No ha superado una prueba con la regla de stop actual.",
         "experimental": "Experimental",
         "experimentalResult": "Experimental · TEST {{mean}} por bot-mes",
         "experimentalTip": "Experimental: no superó la primera prueba o no formó parte de ella.",
@@ -2682,7 +2749,7 @@
         "pickOthers": "Todas las demás plantillas son experimentales.",
         "pickAlso": "También en revisión: {{names}}. Todas las demás plantillas son experimentales.",
         "pickAlsoItem": "{{name}}, TEST {{mean}} por bot-mes",
-        "pickUse": "Usar {{name}}"
+        "pickUse": "Iniciar {{name}} en papel"
       },
       "note": {
         "dca_long_steady": "Hecho para promediar con calma en monedas grandes, no para perseguir una tendencia. Una caída puede durar más que el presupuesto del bot."
@@ -2711,11 +2778,15 @@
         "failedNote": "Esta plantilla no pasó sus pruebas históricas: corre en papel para que la observes.",
         "undoOpenCycle": "{{name}} está en pausa pero no se eliminó: ya abrió un ciclo. Ciérralo con Detener y cerrar posición en su página."
       },
-      "useTip": "Crea un bot en papel desde esta plantilla con un presupuesto que cabe en tu nivel de riesgo, y lo inicia."
+      "useTip": "Crea un bot en papel desde esta plantilla con un presupuesto que cabe en tu nivel de riesgo, y lo inicia.",
+      "replaced": {
+        "note": "{{name}} ya no se ofrece para bots nuevos. Con la regla de stop actual funciona exactamente igual que {{other}}. Los bots creados con ella siguen funcionando.",
+        "open": "Abrir {{other}}"
+      }
     },
     "notes": {
       "portfolioDdTripped": "Cortacircuitos de cartera activado: ciclos de los bots cubiertos cerrados. Se puede rearmar desde el día UTC siguiente.",
-      "membershipInactive": "Membresía inactiva: sin ciclos nuevos.",
+      "membershipInactive": "Sin ciclos nuevos en Real: inicia sesión con una cuenta de ribqa.com activa.",
       "btcBreak": "Pausa de largos activa: nuevos ciclos retenidos.",
       "btcDowntrend": "Cierre de BTC bajo su media de 50 días: nuevos ciclos retenidos.",
       "btcTrendUnknown": "La media de 50 días de BTC aún no se ha leído: nuevos ciclos retenidos.",
@@ -2746,9 +2817,11 @@
       "liveExchangeCheckFailed": "No se pudo leer el exchange; reintentando.",
       "liveLeverageRejected": "El exchange rechazó el margen aislado o el apalancamiento para este símbolo.",
       "liveOrderFailed": "El exchange rechazó la orden.",
+      "liveOrderUnconfirmed": "El exchange no confirmó la orden. La app lee la posición real antes de enviar nada más.",
       "livePartialFailed": "Un cierre parcial falló en el exchange; reintentando.",
       "liveCloseFailed": "El cierre falló en el exchange; reintentando.",
       "liveProtectiveStopFailed": "No se pudo colocar el stop en el exchange.",
+      "liveStopUnconfirmed": "El exchange no confirmó el movimiento del stop. El stop anterior sigue en su sitio; en la siguiente pasada la app revisa el exchange antes de enviar nada.",
       "liveUnprotected": "No se pudo colocar un stop en el exchange y el cierre aún no se confirma. Reintentando; si sigue abierta, ciérrala en Posiciones → Exchange.",
       "liveStopFilled": "El stop del exchange cerró la posición en el nivel de stop.",
       "liveMissedOrders": "No se pudo contactar con el exchange durante más de 2 minutos. Mientras tanto, la simulación del bot ejecutó órdenes que nunca se enviaron al exchange, así que el bot real se detuvo en lugar de ponerse al día al precio actual. Revisa su posición en el exchange.",
@@ -2769,7 +2842,12 @@
       "waitingPriceCrossDown": "Iniciado: esperando que el precio baje a {{price}} o menos",
       "pausedAfterStop": "Cerrado en el stop-loss: el bot quedó en pausa. Pulsa Reanudar para continuar.",
       "pauseAfterStopFrom040": "Desde la 0.4.0 este bot queda en pausa tras un stop-loss; pulsa Reanudar para continuar.",
-      "stopApplied": "Stop-loss añadido al ciclo abierto."
+      "stopApplied": "Stop-loss añadido al ciclo abierto.",
+      "bybitNeedsIsolatedMargin": "Dinero real detenido: el modo de margen de la cuenta de Bybit no es Isolated. Cámbialo en bybit.com y vuelve a iniciar el bot. La app no lo cambia, porque el ajuste afecta a todas tus posiciones en Bybit.",
+      "bybitClassicAccount": "Dinero real detenido: esta es una cuenta clásica de Bybit. Actualízala a Unified Trading Account en bybit.com, pon su modo de margen en Isolated y vuelve a iniciar el bot.",
+      "bitgetUnifiedAccount": "Dinero real detenido: esta cuenta de Bitget es una Unified Trading Account. La app necesita una cuenta en modo clásico. Usa una cuenta clásica y vuelve a iniciar el bot.",
+      "bitgetAccountSwitching": "Dinero real detenido: esta cuenta de Bitget está cambiando de modo de cuenta. Vuelve a iniciar el bot cuando Bitget muestre el cambio como terminado.",
+      "gateNotIsolated": "Dinero real detenido: Gate dejó la posición en margen cruzado después de que la app fijara su apalancamiento. Pon el modo de margen de futuros en aislado en gate.com y vuelve a iniciar el bot."
     },
     "closed": {
       "line": "Ciclo #{{seq}} cerrado ({{reason}}): {{result}}",
@@ -2845,7 +2923,7 @@
       "budgetCapInvalid": "Tope: mayor que 0 y como máximo el del nivel.",
       "priceUnavailable": "Sin precio actual para este par.",
       "portfolioDdTripped": "Cortacircuitos de cartera activado. Se puede rearmar desde el día UTC siguiente.",
-      "membershipInactive": "Membresía inactiva.",
+      "membershipInactive": "Real necesita una cuenta de ribqa.com activa y con sesión iniciada.",
       "storeReadFailed": "No se pudo leer el almacén de estrategias.",
       "trailingAboveTp": "Desviación del trailing: por debajo del take profit.",
       "slInsideLadder": "Stop loss: el stop está más cerca que la siguiente orden de seguridad, así que esa orden nunca se ejecutaría. Aleja el stop o reduce el máximo de órdenes de seguridad.",
@@ -2858,6 +2936,7 @@
       "liveNeedsStop": "Define primero un stop loss, un stop fuera del rango o un stop por drawdown: ahí se coloca el stop del exchange.",
       "liveSymbolBusy": "Otro bot real o una posición ya usa este símbolo en el exchange.",
       "liveCloseFirst": "Cierra primero la posición real del bot, luego vuelve a papel.",
+      "liveOffPending": "El exchange aún no ha confirmado la última orden o el stop del bot. Espera un momento y vuelve a intentarlo.",
       "liveOrderBelowMinNotional": "La orden más pequeña del bot está bajo el mínimo del exchange ({{detail}} USDT) para este símbolo.",
       "liveSymbolNotTrading": "Este símbolo no se negocia en el mercado de futuros del exchange.",
       "liveExchangeCheckFailed": "No se pudo contactar con el exchange. Inténtalo de nuevo.",
@@ -2890,7 +2969,13 @@
       "gridStopDropsAllLevels": "Espaciado demasiado amplio para este stop: no deja ninguna orden de grid en un lado. Baja el apalancamiento o usa un espaciado más estrecho.",
       "stopPricePast": "El precio ya pasó el nivel del stop ({{price}}). Usa Detener y cerrar posición, o espera.",
       "stopAlreadySet": "Este bot ya tiene un stop-loss.",
-      "stopRuleInvalid": "No se pudo calcular el stop para este bot."
+      "stopRuleInvalid": "No se pudo calcular el stop para este bot.",
+      "okxRegionMissing": "Elige el sitio de OKX donde se creó esta clave. Para una clave guardada: Ajustes, Claves de exchange, Renovar.",
+      "okxRegionRefused": "Las claves de este sitio de OKX no son compatibles: la app solo opera futuros perpetuos en USDT en okx.com.",
+      "okxTurkeyLiveClosed": "El dinero real en OKX aún no está disponible para residentes en Turquía. El trading en papel funciona.",
+      "okxIsolatedRefused": "OKX no aplicó margen aislado en esta cuenta, así que el dinero real sigue desactivado. Comprueba que la cuenta esté en modo Futuros.",
+      "hlIsolatedRefused": "Hyperliquid no usó margen aislado en esta cuenta, así que el dinero real sigue desactivado.",
+      "liveVenueAccountRefused": "La cuenta del exchange no puede recibir las órdenes de esta app (modo de cuenta, nivel de verificación o región). Corrígelo en el sitio del exchange."
     },
     "leverageConfirm": {
       "title": "Liquidación posible, sin stop",
@@ -2929,7 +3014,8 @@
         "title": "Antes del dinero real",
         "key": "Una clave de trading verificada para el exchange",
         "stop": "Un stop loss, un stop fuera del rango o un stop por drawdown",
-        "idle": "Ningún ciclo en papel abierto"
+        "idle": "Ningún ciclo en papel abierto",
+        "account": "Una cuenta de ribqa.com activa y con sesión iniciada"
       },
       "listLine": "Papel por defecto: ejecuciones simuladas a precios en vivo, con comisiones. El dinero real se activa por bot y solo en un exchange cuya ruta de órdenes pasó su prueba en testnet (hoy, Binance).",
       "pilot": "Piloto, ciclos restantes: {{count}}, al {{pct}}% del tamaño simulado. Terminarlo aplica desde el siguiente ciclo.",
@@ -3047,7 +3133,7 @@
       "droppedGridSell": "{{after}} de {{before}} niveles de venta por encima del inicio mantienen una orden (el stop en {{stop}} llega antes que el resto)",
       "orders": "Órdenes",
       "manualOff": "Desactivado: el stop de abajo sale del apalancamiento. Actívalo para fijar el tuyo.",
-      "historyPrevious": "Probado con la regla de stop anterior. Estos resultados de las plantillas se obtuvieron con el stop antiguo de cada plantilla, antes de pasar a la regla del apalancamiento. Aún no se han vuelto a calcular.",
+      "historyPrevious": "Probado con la regla de stop anterior. Solo las medias de los meses en que BTC subió o bajó vienen de una prueba más reciente con la regla actual.",
       "noSafetyOrders": "0 órdenes de seguridad: el stop en {{stop}} llega antes que la primera orden de seguridad, así que el bot compra una vez y sale en su take profit o su stop.",
       "sideLong": "Lado largo",
       "sideShort": "Lado corto",
@@ -3091,13 +3177,15 @@
     "keychainSaltMissing": "Falta la sal de la bóveda en el llavero de este equipo. Esta bóveda pertenece a otro dispositivo o cuenta de usuario.",
     "keychainReadFailed": "macOS no dejó que ribqa bot leyera la sal de la bóveda en el llavero. Vuelve a desbloquear y, cuando macOS lo pida, escribe la contraseña de inicio de sesión de tu Mac y elige Permitir siempre.",
     "keyNoFutures": "Esta clave no tiene permiso de Futuros. Activa Futuros en el exchange y vuelve a añadirla.",
+    "okxKeyUnknown": "OKX no reconoce esta clave en el sitio que elegiste. Comprueba que la clave API esté completa y que elegiste el sitio donde la creaste: una clave de my.okx.com, app.okx.com o tr.okx.com no funciona en okx.com.",
     "keyRejected": "El exchange rechazó esta clave API y su secreto. Revisa si hay errores.",
     "keyRsaUnsupported": "Las claves RSA no son compatibles. Crea en el exchange una clave API generada por el sistema (HMAC) y vuelve a añadirla.",
     "sentinelUnreachable": "No se pudo conectar con ribqa.com. Revisa tu conexión.",
     "unexpectedResponse": "ribqa.com envió una respuesta inesperada.",
     "serverRejected": "ribqa.com rechazó la solicitud: {{detail}}",
     "requestFailed": "La solicitud falló.",
-    "twoFactorUnsupported": "Esta cuenta usa inicio de sesión en dos pasos, que ribqa bot aún no admite.",
+    "twoFactorWrongCode": "El código no es correcto. Introduce el código actual de tu app de autenticación.",
+    "twoFactorExpired": "El inicio de sesión ha caducado. Introduce tu contraseña de nuevo.",
     "sessionExpired": "Tu sesión caducó. Vuelve a iniciar sesión.",
     "refreshFailed": "No se pudo renovar la sesión.",
     "accountLookupFailed": "No se pudo leer tu cuenta.",
@@ -3261,6 +3349,7 @@
     "tvPriceGuardRange": "Protección de precio: {{detail}} %, mayor que 0",
     "tvSettingsMissing": "Faltan los ajustes del bot de TradingView",
     "tvPassphraseTooLong": "Frase de acceso demasiado larga (máximo {{detail}} caracteres)",
+    "tvPassphraseTooShort": "Frase de acceso demasiado corta. Usa al menos {{detail}} caracteres.",
     "tvPassphraseHashFailed": "No se pudo guardar la frase de acceso. Inténtalo de nuevo.",
     "tvOfflineAfterRange": "Retraso sin conexión: {{detail}} s",
     "tvStreamRead": "El flujo de eventos de TradingView se cortó; se lee por consulta",
@@ -3319,6 +3408,7 @@
     "cockpitAccountNetwork": "La comprobación de cuenta falló (red)",
     "tvLiveNeedsPassphrase": "Pon una frase de acceso antes de armar el bot de TradingView con dinero real.",
     "tvPassphraseClearLive": "No se puede borrar la frase de acceso mientras el bot de TradingView está en dinero real. Pon una nueva o pasa antes el bot a papel.",
+    "tvLivePassphraseRenew": "El dinero real necesita una frase de acceso de al menos 12 caracteres, y esta se guardó antes de que la app comprobara su longitud. Ponla de nuevo en los ajustes del bot; si la cambias, cámbiala también en tus alertas de TradingView.",
     "pineClockUnknown": "Reloj de Binance aún no leído · la vela espera",
     "pineClockOff": "El reloj del equipo difiere {{detail}} s del de Binance · las velas esperan hasta corregirlo",
     "pineBotStopped": "El bot Pine se detuvo · sin nueva entrada",
@@ -3329,7 +3419,36 @@
     "deleteExchangeOrders": "Eliminación rechazada: un stop o take profit de una posición cerrada de este bot sigue en el exchange. La app sigue intentando cancelarlo; inténtalo de nuevo cuando desaparezca.",
     "deleteCheckFailed": "Eliminación rechazada: no se pudo leer el registro de entradas reales en curso.",
     "vaultRevealLockout": "Tres contraseñas incorrectas. La bóveda está bloqueada; desbloquéala para continuar.",
-    "liveVaultLocked": "La bóveda está bloqueada: desbloquéala y vuelve a intentarlo."
+    "liveVaultLocked": "La bóveda está bloqueada: desbloquéala y vuelve a intentarlo.",
+    "dryRunTestnetOnly": "La prueba en testnet solo funciona en la versión TESTNET.",
+    "dryRunNoOrderVenue": "Este exchange no tiene ruta de órdenes que probar ({{detail}}).",
+    "dryRunBusy": "Ya hay una prueba en testnet en curso.",
+    "dryRunSymbolInUse": "Un bot DCA o Grid en real opera {{detail}} en este exchange. Detenlo antes de la prueba.",
+    "dryRunNotTestnet": "Rechazado: el cliente del exchange no apunta a la red de prueba ({{detail}}).",
+    "dryRunSaveFailed": "No se pudo guardar el informe ({{detail}}).",
+    "dryRunNoReport": "Todavía no hay informe de prueba en testnet para este exchange.",
+    "okxRegionMissing": "Elige el sitio de OKX donde se creó esta clave. Para una clave guardada: Ajustes, Claves de exchange, Renovar.",
+    "okxRegionRefused": "Las claves de este sitio de OKX no son compatibles: la app solo opera futuros perpetuos en USDT en okx.com.",
+    "okxTurkeyLiveClosed": "El dinero real en OKX aún no está disponible para residentes en Turquía. El trading en papel funciona.",
+    "okxIsolatedRefused": "OKX no aplicó margen aislado en esta cuenta, así que el dinero real sigue desactivado. Comprueba que la cuenta esté en modo Futuros.",
+    "hlIsolatedRefused": "Hyperliquid no usó margen aislado en esta cuenta, así que el dinero real sigue desactivado.",
+    "hlKeyMalformed": "Esto no es una clave privada de API wallet (64 caracteres hexadecimales, 0x opcional). Revisa lo que pegaste.",
+    "hlWalletMalformed": "Esto no es una dirección de wallet (0x y 40 caracteres hexadecimales). Escribe la dirección de tu cuenta de Hyperliquid.",
+    "hlMainWalletKey": "Esta es la clave propia de una wallet, no la de una API wallet. Autoriza una API wallet en hyperliquid.xyz y pega su clave.",
+    "hlAgentNotApproved": "Esta API wallet no está autorizada para esa cuenta. Autorízala en hyperliquid.xyz (More y luego API) o revisa la dirección de la wallet.",
+    "hlAgentExpired": "La autorización de esta API wallet ha caducado. Autoriza una API wallet nueva en hyperliquid.xyz.",
+    "hlWalletNotUser": "Esta dirección no es una cuenta de trading de Hyperliquid (un vault, una subcuenta o sin depósito aún). Escribe la dirección de tu cuenta principal.",
+    "okxNeedsFuturesMode": "Pon la cuenta de OKX en modo Futuros y vuelve a añadir la clave.",
+    "okxNeedsNetMode": "Pon el modo de posición de OKX en modo Neto (unidireccional) y vuelve a añadir la clave.",
+    "okxNeedsKyc2": "OKX exige verificación de identidad de nivel 2 o superior para órdenes de futuros.",
+    "okxKeyCanWithdraw": "Esta clave de OKX puede retirar fondos. Crea una clave solo con Lectura y Trading.",
+    "okxKeyCannotTrade": "Esta clave de OKX no tiene permiso de Trading. Crea una clave con Lectura y Trading.",
+    "bybitNeedsIsolatedMargin": "El dinero real sigue desactivado: cambia el modo de margen de tu cuenta de Bybit a Isolated (aislado) en bybit.com y vuelve a intentarlo. La app no lo cambia por ti, porque el ajuste afecta a todas tus posiciones en Bybit.",
+    "bybitClassicAccount": "El dinero real sigue desactivado: esta es una cuenta clásica de Bybit. La app opera desde una Unified Trading Account (cuenta unificada). Actualiza la cuenta en bybit.com, pon su modo de margen en Isolated y vuelve a intentarlo.",
+    "liveVenueAccountUnread": "El dinero real sigue desactivado: no se pudo leer la cuenta del exchange. Revisa la conexión y la clave y vuelve a intentarlo.",
+    "bitgetUnifiedAccount": "El dinero real sigue desactivado: esta cuenta de Bitget es una Unified Trading Account (cuenta unificada). La app opera con la API clásica de futuros de Bitget, así que necesita una cuenta en modo clásico. Usa una cuenta clásica y vuelve a intentarlo.",
+    "bitgetAccountSwitching": "El dinero real sigue desactivado: esta cuenta de Bitget está cambiando de modo de cuenta. Vuelve a intentarlo cuando Bitget muestre el cambio como terminado.",
+    "gateNotIsolated": "El dinero real sigue desactivado: Gate dejó esta posición en margen cruzado después de que la app fijara su apalancamiento. Pon el modo de margen de futuros en aislado (isolated) en gate.com y vuelve a intentarlo."
   },
   "status": {
     "running": "En marcha",
@@ -3421,7 +3540,8 @@
       "liveBots": "Bots reales (TradingView, Pine + DCA/Grid)",
       "venue": "Ruta de órdenes",
       "foreignTrades": "Operaciones ajenas",
-      "keySafety": "Restricción de IP y antigüedad de la clave"
+      "keySafety": "Restricción de IP y antigüedad de la clave",
+      "venueAccount": "Ajustes de la cuenta"
     },
     "codes": {
       "production": "Producción",
@@ -3458,7 +3578,14 @@
       "watchOff": "Vigilancia desactivada",
       "keyNoIpRestriction": "Sin restricción de IP: restringe la clave a tu IP en {{exchange}}",
       "keyOld": "Más de 90 días: renueva la clave",
-      "keyNoIpAndOld": "Sin restricción de IP y más de 90 días: restríngela y renuévala"
+      "keyNoIpAndOld": "Sin restricción de IP y más de 90 días: restríngela y renuévala",
+      "accountReady": "Como la app los necesita",
+      "accountUnread": "No se pudieron leer los ajustes de la cuenta",
+      "bybitNeedsIsolatedMargin": "El modo de margen no es Isolated: cámbialo en bybit.com",
+      "bybitClassicAccount": "Cuenta clásica: actualiza a Unified en bybit.com",
+      "bitgetUnifiedAccount": "Cuenta unificada: la app necesita el modo clásico",
+      "bitgetAccountSwitching": "Cambio de modo de cuenta en curso",
+      "gateNotIsolated": "La posición siguió en margen cruzado"
     },
     "exchange": "Exchange"
   },
@@ -3470,10 +3597,27 @@
     "sma50": "Media de 50 días",
     "gap": "Distancia a la media",
     "more": "Cómo se lee",
-    "formNow": "Cierre diario de BTC frente a su media de 50 días: {{gap}}.",
-    "warn": {
-      "longBelow": "El cierre diario de BTC está por debajo de su media de 50 días ({{gap}}, {{days}} días) y este bot abre largos.",
-      "shortAbove": "El cierre diario de BTC está por encima de su media de 50 días ({{gap}}, {{days}} días) y este bot abre cortos."
+    "fit": {
+      "warning": "Aviso:",
+      "gainsRise": "Este bot gana cuando el mercado sube.",
+      "gainsFall": "Este bot gana cuando el mercado baja.",
+      "noSide": "Este grid no toma partido en el mercado.",
+      "below": "BTC está ahora por debajo de su media de 50 días ({{gap}} en el último cierre diario).",
+      "above": "BTC está ahora por encima de su media de 50 días ({{gap}} en el último cierre diario).",
+      "unavailable": "Los datos de BTC no están disponibles ahora, así que no se sabe dónde está frente a su media de 50 días.",
+      "test": "En nuestra prueba (de {{from}} a {{to}}) esta plantilla promedió {{rise}} en los {{riseMonths}} meses en que BTC subió y {{fall}} en los {{fallMonths}} meses en que BTC bajó.",
+      "testBothLost": "En nuestra prueba (de {{from}} a {{to}}) esta plantilla perdió de media en ambos casos: {{rise}} en los {{riseMonths}} meses en que BTC subió y {{fall}} en los {{fallMonths}} meses en que BTC bajó.",
+      "basis": "Esta prueba usó la regla de stop actual y cuenta cada mes por igual. Solo se sabe si un mes subió o bajó cuando termina.",
+      "table": "Promedios de prueba abajo: de {{from}} a {{to}}. BTC subió en {{riseMonths}} de esos meses y bajó en {{fallMonths}}.",
+      "short": {
+        "row": "Media de la prueba: {{rise}} en los meses en que BTC subió, {{fall}} en los meses en que bajó.",
+        "gainsRise": "Gana cuando el mercado sube.",
+        "gainsFall": "Gana cuando el mercado baja.",
+        "noSide": "No toma partido en el mercado.",
+        "below": "BTC está ahora por debajo de su media de 50 días.",
+        "above": "BTC está ahora por encima de su media de 50 días.",
+        "unavailable": "Los datos de BTC no están disponibles ahora."
+      }
     },
     "gateOffer": "Retener ciclos nuevos mientras el cierre esté bajo la media",
     "gateOn": "Los ciclos nuevos esperan mientras el cierre esté bajo la media.",
@@ -3768,7 +3912,7 @@
     "models": {
       "title": "Modelos de bot y sus resultados de prueba",
       "template": "Plantilla",
-      "proven": "Probado",
+      "proven": "En revisión",
       "experimental": "Experimental",
       "universe": "Pares",
       "btcOnly": "Solo BTCUSDT",
@@ -3780,8 +3924,8 @@
       "monthsValue": "{{pos}} de {{n}}",
       "testBots": "Bots de prueba (n)",
       "worstDd": "Peor drawdown de bot",
-      "ghost": "Seguimiento fantasma",
-      "ghostTip": "Simulación hacia adelante desde el 8 oct 2026, en papel. Temprano: no comparable antes de 30 días.",
+      "ghost": "Desde el 8 oct",
+      "ghostTip": "Seguimiento fantasma: simulación hacia adelante desde el 8 oct 2026, en papel. Temprano: no comparable antes de 30 días.",
       "ghostValue": "{{ret}} ({{bots}} bots, {{cycles}} ciclos)",
       "farm": "Granja de bots",
       "farmTip": "El motor de la propia app en papel con ejecuciones simuladas, sin ranking hasta pasar su umbral prerregistrado.",
@@ -3790,7 +3934,7 @@
       "openHint": "Haz clic en el nombre de una plantilla para abrirla en Nuevo bot. Allí revisas y confirmas cada ajuste."
     },
     "ghost": {
-      "title": "Seguimiento fantasma hacia adelante",
+      "title": "Simulación desde el 8 oct",
       "measuring": "Midiendo: {{days}} de {{min}} días.",
       "notRanked": "Sin ranking."
     },
@@ -3818,7 +3962,7 @@
       "impactTitle": "Impacto medido (ventana de {{days}} días)",
       "impactMeasured": "Tras noticias de {{label}}, BTC a 24 h: mediana {{median}}, al alza {{up}} (n={{n}}). Horas aleatorias: al alza {{base}}.",
       "noDifference": "Sin diferencia medible.",
-      "differs": "Diferencia en la media: {{lo}} a {{hi}} (intervalo del 95%).",
+      "differs": "Diferencia probable en la media: {{lo}} a {{hi}}.",
       "impactMeasuring": "{{label}}: midiendo, {{n}} de {{needed}} noticias.",
       "impactNone": "{{label}}: sin datos.",
       "impactUnavailable": "{{label}}: no disponible, {{reason}}",
@@ -3872,14 +4016,14 @@
       "chart_no_successful_read": "No hay ninguna lectura de gráfico correcta guardada.",
       "chart_read_too_old": "Ninguna lectura de gráfico correcta en las últimas {{max_age_h}} h (la más reciente: {{newest}}).",
       "chart_direction_withdrawn": "Las señales de dirección de BTC se retiraron el {{withdrawn_at}}: ningún modelo superó a la respuesta fija de rango en la prueba preregistrada. Los niveles se siguen leyendo.",
-      "ghost_path_not_configured": "El archivo del seguimiento fantasma no está configurado en el servidor.",
-      "ghost_file_not_found": "No se encontró el archivo del seguimiento fantasma.",
-      "ghost_file_unreadable": "No se pudo leer el archivo del seguimiento fantasma.",
-      "ghost_invalid_json": "El archivo del seguimiento fantasma está dañado.",
-      "ghost_version_unknown": "El archivo del seguimiento fantasma tiene la versión {{version}}, que el servidor no lee.",
-      "ghost_no_updated_at": "El archivo del seguimiento fantasma no tiene hora de actualización.",
-      "ghost_stale": "El seguimiento fantasma se actualizó por última vez el {{updated_at}}, hace más de {{max_age_h}} h.",
-      "ghost_no_templates": "El seguimiento fantasma no incluye ninguna de las doce plantillas.",
+      "ghost_path_not_configured": "El archivo de la simulación no está configurado en el servidor.",
+      "ghost_file_not_found": "No se encontró el archivo de la simulación.",
+      "ghost_file_unreadable": "No se pudo leer el archivo de la simulación.",
+      "ghost_invalid_json": "El archivo de la simulación está dañado.",
+      "ghost_version_unknown": "El archivo de la simulación tiene la versión {{version}}, que el servidor no lee.",
+      "ghost_no_updated_at": "El archivo de la simulación no tiene hora de actualización.",
+      "ghost_stale": "La simulación se actualizó por última vez el {{updated_at}}, hace más de {{max_age_h}} h.",
+      "ghost_no_templates": "La simulación no incluye ninguna de las doce plantillas.",
       "ghost_younger_than_min": "El seguimiento hacia adelante tiene menos de su mínimo de {{min_days}} días: las cifras son tempranas y no comparables.",
       "farm_not_started": "La granja de bots aún no ha empezado.",
       "farm_unreadable": "No se pudo leer la exportación de la granja de bots.",
@@ -3931,8 +4075,8 @@
     "text": {
       "unknown": "Esta explicación no está disponible en esta versión de la app.",
       "listJoin": " y ",
-      "proven_majors_v1": "Probado = solo {{names}} en el universo de majors (los {{top}} perpetuos USDT con más volumen en 90 días). Todas las demás plantillas son experimentales, sea cual sea su veredicto de laboratorio. No se sugiere ninguna plantilla para hoy.",
-      "top30_worst_bot_v1": "{{name}} se midió en los cinco perpetuos USDT más negociados. Los mismos ajustes en los {{top}} primeros, por bot-mes: entrenamiento {{train}}, validación {{valid}}, prueba {{test}}; el peor bot cayó {{dd}}.",
+      "proven_majors_v1": "En revisión: {{names}}, en los {{top}} perpetuos USDT con más volumen en 90 días. Las demás plantillas son experimentales. No se sugiere ninguna plantilla para hoy.",
+      "top30_worst_bot_v1": "{{name}} se midió en los cinco perpetuos USDT más negociados. Los mismos ajustes en los {{top}} primeros, media por bot y mes en los tres periodos de prueba: {{train}}, {{valid}}, {{test}}; el peor bot cayó {{dd}}.",
       "fixed_template_order_v1": "Las plantillas se listan en el orden fijo T01 a T12 en todas las fuentes y nunca se ordenan por resultado.",
       "partial_month_open_v1": "La repetición de octubre añadió un mes parcial ({{month}}, {{days}} días) en el que todas las operaciones seguían abiertas y la media era negativa, así que 'todos los meses de prueba positivos' no se cumplió; los controles se vuelven a leer con un mes completo ({{next}}).",
       "btcd_shield_48h_v1": "Código de tendencia del escudo BTCD de math-core sobre 48 velas de 1 h de BTCUSDT.",
@@ -3965,8 +4109,8 @@
     },
     "about": {
       "notAdvice": "Historial medido e información de terceros: no es un consejo ni un pronóstico.",
-      "simulations": "Las cifras de laboratorio son simulaciones históricas; el seguimiento fantasma y la granja de bots son simulaciones en papel. Ninguna es un historial real.",
-      "proven": "Solo {{names}} en los {{top}} perpetuos USDT más negociados se consideran probadas.",
+      "simulations": "Todas las cifras son simulaciones: las del laboratorio con datos pasados; la que corre desde el 8 oct y la granja de bots, con precios actuales. Ninguna es un historial real.",
+      "proven": "Ninguna plantilla se considera probada. En revisión: {{names}}, en los {{top}} perpetuos USDT más negociados.",
       "wide": "En los {{top}} más negociados, los mismos ajustes perdieron dinero en {{losing}} de {{splits}} tramos y el peor bot cayó {{dd}}.",
       "noSuggestion": "No se sugiere ninguna plantilla para hoy: una prueba de elegir plantillas según el régimen de mercado falló."
     },
@@ -4110,14 +4254,15 @@
     "label": "Modo",
     "paper": "Papel",
     "live": "Real",
-    "blockersTitle": "Para operar en real",
+    "blockersTitle": "Solo hace falta para Real:",
     "blockers": {
       "futuresOnly": "Dinero real: solo Futuros de Binance",
       "tradingBlocked": "Ajustes de riesgo o datos locales ilegibles: ningún bot puede arrancar",
       "key": "Una clave de {{exchange}} verificada, solo de trading, en la bóveda desbloqueada",
       "paperPositions": "Cierra antes las posiciones en papel de este bot: papel y dinero real nunca comparten bot",
       "stop": "Un stop loss, stop fuera del rango de la grid o stop por drawdown",
-      "tradeSignalsRetired": "La nueva operación es solo en papel: las señales se retiraron y el bot de Futuros ya no pasa a dinero real."
+      "tradeSignalsRetired": "La nueva operación es solo en papel: las señales se retiraron y el bot de Futuros ya no pasa a dinero real.",
+      "account": "Una cuenta de ribqa.com activa y con sesión iniciada"
     },
     "terms": {
       "orders": "Órdenes",
@@ -4141,7 +4286,7 @@
       "stoppedState": "Detenido",
       "positionsStay": "Las posiciones reales abiertas siguen bajo sus stops en el exchange. Ciérralas en Posiciones, Exchange.",
       "stopAll": "Detener nuevas entradas en todos los bots reales",
-      "stopAllBody": "Cada bot real queda desarmado y no abre nada nuevo: sin nuevas entradas, sin nuevos ciclos DCA o Grid, sin órdenes que aumenten una posición. Un nuevo inicio pide LIVE. No se cierra nada: las posiciones reales abiertas siguen en el exchange con sus stops, y un ciclo DCA o Grid se sigue cerrando en su take profit o stop. Para cerrar una posición ahora, usa Posiciones, Exchange.",
+      "stopAllBody": "Cada bot real queda desarmado y no abre nada nuevo. Un nuevo inicio pide LIVE. No se cierra nada: las posiciones reales abiertas siguen en el exchange con sus stops, y un ciclo DCA o Grid se sigue cerrando en su take profit o stop. Para cerrar una posición ahora, usa Posiciones, Exchange.",
       "stopped": "Detenidos: {{count}}",
       "tooltipNone": "Ningún bot real en marcha. Arranca un bot en modo Real para enviar órdenes reales.",
       "closeWhere": "Cerrar posiciones en Posiciones, Exchange"
@@ -4165,7 +4310,7 @@
     "startLive": "Arrancar con dinero real",
     "restartNote": "Tras reiniciar, este bot vuelve detenido y pide LIVE de nuevo.",
     "strategy": {
-      "createNote": "Crear revisa la clave, el exchange, el par y la orden mínima, muestra el dinero en riesgo y pide LIVE. Si una revisión falla, no se guarda nada.",
+      "createNote": "Crear revisa la clave, el exchange, el par y la orden mínima, muestra el dinero en riesgo y te pide escribir LIVE. Si una revisión falla, no se guarda nada.",
       "createTitle": "Nuevo bot real: {{name}}",
       "mirrorNote": "Cada compra y venta que este bot simula en {{symbol}} se envía como orden de mercado, margen aislado. Un stop queda en el exchange. Tras reiniciar, el bot vuelve detenido y pide LIVE de nuevo.",
       "createLive": "Crear bot real",
@@ -4240,7 +4385,7 @@
     "priceGuardHint": "Rechaza una entrada si el precio en vivo se movió más que esto respecto al precio de la alerta.",
     "requirePrice": "Exigir precio en la alerta",
     "requirePriceLive": "Recomendado en Real: sin precio la protección de precio no puede actuar.",
-    "passphraseHint": "Se guarda solo como hash con sal; la frase de la alerta debe coincidir.",
+    "passphraseHint": "La app guarda solo un hash. La alerta, con la frase incluida, pasa por ribqa.com y se conserva allí unos 7 días. La frase de la alerta debe coincidir.",
     "passKeep": "Mantener",
     "passNone": "Ninguna",
     "passSet": "Definir nueva",
@@ -4257,7 +4402,7 @@
       "stale": "Ventana de caducidad: de {{min}} a {{max}} s",
       "guard": "Protección de precio: mayor que 0, como máximo {{max}}%",
       "allowList": "Lista permitida: solo pares USDT, p. ej. BTCUSDT",
-      "passphrase": "Frase de acceso: de 1 a 64 caracteres",
+      "passphrase": "Frase de acceso: de {{min}} a {{max}} caracteres",
       "budgetEmpty": "Introduce un presupuesto (mínimo {{min}} USDT)",
       "budgetBelow": "Se necesitan al menos {{min}} USDT: una alerta al tamaño máximo ({{size}} USDT, {{leverage}}x) retiene ese margen",
       "sizeEmpty": "Introduce un tamaño (mínimo {{min}} USDT)"
@@ -4274,32 +4419,70 @@
       "invalid": "Escribe un par USDT, p. ej. BTCUSDT"
     },
     "passphraseLiveRequired": "El dinero real necesita una frase de acceso. Pon una abajo antes de escribir LIVE.",
+    "passphraseRenewLive": "El dinero real necesita una frase de acceso de al menos 12 caracteres. Esta se guardó antes de que la app comprobara su longitud: ponla de nuevo antes de escribir LIVE.",
     "passphrasePaperWarn": "Sin frase de acceso: cualquiera con la URL del webhook puede enviar alertas a este bot."
   },
   "venues": {
     "title": "Exchanges",
     "col": {
       "venue": "Exchange",
-      "margin": "Margen",
       "prices": "Precios",
       "account": "Cuenta",
       "orders": "Órdenes",
       "testnet": "Testnet",
-      "live": "Real"
+      "live": "Real",
+      "check": "Prueba en testnet",
+      "trigger": "Disparo del stop"
     },
     "tip": {
       "account": "Leer la cuenta requiere una clave que la bóveda pueda verificar como solo de trading (sin retiros ni transferencias).",
-      "orders": "La ruta de órdenes está hecha en la app. No ha operado con dinero real en ningún sitio salvo Binance."
+      "orders": "La ruta de órdenes está hecha en la app. No ha operado con dinero real en ningún sitio salvo Binance.",
+      "check": "Diez pasos en la red de prueba del exchange con una posición pequeña en BTCUSDT: ajustes de la cuenta, entrada, stop, mover el stop, mover el stop tras un reinicio, añadir, reducir, cerrar, una segunda entrada con su propio stop y cierre. Cada paso se vuelve a leer del exchange.",
+      "trigger": "El precio con el que el exchange dispara el stop y el take-profit, tal como lo envía la app. Último precio donde el exchange lo ofrece; Hyperliquid dispara solo con su precio de marca.",
+      "margin": "La moneda tras cada nombre es la de margen y liquidación de sus perpetuos. Las señales son pares USDT; en un exchange USDC o USD se opera el perpetuo de la misma moneda, con una pequeña diferencia de precio."
     },
     "yes": "Sí",
     "no": "No",
     "built": "Hecha",
     "live": {
-      "verified": "Real: verificado",
-      "notVerified": "Real: aún sin verificar en testnet",
-      "paperOnly": "Datos de precio · Solo papel"
+      "verified": "Verificado",
+      "notVerified": "Sin verificar: prueba en testnet pendiente",
+      "paperOnly": "Datos de precio · Solo papel",
+      "noTestNetwork": "Sin red de prueba: solo papel",
+      "notInRelease": "No incluido en esta versión: solo papel"
     },
-    "note": "15 exchanges: 8 tienen ruta de órdenes y cada uno pasa a dinero real solo después de superar una prueba completa en la red de pruebas de su exchange (entrada, stop, mover el stop, añadir, reducir, cerrar) y de que una versión lo active; Binance ya la superó. Los otros 7 dan datos de precio y trading en papel. Hasta que un exchange esté activo, su clave lee la cuenta y cierra posiciones, y los bots funcionan en papel."
+    "note": "{{total}} exchanges: {{orders}} con vía de órdenes, {{paper}} solo con datos de precio y papel. Un exchange pasa a real cuando supera una prueba completa en la red de prueba de su exchange y una versión lo activa. Hasta entonces su clave lee la cuenta y cierra posiciones, y los bots operan en papel.",
+    "dryRun": {
+      "run": "Ejecutar prueba en testnet",
+      "running": "En curso",
+      "passed": "Superada 10/10",
+      "failedAt": "Falló en el paso {{n}}",
+      "notRun": "Sin ejecutar",
+      "busy": "Ya hay una prueba en curso.",
+      "pass": "Correcto",
+      "fail": "Fallo",
+      "cleanup": "Limpieza",
+      "orders": "Órdenes",
+      "error": "Error del exchange",
+      "reportTitle": "{{venue}}: {{passed}} de {{total}} pasos superados · {{when}}",
+      "meta": "{{symbol}} · tramo {{qty}} a {{price}} · {{hosts}} · app {{version}}",
+      "step": {
+        "account": "Cuenta, margen, apalancamiento",
+        "entry": "Entrada a mercado",
+        "stop": "Stop de protección",
+        "stopMove": "Mover el stop",
+        "restartMove": "Reinicio y mover el stop",
+        "add": "Añadir",
+        "reduce": "Reducir",
+        "close": "Cerrar",
+        "secondCycle": "Segundo ciclo",
+        "finalClose": "Cierre final"
+      }
+    },
+    "trigger": {
+      "last": "Último precio",
+      "mark": "Precio de marca"
+    }
   },
   "botsPine": {
     "script": "Script",
@@ -4512,6 +4695,8 @@
     "resume": "Reanudar",
     "startTip": "Inicia el bot. Abre nuevas entradas según su configuración.",
     "pause": "Pausar nuevas entradas",
+    "stop": "Detener",
+    "stopTip": "Detiene el bot. No abre nada hasta que lo inicies de nuevo.",
     "pauseTip": "Sin ciclos nuevos. Un ciclo abierto sigue gestionado: su take profit y su stop siguen en su sitio.",
     "pauseTipDesk": "Sin entradas nuevas. Las posiciones abiertas siguen gestionadas con su stop y objetivo.",
     "armAndStart": "Armar e iniciar",
@@ -4571,7 +4756,8 @@
       "vault": "Bóveda desbloqueada",
       "key": "Clave de trading de {{exchange}} guardada",
       "venue": "{{exchange}} listo para órdenes reales",
-      "data": "Datos de mercado en buen estado (trading no bloqueado)"
+      "data": "Datos de mercado en buen estado (trading no bloqueado)",
+      "account": "Sesión iniciada en ribqa.com con una cuenta activa"
     },
     "loading": "La configuración del bot aún se está cargando. Inténtalo de nuevo en un momento.",
     "deleting": "Eliminando {{name}}…",

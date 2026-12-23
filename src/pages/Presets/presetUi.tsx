@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { navigate } from "@/app/router/router";
+import { Link, navigate } from "@/app/router/router";
 import { withQuery } from "@/app/router/routes";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { useDeskContext } from "@/app/DeskProvider";
@@ -14,7 +14,7 @@ import { UNDO_MS } from "@/lib/softDelete";
 import { formatNumber } from "@/lib/format";
 import { freeUnderCap, openingConfig, presetStartConfig } from "@/pages/Bots/strategy/presetStart";
 import { isActive, strategyBudgetFloor, strategyCreate, strategyDetail, strategyPresets, type Preset, type StrategyConfig, type StrategyKind } from "@/lib/ipc/strategy/strategy";
-import { presetName, strategyErrorText } from "@/lib/strategyText";
+import { presetIdName, presetName, strategyErrorText } from "@/lib/strategyText";
 
 /** "1 Nov" / "1 Kas" from an ISO date; "October 2026" from "2026-10". */
 export function shortDate(iso: string, locale: string): string {
@@ -26,10 +26,19 @@ export function monthName(ym: string, locale: string): string {
   return Number.isNaN(d.getTime()) ? ym : d.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-/** The engine's templates (strategy_presets); null while loading. */
+/** Whether a template is offered for new bots (one replaced by another is kept only for bots already made from it). */
+export function presetOffered(p: Preset): boolean {
+  return !p.replacedBy;
+}
+
+/**
+ * The engine's templates (strategy_presets); null while loading. `presets`
+ * are the ones offered for new bots; `all` also holds a replaced one, to
+ * name and describe the bots and results that still refer to it.
+ */
 export function usePresets() {
   const { t } = useTranslation();
-  const [presets, setPresets] = useState<Preset[] | null>(null);
+  const [all, setPresets] = useState<Preset[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -40,7 +49,25 @@ export function usePresets() {
       alive = false;
     };
   }, [t]);
-  return { presets, error };
+  const presets = useMemo(() => all?.filter(presetOffered) ?? null, [all]);
+  return { presets, all, error };
+}
+
+/** "No longer offered": a plain line with a link to the template to use instead. */
+export function ReplacedPresetNote({ p, all }: { p: Preset; all: Preset[] | null }) {
+  const { t } = useTranslation();
+  const to = p.replacedBy;
+  if (!to) return null;
+  const by = all?.find((x) => x.id === to);
+  const other = by ? presetName(t, by) : presetIdName(t, to);
+  return (
+    <p className="ae-banner" data-tone="info" data-testid="preset-replaced">
+      {t("strategy.preset.replaced.note", { name: presetName(t, p), other })}{" "}
+      <Link to={`/presets/${to}`} className="ae-link">
+        {t("strategy.preset.replaced.open", { other })}
+      </Link>
+    </p>
+  );
 }
 
 /** Where a template stands: passed, under review (a re-read pending, or outside the first test), or failed. */
@@ -122,7 +149,7 @@ export function EvidenceBadge({ p, bare = false, besideVerdict = false }: { p: P
     if (besideVerdict) return null;
     return (
       <span className="ae-evidence" data-evidence="proven">
-        <StatusChip status="underReview" label={t("strategy.preset.evidence.proven")} title={t("strategy.preset.evidence.provenTip")} />
+        <StatusChip status="underReview" label={t("strategy.preset.evidence.proven")} title={p.historyStopRule === "previous" ? t("strategy.preset.evidence.provenTip") : undefined} />
       </span>
     );
   }
@@ -135,6 +162,21 @@ export function EvidenceBadge({ p, bare = false, besideVerdict = false }: { p: P
         title={t("strategy.preset.evidence.experimentalTip")}
       />
       {mean === undefined ? null : <PreviousStopTag p={p} short />}
+    </span>
+  );
+}
+
+/**
+ * What "Under review" means, in words on the screen: the test predates the
+ * current stop rule and has not been repeated with it. Nothing for a
+ * template whose figures were measured with the current rule.
+ */
+export function ReviewNote({ p }: { p: Preset | null | undefined }) {
+  const { t } = useTranslation();
+  if (!p || presetEvidence(p) !== "proven" || p.historyStopRule !== "previous") return null;
+  return (
+    <span className="ae-subtle" data-testid="review-note">
+      {t("strategy.preset.evidence.provenTip")}
     </span>
   );
 }
@@ -159,7 +201,7 @@ export function presetFormPath(p: Preset, symbol?: string | null): string {
 export const PRESET_LAUNCH_ID = "preset-launch";
 
 /**
- * "Use preset" in one click (owner, 12 Dec 2026): a template that passed or
+ * "Start on paper" in one click (owner, 12 Dec 2026): a template that passed or
  * is under review is created as a Paper bot with a valid opening budget
  * (openingConfig: within the cap, at least the clean minimum, fewer orders
  * when needed) and started. The line under the list names the bot with a

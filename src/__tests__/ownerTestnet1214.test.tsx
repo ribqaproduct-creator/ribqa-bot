@@ -201,9 +201,11 @@ describe("3. All bots: the State column never folds; the summary says open cycle
       const table = host!.querySelector("table[aria-label='Bots']") ?? host!.querySelector("table")!;
       const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent);
       expect(heads).toContain("State");
-      expect(heads).toContain("Symbol");
-      // Folding did happen: Total moved into the row detail.
-      expect(heads).not.toContain("Total");
+      // The result stays too (owner, 22 Dec 2026), and the pair under the name.
+      expect(heads).toContain("Total (closed + open)");
+      expect(table.querySelector("[data-testid=bot-pair]")).not.toBeNull();
+      // Folding did happen: the open cycle's figure moved into the row detail.
+      expect(heads).not.toContain("This cycle");
       expect(host!.textContent).toContain("open cycles 0");
     } finally {
       if (cw) Object.defineProperty(HTMLElement.prototype, "clientWidth", cw);

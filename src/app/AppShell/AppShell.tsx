@@ -30,6 +30,7 @@ import { SettingsPage } from "@/pages/Settings/SettingsPage";
 import { AlertsDrawer } from "./AlertsDrawer";
 import { UpdateBanner } from "./UpdateBanner";
 import { TradingBlockedBanner } from "@/components/LiveMode/DataNotices";
+import { SessionNotice } from "@/components/Membership/SessionNotice/SessionNotice";
 import { useUpdateChecks } from "@/app/update";
 import { useStrategyLive, useStrategyLivePolling } from "@/pages/Bots/strategy/useStrategyLive";
 import { useVaultActivity } from "@/components/Vault/vaultActivity";
@@ -232,7 +233,7 @@ export function AppShell() {
     const onKey = (e: KeyboardEvent) => {
       // An open dialog or the alerts drawer owns the keyboard (they handle Esc);
       // a page shortcut must not navigate away underneath them.
-      if (document.querySelector(".ae-dialog, .ae-alerts[data-open]")) return;
+      if (document.querySelector(".ae-dialog, dialog[open], .ae-alerts[data-open]")) return;
       const action = shellShortcut(e, isTyping(e.target), currentPlatform());
       if (!action) return;
       if (action.kind === "search") {
@@ -323,6 +324,7 @@ export function AppShell() {
         <main className="ae-shell__main" tabIndex={-1}>
           <UpdateBanner />
           <TradingBlockedBanner />
+          <SessionNotice />
           <Suspense fallback={<p className="ae-shell__loading">{t("workspace.loading")}</p>}>
             {heading ? (
               <div key={route.path} className="ae-shell__page">

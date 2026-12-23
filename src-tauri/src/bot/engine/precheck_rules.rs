@@ -262,6 +262,8 @@ pub fn is_final(key: &str) -> bool {
             | "liveLeverageRejected"
             | "liveMarginTypeRejected"
             | "liveSymbolNotTrading"
+            // OKX: the account or its region is refused (preflight, region).
+            | "liveVenueAccountRefused"
             | "sizingInvalidStop"
             // The user's take-profit target cannot apply to this signal.
             | "tpCustomInvalid"

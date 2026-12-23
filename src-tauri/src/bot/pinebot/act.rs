@@ -164,11 +164,12 @@ async fn open_leg(
     let size = p.max_size_usdt;
     let leverage = precheck::effective_leverage(cfg, &app.state::<RiskManager>().limits());
     let book = bots.positions_snapshot();
-    let mine: Vec<&OpenPosition> = book.iter().filter(|x| x.bot_kind == BotKind::Pine).collect();
+    // Entries sent and not settled yet count too (F15).
+    let (open, margin_usdt) = crate::bot::engine::inflight::usage_of(app, BotKind::Pine);
     let dir = app.path().app_data_dir().map_err(|_| "appDataDirUnavailable".to_string())?;
     let day = crate::tvlink::guard::utc_day(now_ms());
     let opens_today = app.state::<StoreManager>().pine_opens_since(&dir, day)?;
-    let usage = rules::Usage { open: mine.len(), margin_usdt: mine.iter().map(|x| x.capital).sum(), opens_today };
+    let usage = rules::Usage { open, margin_usdt, opens_today };
     rules::limit_refusal(cfg, p, size, leverage, usage)?;
     if live_mode {
         if let Some(k) = tv_trade::other_holder(&book, &symbol).filter(|k| *k != BotKind::Pine) {

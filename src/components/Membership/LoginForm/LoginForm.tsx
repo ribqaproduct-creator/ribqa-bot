@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button/Button";
 import { TextField } from "@/components/ui/TextField/TextField";
+import { Icon } from "@/app/AppShell/icons";
+import { openHelpLink, type HelpLink } from "@/lib/ipc/app/about";
 import { enter } from "@/lib/motion";
 import "./LoginForm.css";
 
@@ -12,14 +14,20 @@ interface LoginFormProps {
   error: string | null;
 }
 
+const LINKS: { link: HelpLink; key: string }[] = [
+  { link: "register", key: "membership.createAccount" },
+  { link: "forgotPassword", key: "membership.forgotPassword" },
+];
+
 /**
- * Sign in to Sentinel membership. Credentials go straight to the Rust core,
+ * Sign in to the ribqa.com account. Credentials go straight to the Rust core,
  * which talks to ribqa.com — they are never stored by the UI.
  */
 export function LoginForm({ onSignIn, busy, error }: LoginFormProps) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [linkFailed, setLinkFailed] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -43,6 +51,7 @@ export function LoginForm({ onSignIn, busy, error }: LoginFormProps) {
         type="email"
         name="email"
         autoComplete="username"
+        spellCheck={false}
         placeholder={t("membership.emailPlaceholder")}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -70,6 +79,29 @@ export function LoginForm({ onSignIn, busy, error }: LoginFormProps) {
       <Button type="submit" disabled={busy || !email || !password}>
         {busy ? t("membership.signingIn") : t("membership.signIn")}
       </Button>
+
+      {/* The site's own pages, in the system browser (Rust's fixed link list). */}
+      <div className="ae-login__links">
+        {LINKS.map(({ link, key }) => (
+          <Button
+            key={link}
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setLinkFailed(false);
+              openHelpLink(link).catch(() => setLinkFailed(true));
+            }}
+          >
+            {t(key)}
+            <Icon name="external" size={12} />
+          </Button>
+        ))}
+      </div>
+      {linkFailed ? (
+        <p className="ae-login__error" role="alert">
+          {t("membership.linkFailed")}
+        </p>
+      ) : null}
     </motion.form>
   );
 }

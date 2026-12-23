@@ -69,6 +69,8 @@ export interface TvSettings {
   requirePrice: boolean;
   /** Present when a passphrase is set: its Argon2id hash (the text is never sent back). */
   passphraseHash?: string;
+  /** The stored passphrase had at least `TV_LIMITS.passMin` characters when set; absent on one saved before 0.4.1. */
+  passphraseLenOk?: boolean;
   /** A passphrase saved by 0.3.19 (salted SHA-256), until its first matching alert rehashes it. */
   passphraseSha256?: string;
   passphraseSalt?: string;
@@ -82,7 +84,7 @@ export function tvPassphraseSet(tv: TvSettings | undefined): boolean {
 }
 
 /** Limits of TvSettings, as Rust checks them. */
-export const TV_LIMITS = { staleMin: 5, staleMax: 120, staleDefault: 30, guardMax: 10, guardDefault: 0.5, opensMax: 200, sizeMin: 5 } as const;
+export const TV_LIMITS = { staleMin: 5, staleMax: 120, staleDefault: 30, guardMax: 10, guardDefault: 0.5, opensMax: 200, sizeMin: 5, passMin: 12, passMax: 64 } as const;
 
 /** How a position is sized — mirrors `SizingMode` in bot/model.rs. */
 export type SizingMode = "fixed" | "risk";

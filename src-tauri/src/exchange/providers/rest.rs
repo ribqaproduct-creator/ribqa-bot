@@ -71,7 +71,6 @@ pub(crate) fn format_symbol(symbol: &str, style: SymbolStyle, suffix: &str) -> O
         SymbolStyle::Underscore => format!("{base}_USDT"),
         SymbolStyle::UnderscoreLower => format!("{base}_USDT").to_lowercase(),
         SymbolStyle::PlainLower => format!("{base}usdt").to_lowercase(),
-        SymbolStyle::KucoinPerp => format!("{xbt}USDTM"),
         SymbolStyle::WooPerp => format!("PERP_{base}_USDT"),
         SymbolStyle::WooSpot => format!("SPOT_{base}_USDT"),
         SymbolStyle::KrakenPerp => format!("PF_{xbt}USD"),
@@ -113,7 +112,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_one_of_the_15_venues_has_a_perpetual_price() {
+    fn every_one_of_the_14_venues_has_a_perpetual_price() {
         for v in crate::exchange::venue::caps::VENUES {
             let spec = CATALOG.iter().find(|e| e.id == v.id).unwrap_or_else(|| panic!("{} missing from the catalog", v.id));
             assert!(spec.futures.is_some(), "{}", v.id);
@@ -131,8 +130,6 @@ mod tests {
     fn symbols_are_written_the_way_each_venue_reads_them() {
         let f = |style| format_symbol("BTCUSDT", style, "").unwrap();
         assert_eq!(f(SymbolStyle::PlainLower), "btcusdt");
-        assert_eq!(f(SymbolStyle::KucoinPerp), "XBTUSDTM");
-        assert_eq!(format_symbol("ETHUSDT", SymbolStyle::KucoinPerp, ""), Some("ETHUSDTM".into()));
         assert_eq!(f(SymbolStyle::WooPerp), "PERP_BTC_USDT");
         assert_eq!(f(SymbolStyle::WooSpot), "SPOT_BTC_USDT");
         assert_eq!(f(SymbolStyle::KrakenPerp), "PF_XBTUSD");
@@ -147,11 +144,9 @@ mod tests {
     /// Answers recorded from each public API on 22 Oct 2026 (trimmed).
     #[test]
     fn price_paths_read_recorded_answers() {
-        let cases: [(&str, bool, &str, f64); 13] = [
+        let cases: [(&str, bool, &str, f64); 11] = [
             ("bitget", true, r#"{"code":"00000","data":[{"symbol":"BTCUSDT","lastPr":"81781.9"}]}"#, 81781.9),
             ("gate", true, r#"[{"last":"81774.7","contract":"BTC_USDT"}]"#, 81774.7),
-            ("kucoinfutures", true, r#"{"code":"200000","data":{"symbol":"XBTUSDTM","price":"81790.6"}}"#, 81790.6),
-            ("kucoinfutures", false, r#"{"code":"200000","data":{"price":"81821","size":"0.0025"}}"#, 81821.0),
             ("htx", true, r#"{"status":"ok","tick":{"close":"81788.8"}}"#, 81788.8),
             ("htx", false, r#"{"status":"ok","tick":{"close":81820.9}}"#, 81820.9),
             ("bingx", true, r#"{"code":0,"data":{"symbol":"BTC-USDT","price":"81769.4"}}"#, 81769.4),

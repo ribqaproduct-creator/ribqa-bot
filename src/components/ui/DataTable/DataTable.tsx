@@ -360,7 +360,12 @@ export function DataTable<R>({
                 ) : null}
                 {note ? (
                   <tr className="ae-dt__note" data-tone={tone}>
-                    <td colSpan={span}>{note}</td>
+                    <td colSpan={span}>
+                      {/* As wide as the frame, not the table: a scrolled table never cuts the note. */}
+                      <div className="ae-dt__notetext" style={fit.width ? { maxWidth: `calc(${fit.width}px - 2 * var(--space-2))` } : undefined}>
+                        {note}
+                      </div>
+                    </td>
                   </tr>
                 ) : null}
               </Fragment>

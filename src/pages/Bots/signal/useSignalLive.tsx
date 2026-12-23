@@ -35,7 +35,7 @@ export function useSignalLive(
   dialogFacts?: (saved: BotConfig | null) => Fact[],
 ): { control: BotLiveControl; dialog: ReactNode; armAndStart: () => Promise<void> } {
   const { t } = useTranslation();
-  const { desk, vault, catalog } = useDeskContext();
+  const { desk, vault, catalog, membership } = useDeskContext();
   const s = desk.status;
   const cfg = s[kind];
   const [terms, setTerms] = useState<LiveTerms | null>(null);
@@ -44,6 +44,7 @@ export function useSignalLive(
   const venueName = exchangeName(venue, catalog.exchanges);
   const extra = holdsPaper(s.openPositions, kind) ? [{ key: "liveMode.blockers.paperPositions" }] : [];
   const blockers = liveBlockers({
+    accountOk: membership.view.active,
     // The Futures, TradingView and Pine bots trade USDT-M futures.
     futures: (kind === "futures" || kind === "tradingview" || kind === "pine") && (ORDER_VENUES as readonly string[]).includes(venue),
     keyOk: tradeVenues(vault.credentials).includes(venue),
@@ -71,6 +72,7 @@ export function useSignalLive(
     setError(null);
     setControlMessage(botId, null);
     const check = armItems(t, {
+      accountOk: membership.view.active,
       vaultUnlocked: vault.status.state === "unlocked",
       keyOk: tradeVenues(vault.credentials).includes(venue),
       venueOk: liveVenueAllowed(s.liveVenues, venue),

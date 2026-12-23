@@ -1,0 +1,182 @@
+{
+ "source": "first_test_040/run/out_040_b/months.csv",
+ "sourceSha256": "bc89dba9fe45e6a04564a93259e73774e15872b15e36dd311009a9fe01e547b3",
+ "form": "0.4.0",
+ "convention": "month_end",
+ "weighting": "equalPerMonth",
+ "firstMonth": "2024-12",
+ "lastMonth": "2026-10",
+ "months": 23,
+ "btcRule": "last daily close of the month / last daily close before it; rising above 0",
+ "templates": {
+  "dca_long_classic": {
+   "labId": "T01",
+   "rising": {
+    "meanPct": 3.4225,
+    "monthsPositive": 10,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -5.7203,
+    "monthsPositive": 1,
+    "months": 12
+   }
+  },
+  "dca_long_safe": {
+   "labId": "T02",
+   "rising": {
+    "meanPct": 2.8694,
+    "monthsPositive": 10,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -5.3648,
+    "monthsPositive": 1,
+    "months": 12
+   }
+  },
+  "dca_long_quick": {
+   "labId": "T03",
+   "rising": {
+    "meanPct": 2.2105,
+    "monthsPositive": 8,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -8.1666,
+    "monthsPositive": 3,
+    "months": 12
+   }
+  },
+  "dca_long_btc": {
+   "labId": "T04",
+   "rising": {
+    "meanPct": 1.5081,
+    "monthsPositive": 11,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -0.4502,
+    "monthsPositive": 4,
+    "months": 12
+   }
+  },
+  "dca_long_alts": {
+   "labId": "T05",
+   "rising": {
+    "meanPct": 1.6591,
+    "monthsPositive": 7,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -5.3901,
+    "monthsPositive": 4,
+    "months": 12
+   }
+  },
+  "dca_long_stop": {
+   "labId": "T06",
+   "rising": {
+    "meanPct": 3.4225,
+    "monthsPositive": 10,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -5.7203,
+    "monthsPositive": 1,
+    "months": 12
+   }
+  },
+  "dca_short_classic": {
+   "labId": "T07",
+   "rising": {
+    "meanPct": -4.2011,
+    "monthsPositive": 3,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": 4.0558,
+    "monthsPositive": 11,
+    "months": 12
+   }
+  },
+  "dca_short_safe": {
+   "labId": "T08",
+   "rising": {
+    "meanPct": -5.4032,
+    "monthsPositive": 2,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": 4.9429,
+    "monthsPositive": 11,
+    "months": 12
+   }
+  },
+  "grid_neutral": {
+   "labId": "T09",
+   "rising": {
+    "meanPct": -1.2422,
+    "monthsPositive": 5,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -1.7464,
+    "monthsPositive": 5,
+    "months": 12
+   }
+  },
+  "grid_neutral_tight": {
+   "labId": "T10",
+   "rising": {
+    "meanPct": -3.0948,
+    "monthsPositive": 3,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -3.7598,
+    "monthsPositive": 2,
+    "months": 12
+   }
+  },
+  "grid_long_trail": {
+   "labId": "T11",
+   "rising": {
+    "meanPct": 5.1346,
+    "monthsPositive": 10,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -8.5179,
+    "monthsPositive": 1,
+    "months": 12
+   }
+  },
+  "grid_short": {
+   "labId": "T12",
+   "rising": {
+    "meanPct": -7.0948,
+    "monthsPositive": 2,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": 6.362,
+    "monthsPositive": 10,
+    "months": 12
+   }
+  },
+  "dca_long_steady": {
+   "labId": "T13",
+   "rising": {
+    "meanPct": 2.0843,
+    "monthsPositive": 10,
+    "months": 11
+   },
+   "falling": {
+    "meanPct": -3.7521,
+    "monthsPositive": 5,
+    "months": 12
+   }
+  }
+ }
+}

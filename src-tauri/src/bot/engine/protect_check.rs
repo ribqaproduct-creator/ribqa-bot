@@ -13,7 +13,7 @@
 use tauri::{AppHandle, Manager};
 
 use crate::exchange::model::BinanceKeyCheckError as E;
-use crate::exchange::providers::binance_parse::algo_fired;
+use crate::exchange::providers::binance_parse::{algo_fired, OpenOrder};
 use crate::exchange::providers::binance_requests::Protective;
 use crate::exchange::providers::binance_rules::quantize_price;
 use crate::exchange::ExchangeManager;
@@ -39,6 +39,11 @@ pub enum ProtectiveState {
     Fired,
     /// Cancelled, expired, rejected, or unknown to Binance: no protection.
     Gone,
+    /// It fired and its close order failed (OKX `order_failed` /
+    /// `partially_failed`): the position may still be open with no stop.
+    /// It is closed at once, never placed again (the cause, margin or a
+    /// price limit, would likely refuse the new one too).
+    Failed,
     /// No verdict (network, rate limit, an unexpected status): left alone.
     Unknown,
 }
@@ -51,10 +56,88 @@ pub fn protective_state(res: &Result<String, E>) -> ProtectiveState {
         Ok(s) if s == "NEW" => ProtectiveState::Alive,
         Ok(s) if algo_fired(s) => ProtectiveState::Fired,
         Ok(s) if matches!(s.as_str(), "CANCELED" | "CANCELLED" | "EXPIRED" | "REJECTED") => ProtectiveState::Gone,
+        Ok(s) if s == "FAILED" => ProtectiveState::Failed,
         Ok(_) => ProtectiveState::Unknown,
         Err(E::Rejected { code: -2013, .. }) => ProtectiveState::Gone,
         Err(_) => ProtectiveState::Unknown,
     }
+}
+
+/// The stop could not be placed again and it is not known whether one is
+/// working: nothing is closed, the next pass looks again.
+pub const NOTE_STOP_UNCONFIRMED: &str = "liveStopUnconfirmed";
+/// Tries to place a missing stop again in one pass.
+const PLACE_ATTEMPTS: u32 = 3;
+const PLACE_PAUSE: std::time::Duration = std::time::Duration::from_millis(1_000);
+
+/// What to do after a stop placement that did not answer "placed" (F11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AfterFailedStop {
+    /// A closePosition stop is working on the closing side: it is the stop
+    /// (this placement landed and its answer was lost, or the user set one).
+    Adopt(i64),
+    /// None is there: place it again.
+    PlaceAgain,
+    /// It cannot be told now: keep the position, look again next pass.
+    Later,
+    /// No stop, and the exchange will not take one: flatten.
+    Flatten,
+}
+
+/// Reads a failed placement against the exchange's open orders (pure).
+/// `open`: the orders read after the failure (None = unreadable), `last`:
+/// no attempt left. Only a stop that is provably missing flattens.
+pub fn after_failed_stop(err: &E, open: Option<&[OpenOrder]>, symbol: &str, long: bool, level: f64, last: bool) -> AfterFailedStop {
+    // Refused for good (would trigger at once, price filter ...). -4130 is
+    // "a closePosition stop exists already"; the others are Binance's
+    // timing and load answers.
+    let refused = matches!(err, E::Rejected { code, .. } if !matches!(code, -4130 | -1000 | -1001 | -1003 | -1007 | -1008 | -1021));
+    let Some(open) = open else {
+        return if refused { AfterFailedStop::Flatten } else { AfterFailedStop::Later };
+    };
+    let closing = if long { "SELL" } else { "BUY" };
+    let off = |o: &OpenOrder| o.trigger.map_or(f64::MAX, |t| (t - level).abs());
+    let working = open
+        .iter()
+        .filter(|o| o.algo && o.symbol == symbol && o.side == closing && o.order_type == "STOP_MARKET" && o.close_position)
+        .min_by(|a, b| off(a).total_cmp(&off(b)));
+    match (working, err) {
+        (Some(o), _) => AfterFailedStop::Adopt(o.id),
+        (None, _) if refused => AfterFailedStop::Flatten,
+        (None, _) if !last => AfterFailedStop::PlaceAgain,
+        // Sent every time and never there: the exchange does not take it.
+        (None, E::Unknown) => AfterFailedStop::Flatten,
+        (None, _) => AfterFailedStop::Later,
+    }
+}
+
+/// Places a missing stop again. Ok = its algo id (placed, or found working).
+/// Err = `Later` or `Flatten`.
+async fn place_missing_stop(exchange: &ExchangeManager, cred: &ExchangeCredential, symbol: &str, long: bool, level: f64) -> Result<i64, AfterFailedStop> {
+    for attempt in 1..=PLACE_ATTEMPTS {
+        let err = match exchange.place_protective(cred, symbol, long, Protective::Stop, level).await {
+            Ok(id) => return Ok(id),
+            Err(e) => e,
+        };
+        tokio::time::sleep(PLACE_PAUSE).await;
+        // Only Binance lists its open stops here. Elsewhere an unknown
+        // outcome clears the symbol's orders, as the entry's own stop does.
+        let next = if cred.exchange_id == "binance" {
+            let open = exchange.open_orders(cred).await.ok();
+            after_failed_stop(&err, open.as_deref(), symbol, long, level, attempt == PLACE_ATTEMPTS)
+        } else {
+            if matches!(err, E::Unknown) {
+                let _ = exchange.cancel_symbol_orders(cred, symbol).await;
+            }
+            after_failed_stop(&err, Some(&[]), symbol, long, level, attempt == PLACE_ATTEMPTS)
+        };
+        match next {
+            AfterFailedStop::Adopt(id) => return Ok(id),
+            AfterFailedStop::PlaceAgain => {}
+            stop => return Err(stop),
+        }
+    }
+    Err(AfterFailedStop::Later)
 }
 
 /// The level the stop sat at (pure): the fill entry once moved to
@@ -105,6 +188,12 @@ async fn check_one(app: &AppHandle, cred: &ExchangeCredential, pos: &OpenPositio
         Some(id) => protective_state(&exchange.algo_status(cred, symbol, id).await),
         None => ProtectiveState::Alive, // none placed: nothing to restore
     };
+    // The stop fired and did not close the position: close it now.
+    if stop == ProtectiveState::Failed {
+        return lost_stop(app, cred, pos).await;
+    }
+    // A failed take-profit leg is gone like a cancelled one.
+    let tp = if tp == ProtectiveState::Failed { ProtectiveState::Gone } else { tp };
     if stop != ProtectiveState::Gone && tp != ProtectiveState::Gone {
         return;
     }
@@ -114,10 +203,14 @@ async fn check_one(app: &AppHandle, cred: &ExchangeCredential, pos: &OpenPositio
     let mut next = pos.clone();
     if stop == ProtectiveState::Gone {
         let level = quantize_price(stop_level(pos), rules.tick);
-        match exchange.place_protective(cred, symbol, long, Protective::Stop, level).await {
+        match place_missing_stop(&exchange, cred, symbol, long, level).await {
             Ok(id) => {
                 next.stop_algo_id = Some(id);
                 bots.push_skip(symbol, NOTE_STOP_REPLACED, None);
+            }
+            Err(AfterFailedStop::Later) => {
+                bots.push_skip(symbol, NOTE_STOP_UNCONFIRMED, None);
+                return;
             }
             Err(_) => {
                 // Before any flatten: one more read of the old stop. A stop
@@ -194,6 +287,44 @@ mod tests {
         assert_eq!(protective_state(&Err(E::RateLimited)), ProtectiveState::Unknown);
         assert_eq!(protective_state(&Err(E::Rejected { code: -1021, msg: String::new() })), ProtectiveState::Unknown);
         assert_eq!(protective_state(&ok("SOMETHING_NEW")), ProtectiveState::Unknown);
+        // OKX order_failed: fired, and the close failed (T18).
+        assert_eq!(protective_state(&ok("FAILED")), ProtectiveState::Failed);
+    }
+
+    // F11: Binance took the new stop and the answer was lost. The position
+    // is protected; it used to be closed at market.
+    #[test]
+    fn a_lost_answer_to_a_stop_placement_never_closes_a_protected_position() {
+        use AfterFailedStop::*;
+        let stop = |id: i64, side: &str, trigger: f64| OpenOrder {
+            id, algo: true, symbol: "SOLUSDT".into(), side: side.into(), order_type: "STOP_MARKET".into(),
+            trigger: Some(trigger), price: None, qty: None, close_position: true, reduce_only: true, client_id: None,
+        };
+        let after = |err: &E, open: Option<&[OpenOrder]>, last| after_failed_stop(err, open, "SOLUSDT", true, 95.0, last);
+        let ours = stop(5, "SELL", 95.0);
+        assert_eq!(after(&E::Unknown, Some(&[stop(4, "SELL", 90.0), ours.clone()]), false), Adopt(5), "the one at the level");
+        let exists = E::Rejected { code: -4130, msg: String::new() };
+        assert_eq!(after(&exists, Some(std::slice::from_ref(&ours)), true), Adopt(5));
+        // Not a stop for this position: a take-profit, a part of it, the
+        // other side, another symbol.
+        let mut tp = ours.clone();
+        tp.order_type = "TAKE_PROFIT_MARKET".into();
+        let mut part = ours.clone();
+        part.close_position = false;
+        let mut other = ours.clone();
+        other.symbol = "ETHUSDT".into();
+        let others = [tp, part, stop(6, "BUY", 95.0), other];
+        assert_eq!(after(&E::Unknown, Some(&others), false), PlaceAgain);
+        // Unreadable: no verdict, so nothing is closed.
+        assert_eq!(after(&E::Unknown, None, true), Later);
+        assert_eq!(after(&E::NetworkUnavailable, None, false), Later);
+        assert_eq!(after(&E::RateLimited, Some(&[]), true), Later);
+        assert_eq!(after(&exists, Some(&[]), true), Later);
+        // Provably without a stop, and the exchange will not take one.
+        let would_trigger = E::Rejected { code: -2021, msg: String::new() };
+        assert_eq!(after(&would_trigger, Some(&[]), false), Flatten);
+        assert_eq!(after(&would_trigger, None, false), Flatten);
+        assert_eq!(after(&E::Unknown, Some(&[]), true), Flatten, "sent three times, never there");
     }
 
     #[test]

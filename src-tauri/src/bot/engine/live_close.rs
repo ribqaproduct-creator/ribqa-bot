@@ -333,6 +333,12 @@ pub async fn retry_leftovers(app: &AppHandle, cred: &crate::vault::model::Exchan
     }
 }
 
+/// Reads of the trade list after a close: its last fills can be missing for
+/// a moment (F14). Bounded, so a close is never held up for long; after the
+/// last one the record says its fills were unavailable.
+const FILL_READS: u32 = 4;
+const FILL_READ_PAUSE: std::time::Duration = std::time::Duration::from_millis(700);
+
 async fn settle(
     app: &AppHandle,
     cred: &crate::vault::model::ExchangeCredential,
@@ -343,12 +349,19 @@ async fn settle(
 ) -> TradeRecord {
     let bots = app.state::<BotManager>();
     let start = pos.opened_at.saturating_sub(FILL_WINDOW_SLACK_MS);
-    let summary = app
-        .state::<ExchangeManager>()
-        .user_trades(cred, &pos.symbol, start)
-        .await
-        .ok()
-        .and_then(|trades| summarize_fills(&trades, pos.direction == Direction::Long, pos.entry_order_id));
+    let mut summary = None;
+    for attempt in 1..=FILL_READS {
+        summary = app
+            .state::<ExchangeManager>()
+            .user_trades(cred, &pos.symbol, start)
+            .await
+            .ok()
+            .and_then(|trades| summarize_fills(&trades, pos.direction == Direction::Long, pos.entry_order_id));
+        if summary.is_some() || attempt == FILL_READS {
+            break;
+        }
+        tokio::time::sleep(FILL_READ_PAUSE).await;
+    }
     let settlement = match summary {
         Some(s) => {
             if s.commission_usdt.is_none() {

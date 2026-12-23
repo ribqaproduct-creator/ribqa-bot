@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useDeskContext } from "@/app/DeskProvider";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { FactList, type Fact } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
@@ -43,6 +45,7 @@ export function GridSuggest({ cfg, disabled, onApply }: { cfg: StrategyConfig; d
   const [busy, setBusy] = useState(false);
   const [held, setHeld] = useState<Held | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const signedIn = useDeskContext().membership.view.authenticated;
   const pct = (v: number, digits = 2) => `${formatNumber(v, locale, { maximumFractionDigits: digits })}%`;
 
   const ask = () => {
@@ -96,13 +99,17 @@ export function GridSuggest({ cfg, disabled, onApply }: { cfg: StrategyConfig; d
 
   return (
     <div className="ae-sform__suggest" data-testid="grid-suggest">
-      <div className="ae-sform__suggest-head">
-        <Button variant="secondary" size="sm" onClick={ask} disabled={disabled || busy} disabledReason={busy ? t("strategy.suggest.busy") : undefined}>
-          {busy ? t("strategy.suggest.busy") : t("strategy.suggest.button")}
-        </Button>
-        <span className="ae-subtle">{t("strategy.suggest.note")}</span>
-      </div>
-      {error ? (
+      {signedIn ? (
+        <div className="ae-sform__suggest-head">
+          <Button variant="secondary" size="sm" onClick={ask} disabled={disabled || busy} disabledReason={busy ? t("strategy.suggest.busy") : undefined}>
+            {busy ? t("strategy.suggest.busy") : t("strategy.suggest.button")}
+          </Button>
+          <span className="ae-subtle">{t("strategy.suggest.note")}</span>
+        </div>
+      ) : (
+        <SignInLine>{t("membership.needs.suggest")}</SignInLine>
+      )}
+      {error && signedIn ? (
         <p className="ae-error" role="alert">
           {backtestErrorText(t, error)}
         </p>

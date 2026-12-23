@@ -5,6 +5,7 @@ import { AlertsList } from "@/app/AppShell/AlertsDrawer";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link, navigate } from "@/app/router/router";
 import { useAccount } from "@/components/Account/useAccount";
+import { joinNotes, useBotFitLine } from "@/components/Desk/MarketTrend";
 import { KillSwitchCard, RegimeCard } from "@/components/Desk/Readouts";
 import { checklistState } from "@/components/Shell/FirstRunChecklist/checklist";
 import { FirstRunChecklist } from "@/components/Shell/FirstRunChecklist/FirstRunChecklist";
@@ -100,6 +101,7 @@ export function DashboardPage() {
   const { desk, risk, pnl, accountExchange, strategy } = ctx;
   const strategyControls = useStrategyControls();
   const controlNote = useControlNote();
+  const fitLine = useBotFitLine();
   const hidden = useHiddenIds();
   const [dismissed, setDismissed] = useState(readDismissed);
   const now = useNow();
@@ -169,38 +171,30 @@ export function DashboardPage() {
     {
       id: "name",
       header: t("table.name"),
-      cell: (r) =>
-        r.signal ? (
-          <span className="ae-namecell">
-            <Link to={`/bots/${r.id}`} className="ae-link ae-namecell__name" title={botRowName(t, r.signal)}>
-              {botRowName(t, r.signal)}
+      // The state sits under the name: as a column it folded away wherever the
+      // controls' labels are long (Turkish, German).
+      cell: (r) => {
+        const name = r.signal ? botRowName(t, r.signal) : r.bot!.name;
+        const st = r.bot ? strategyControlState(t, r.bot, strategyControls.viewFor(r.bot.id)) : null;
+        const live = r.signal ? r.signal.live : strategyLiveIds.has(r.bot!.id);
+        return (
+          <span className="ae-botcell">
+            <Link to={`/bots/${r.id}`} className="ae-link ae-namecell__name" title={name}>
+              {name}
             </Link>
-            {r.signal.live ? <LiveChip /> : null}
+            <span className="ae-botcell__sub">
+              {r.signal ? <BotStateChip row={r.signal} /> : <StatusChip status={st!.kind} label={st!.label} />}
+              {live ? <LiveChip /> : null}
+            </span>
           </span>
-        ) : (
-          <Link to={`/bots/${r.id}`} className="ae-link ae-namecell__name" title={r.bot?.name}>
-            {r.bot?.name}
-          </Link>
-        ),
+        );
+      },
     },
     {
       id: "type",
       header: t("table.type"),
       priority: 2,
       cell: (r) => t(`botsList.type.${r.signal ? r.signal.type : r.bot?.kind}`),
-    },
-    {
-      id: "state",
-      header: t("table.state"),
-      cell: (r) =>
-        r.signal ? (
-          <BotStateChip row={r.signal} />
-        ) : r.bot ? (
-          (() => {
-            const st = strategyControlState(t, r.bot, strategyControls.viewFor(r.bot.id));
-            return <StatusChip status={st.kind} label={st.label} />;
-          })()
-        ) : null,
     },
     {
       id: "open",
@@ -362,6 +356,7 @@ export function DashboardPage() {
         </Button>
       }
       left={left}
+      leftLabel={t("nav.groups.overview")}
       right={right}
     >
       {showChecklist ? (
@@ -466,7 +461,7 @@ export function DashboardPage() {
             rowKey={(r) => r.id}
             loading={!desk.loaded}
             compact
-            rowNote={(r) => controlNote(r.id)?.node ?? null}
+            rowNote={(r) => joinNotes(controlNote(r.id)?.node, r.bot ? fitLine(r.bot) : null)}
             rowTone={(r) => (controlNote(r.id)?.danger ? "danger" : undefined)}
             // The name links to the bot; the row keeps the same controls as the bot's page.
             actions={(r) =>

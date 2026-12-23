@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::bot::BotManager;
 use crate::exchange::ExchangeManager;
-use crate::membership::MembershipManager;
+use crate::bot::account_gate;
 use crate::risk::model::RiskLevel;
 use crate::risk::RiskManager;
 use crate::store::strategy as db;
@@ -651,8 +651,10 @@ pub async fn strategy_start(app: AppHandle, mgr: State<'_, StrategyManager>, id:
     if mgr.breaker_holds(&bot) {
         return Err("portfolioDdTripped".into());
     }
-    if !app.state::<MembershipManager>().view().active {
-        return Err("membershipInactive".into());
+    // Real money needs a signed-in, active account; paper needs none.
+    let live = app.state::<crate::bot::strategy_live::StrategyLiveManager>().mode_of(&id);
+    if let Some(code) = account_gate::refusal(live, account_gate::account_active(&app)) {
+        return Err(code.into());
     }
     if let Some(code) = crate::bot::strategy_live::start_refusal(&app, &id) {
         return Err(code.into());
@@ -744,7 +746,9 @@ pub(super) fn resume_refusal(app: &AppHandle, mgr: &StrategyManager, bot: &Strat
 #[tauri::command]
 pub async fn strategy_stop(app: AppHandle, mgr: State<'_, StrategyManager>, id: String) -> Result<StrategyBotView, String> {
     // Same lock as `strategy_start`: a stop pressed during a bar walk must
-    // neither be overwritten nor overwrite the walk's results.
+    // neither be overwritten nor overwrite the walk's results. Announced
+    // first: a mirror pass holding the lock opens nothing more meanwhile.
+    let _stop = mgr.request_stop(Some(&id));
     let _guard = mgr.op_lock.lock().await;
     let mut bot = mgr.bot(&id).ok_or("botUnknown")?;
     if bot.state != BotRunState::Dead {
@@ -768,6 +772,7 @@ pub async fn strategy_close(
     if mode != "market" {
         return Err("closeModeUnsupported".into());
     }
+    let _stop = mgr.request_stop(Some(&id));
     let _guard = mgr.op_lock.lock().await;
     // A live bot held by a vault reset: the app's record only, no order.
     if crate::bot::strategy_live::is_held_by_key_reset(&app, &id) {
@@ -1128,6 +1133,9 @@ pub struct PresetView {
     /// (each template's old stop, before rule L). No template has been
     /// rerun under rule L yet, so the app labels them.
     pub history_stop_rule: &'static str,
+    /// The template to use instead for a new bot: this one is kept only for
+    /// bots already made from it. None = offered.
+    pub replaced_by: Option<&'static str>,
 }
 
 /// PRESET-READY research presets with their historical-simulation numbers.
@@ -1144,6 +1152,7 @@ fn preset_views() -> Vec<PresetView> {
             wide_universe: presets::wide_universe(preset.id),
             stop_plan: super::stop_rule::plan(&preset.config),
             history_stop_rule: "previous",
+            replaced_by: presets::replaced_by(preset.id),
             preset,
         })
         .collect()

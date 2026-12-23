@@ -136,7 +136,7 @@ fn a_live_dca_bot_stays_live_stopped_and_keeps_its_real_position() {
         let tied: HashSet<String> = stored
             .states
             .iter()
-            .filter(|(_, s)| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+            .filter(|(_, s)| crate::bot::strategy_live::needs_mirror(s))
             .map(|(id, _)| id.clone())
             .collect();
         assert!(tied.contains(LIVE_DCA));

@@ -102,7 +102,7 @@ describe("strategy form i18n", () => {
       expect(loc["strategy.hint.slLine"]).toMatch(/\{\{price\}\}.*\{\{loss\}\}.*\{\{pct\}\}/s);
       expect(loc["strategy.hint.slLineRelative"]).toMatch(/\{\{rel\}\}/);
     }
-    expect(locale("en")["strategy.hint.slLong"]).toContain("about $35");
+    expect(locale("en")["strategy.hint.slLong"]).toContain("before liquidation");
     expect(locale("en")["strategy.hint.slShort"]).toContain("buys back");
   });
 });

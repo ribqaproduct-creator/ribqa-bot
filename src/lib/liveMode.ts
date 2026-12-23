@@ -14,10 +14,14 @@ import type { PineSettings } from "@/lib/ipc/pine/pine";
 export interface Blocker {
   key: string;
   params?: Record<string, string | number>;
+  /** Fixed by signing in (or on the Account page): offered next to the reason. */
+  account?: true;
 }
 
 /** What a Live choice depends on, read from the desk. */
 export interface LiveReadiness {
+  /** Signed in with an active ribqa.com account. */
+  accountOk: boolean;
   /** The bot trades futures on an exchange with a real-money order path. */
   futures: boolean;
   /** A verified trade-only key for `venue` is in the unlocked vault. */
@@ -34,6 +38,7 @@ export interface LiveReadiness {
 /** Why Live cannot be chosen, in the order the user fixes them; empty = it can. */
 export function liveBlockers(r: LiveReadiness): Blocker[] {
   const out: Blocker[] = [];
+  if (!r.accountOk) out.push({ key: "liveMode.blockers.account", account: true });
   if (!r.futures) out.push({ key: "liveMode.blockers.futuresOnly" });
   if (r.tradingBlocked) out.push({ key: "liveMode.blockers.tradingBlocked" });
   if (r.futures && !r.venueOk) out.push({ key: "vault.venueNotDryRun", params: { exchange: r.venueName } });

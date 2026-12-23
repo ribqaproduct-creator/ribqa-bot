@@ -13,7 +13,8 @@ import { botMode } from "@/lib/ipc/bot/bot";
 import { exchangeName } from "@/lib/ipc/exchange/exchange";
 import { isActive, type Preset, type StrategyKind } from "@/lib/ipc/strategy/strategy";
 import { presetName } from "@/lib/strategyText";
-import { PreviousStopTag, useTemplateFit, useTemplateLauncher, provenPreset, testSplit, usePresets } from "@/pages/Presets/presetUi";
+import { PreviousStopTag, ReviewNote, useTemplateFit, useTemplateLauncher, provenPreset, testSplit, usePresets } from "@/pages/Presets/presetUi";
+import { MarketFitNote } from "@/components/Desk/MarketTrend";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { useControlMessages } from "@/lib/botControl";
 import { freeStrategyBudget, templateCounts } from "./botNewModel";
@@ -58,10 +59,15 @@ function Evidence({ fact, from }: { fact: Fact; from?: Preset | null }) {
       <span className="tabular">
         {fact.value}
         {/* The figures predate the stop rule (the same flag as the Presets banner). */}
-        <PreviousStopTag p={from} />
+        <PreviousStopTag p={from} /> <ReviewNote p={from} />
       </span>
     </div>
   );
+}
+
+/** What the template of the card's first button does in months BTC rose and fell. */
+function ProvenFit({ p }: { p: Preset | null }) {
+  return p ? <MarketFitNote compact side={p.config.side} templateId={p.id} /> : null;
 }
 
 /**
@@ -273,6 +279,8 @@ export function BotNewPage() {
                 <LiveChip /> {t("botCreate.mode.realHead")}
               </p>
               <p className="ae-typegrid__how">{t("botCreate.mode.realBody", { venues: venueNames || NO_VALUE })}</p>
+              <details className="ae-newbot__how">
+              <summary>{t("botCreate.mode.guide")}</summary>
               <ol className="ae-newbot__steps">
                 <li>
                   {t("botCreate.mode.step1")} <Link to={KEYS_PATH} className="ae-link">{t("botCreate.ready.toKeys")}</Link>
@@ -287,6 +295,7 @@ export function BotNewPage() {
                 {pendingVenues ? `${t("botCreate.mode.notYet", { venues: pendingVenues })} ` : null}
                 <Link to={GUIDE_REAL_MONEY} className="ae-link">{t("botCreate.mode.guide")}</Link>
               </p>
+              </details>
             </div>
           </div>
       </Panel>
@@ -318,6 +327,8 @@ export function BotNewPage() {
               ]}
             />
             <Evidence fact={evidenceFact(c.id)} from={evidenceFrom(c.id)} />
+            {/* The template the first button starts, above that button. */}
+            <ProvenFit p={proven(c.id)} />
             <div className="ae-typegrid__foot">
               {isUserBot(c.id) ? (
                 <Button variant="secondary" size="sm" onClick={() => navigate(USER_BOT_PATH[c.id as keyof typeof USER_BOT_PATH])}>

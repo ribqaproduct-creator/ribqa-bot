@@ -58,7 +58,8 @@ export function StatusBar() {
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { health, vault, membership, version } = useDeskContext();
   const price = realBtcPrice(health);
-  const member = membership.view.state;
+  // No account is a normal state, not an alarm.
+  const member = membership.view.authenticated ? membership.view.state : null;
   const ex = health ? summarizeExchanges(health.exchanges) : null;
   const levelText = (l: HealthLevel) =>
     t(`health.status${l === "ok" ? "Ok" : l === "warn" ? "Warn" : l === "down" ? "Down" : "Unknown"}`);
@@ -145,8 +146,8 @@ export function StatusBar() {
       </Tooltip>
       <span className="ae-statusbar__sep ae-statusbar__wide" aria-hidden="true" />
       <span className="ae-statusbar__item">
-        <Dot tone={member === "active" ? "success" : member === "expiring" ? "warn" : "danger"} />
-        {t(`membership.state.${member}`)}
+        <Dot tone={member === null ? "muted" : member === "active" ? "success" : member === "expiring" ? "warn" : "danger"} />
+        {t(member === null ? "membership.signedOut" : `membership.state.${member}`)}
       </span>
       {version ? (
         <>

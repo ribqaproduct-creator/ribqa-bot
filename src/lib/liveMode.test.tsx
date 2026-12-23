@@ -28,7 +28,7 @@ const paper: BotConfig = { kind: "futures", exchangeId: "binance", maxPositions:
 const liveArmed: BotConfig = { ...paper, mode: "live", live: true };
 const liveIdle: BotConfig = { ...paper, mode: "live", live: false };
 
-const ready = { futures: true, keyOk: true, venueOk: true, venueName: "Binance", tradingBlocked: null };
+const ready = { accountOk: true, futures: true, keyOk: true, venueOk: true, venueName: "Binance", tradingBlocked: null };
 
 describe("the mode of a signal bot", () => {
   it("is Paper unless stored as Live; a restored Live bot needs its arm", () => {
@@ -58,6 +58,7 @@ describe("why Live cannot be chosen", () => {
   it("lists every missing condition in the order the user fixes them", () => {
     expect(liveBlockers(ready)).toEqual([]);
     const keys = (b: Blocker[]) => b.map((x) => x.key);
+    expect(liveBlockers({ ...ready, accountOk: false })).toEqual([{ key: "liveMode.blockers.account", account: true }]);
     expect(keys(liveBlockers({ ...ready, futures: false }))).toEqual(["liveMode.blockers.futuresOnly"]);
     expect(keys(liveBlockers({ ...ready, keyOk: false, venueOk: false }))).toEqual(["vault.venueNotDryRun", "liveMode.blockers.key"]);
     expect(keys(liveBlockers({ ...ready, tradingBlocked: "riskConfigUnreadable" }))).toEqual(["liveMode.blockers.tradingBlocked"]);
@@ -139,6 +140,21 @@ describe("ModePicker", () => {
     expect(radio(el, "Paper").getAttribute("aria-checked")).toBe("true");
     expect(radio(el, "Live").disabled).toBe(true);
     expect(el.textContent).toContain("A verified trade-only Binance key in the unlocked vault");
+  });
+
+  it("says on screen that only Live needs the list, and keeps statements above it", async () => {
+    const el = await mount("paper", [{ key: "liveMode.blockers.tradingBlocked" }, { key: "liveMode.blockers.stop" }]);
+    const list = el.querySelector("ul")!;
+    expect(document.getElementById(list.getAttribute("aria-labelledby")!)!.textContent).toBe("Only Live needs these:");
+    expect(list.textContent).toBe("A stop loss, grid stop-out or drawdown stop");
+    expect(el.textContent).toContain("no bot can start");
+  });
+
+  it("shows no list for a screen that is Paper only", async () => {
+    const el = await mount("paper", [{ key: "liveMode.blockers.tradeSignalsRetired" }]);
+    expect(el.querySelector("ul")).toBeNull();
+    expect(el.textContent).not.toContain("Only Live needs these");
+    expect(el.textContent).toContain("New trade is Paper only");
   });
 
   it("offers Live when nothing blocks it; choosing it is the user's click", async () => {

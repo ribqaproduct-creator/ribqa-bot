@@ -436,3 +436,18 @@ fn polled_fill_is_unchanged() {
     let mut p = position(&signal("long", 100.0, 110.0, 95.0), None);
     assert_eq!(close_step(&mut p, 94.0, NOW, false, None).exit.unwrap().price, 94.0);
 }
+
+// F12: one failed wallet read must not judge real money against the balance
+// declared for the simulation.
+#[test]
+fn the_daily_stop_measures_real_money_against_a_real_wallet_only() {
+    use super::daily_stop_balance;
+    // Declared 100, wallet 5000, 3 USDT lost today, limit 2%.
+    let breached = |b: f64| -3.0 <= -(b * 2.0 / 100.0);
+    let last = daily_stop_balance(true, None, Some(5_000.0), 100.0, -3.0).unwrap();
+    assert_eq!(last, 5_003.0, "the last wallet read, today's result added back");
+    assert!(!breached(last) && breached(100.0), "the declared balance would have closed everything");
+    assert_eq!(daily_stop_balance(true, Some(4_000.0), Some(5_000.0), 100.0, 0.0), Some(4_000.0), "a fresh read wins");
+    assert_eq!(daily_stop_balance(true, None, None, 100.0, -3.0), None, "never read: said, not guessed");
+    assert_eq!(daily_stop_balance(false, None, Some(5_000.0), 100.0, -3.0), Some(100.0), "paper keeps the declared one");
+}

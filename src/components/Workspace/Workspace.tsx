@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { AppShell } from "@/app/AppShell/AppShell";
 import { DeskProvider } from "@/app/DeskProvider";
-import { LoginForm } from "@/components/Membership/LoginForm/LoginForm";
-import { MembershipGate } from "@/components/Membership/MembershipGate/MembershipGate";
+import { SignInDialog } from "@/components/Membership/SignInDialog/SignInDialog";
 import type { MembershipController } from "@/components/Membership/useMembership";
+import { UnlockScreen } from "@/components/Vault/VaultLock/UnlockScreen";
 import { VaultLock } from "@/components/Vault/VaultLock/VaultLock";
 import type { VaultController } from "@/components/Vault/useVault";
 import { LensMark } from "@/components/Shell/LensMark/LensMark";
@@ -15,45 +15,22 @@ interface WorkspaceProps {
 }
 
 /**
- * The single-stage flow gate (Open → verify membership → unlock vault →
- * desk). Each guard fails safe: the vault surface is unreachable until
- * membership is active, and the desk (router, pages, bots) is unreachable until
- * the vault is unlocked. The gates never read the URL hash; a deep link is
- * replayed by the router once the desk mounts.
+ * The desk (router, pages, bots) opens once the vault is unlocked. No account
+ * is asked for: paper needs none, and real money is checked in Rust
+ * (bot/account_gate.rs). The saved session is read first, so a signed-in user
+ * never sees the desk signed out for a moment. The gates never read the URL
+ * hash; a deep link is replayed by the router once the desk mounts.
  */
 export function isDeskOpen(membership: MembershipController, vault: VaultController): boolean {
-  return (
-    !membership.initializing &&
-    !vault.initializing &&
-    membership.view.authenticated &&
-    membership.view.active &&
-    vault.status.state === "unlocked"
-  );
+  return !membership.initializing && !vault.initializing && vault.status.state === "unlocked";
 }
 
-/** Gates in fixed order: loading → sign-in → membership → vault create/unlock → desk. */
+/** Gates in fixed order: loading → vault create/unlock → desk. */
 export function Workspace({ membership, vault }: WorkspaceProps) {
   const { t } = useTranslation();
 
   if (membership.initializing || vault.initializing) {
     return <p className="ae-workspace__loading"><LensMark size={32} animate="signature" /> {t("workspace.loading")}</p>;
-  }
-
-  if (!membership.view.authenticated) {
-    return (
-      <LoginForm onSignIn={membership.signIn} busy={membership.busy} error={membership.error} />
-    );
-  }
-
-  if (!membership.view.active) {
-    return (
-      <MembershipGate
-        view={membership.view}
-        busy={membership.busy}
-        onRetry={membership.refresh}
-        onSignOut={membership.signOut}
-      />
-    );
   }
 
   if (vault.status.state === "absent") {
@@ -64,12 +41,13 @@ export function Workspace({ membership, vault }: WorkspaceProps) {
 
   if (vault.status.state === "locked") {
     return (
-      <VaultLock
-        mode="unlock"
+      <UnlockScreen
+        status={vault.status}
         busy={vault.busy}
         error={vault.error}
-        onSubmit={vault.unlock}
+        onUnlock={vault.unlock}
         onReset={vault.reset}
+        onSetIdle={vault.setIdleMinutes}
       />
     );
   }
@@ -79,6 +57,7 @@ export function Workspace({ membership, vault }: WorkspaceProps) {
   return (
     <DeskProvider membership={membership} vault={vault}>
       <AppShell />
+      <SignInDialog membership={membership} />
     </DeskProvider>
   );
 }

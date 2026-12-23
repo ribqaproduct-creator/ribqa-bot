@@ -146,7 +146,7 @@ export function AboutTab({ info }: { info: AppInfo | null }) {
           <div className="ae-dataflow__col">
             <h3 className="ae-dataflow__title">{t("settings.about.sentinel.title")}</h3>
             <ul className="ae-setlist">
-              {(["signIn", "market", "tvAlerts", "telegram"] as const).map((k) => (
+              {(["publicData", "signIn", "market", "tvAlerts", "telegram"] as const).map((k) => (
                 <li key={k}>{t(`settings.about.sentinel.${k}`)}</li>
               ))}
             </ul>

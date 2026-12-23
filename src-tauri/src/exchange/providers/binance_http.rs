@@ -362,7 +362,7 @@ mod tests {
     fn protective_calls_pass_a_rate_limit_hold_and_opens_wait() {
         let post = Method::POST;
         let stop = q::protective_query("BTCUSDT", true, q::Protective::Stop, 40_000.0, 1);
-        let close = q::reduce_market_query("BTCUSDT", true, 0.002, 1);
+        let close = q::reduce_market_query("BTCUSDT", true, 0.002, &q::close_client_id(), 1);
         let open = q::market_open_query("BTCUSDT", true, 0.002, "asabc-1-1", 1);
         assert_eq!(classify_request(&post, q::ALGO_ORDER_PATH, &stop), RequestClass::Protective);
         assert_eq!(classify_request(&Method::DELETE, q::ALGO_ORDER_PATH, &q::algo_id_query(7, 1)), RequestClass::Protective);

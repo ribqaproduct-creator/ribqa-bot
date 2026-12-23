@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "@/app/router/router";
 import type { BotDeskController } from "@/components/BotDesk/useBotDesk";
 import type { StrategyBotView } from "@/lib/ipc/strategy/strategy";
-import { checklistState, FIRST_PRESET_ID } from "./checklist";
+import { checklistState, FIRST_PRESET_ID, FIRST_PRESET_RECORD_PATH } from "./checklist";
 import "./FirstRunChecklist.css";
 
 interface FirstRunChecklistProps {
@@ -16,10 +16,9 @@ interface FirstRunChecklistProps {
 
 /**
  * "What do I do next?" — derived entirely from real state, never a static
- * onboarding graphic. The order matches the actual gate order a new user
- * has to clear: sign in (already true by the time this renders — Workspace
- * gates everything before it) → configure a bot (any type; an empty desk is
- * pointed at the template that passed its test) → start it
+ * onboarding graphic. The order is what a new user does on the desk:
+ * configure a bot (any type; an empty desk is
+ * pointed at the first template) → start it
  * (`checklist.ts`). Collapses to a one-line summary once every step is done, but
  * never disappears — the live-trading-locked note stays visible either way,
  * because paper vs. real money is not a thing a user should have to
@@ -30,12 +29,6 @@ export function FirstRunChecklist({ desk, strategyBots, onDismiss }: FirstRunChe
   const [expanded, setExpanded] = useState(true);
 
   const { steps, doneCount, allDone } = checklistState(strategyBots);
-  const hintText = (hint: (typeof steps)[number]["hint"]) =>
-    hint === "firstPreset"
-      ? t("checklist.steps.firstPreset", { name: t(`strategy.preset.names.${FIRST_PRESET_ID}`) })
-      : hint === "botRunning"
-        ? t("checklist.steps.botRunningHint")
-        : undefined;
 
   return (
     <section className="ae-checklist" data-done={allDone}>
@@ -74,7 +67,15 @@ export function FirstRunChecklist({ desk, strategyBots, onDismiss }: FirstRunChe
                   ) : (
                     <span className="ae-checklist__label">{t(`checklist.steps.${st.key}`)}</span>
                   )}
-                  {st.hint && !st.done ? <span className="ae-checklist__hint">{hintText(st.hint)}</span> : null}
+                  {st.hint && !st.done ? (
+                    <span className="ae-checklist__hint">
+                      {t("checklist.steps.firstPreset", { name: t(`strategy.preset.names.${FIRST_PRESET_ID}`) })}
+                      {" · "}
+                      <Link to={FIRST_PRESET_RECORD_PATH} className="ae-checklist__link">
+                        {t("checklist.steps.testRecord")}
+                      </Link>
+                    </span>
+                  ) : null}
                 </span>
               </li>
             ))}

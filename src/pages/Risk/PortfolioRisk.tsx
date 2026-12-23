@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useDeskContext } from "@/app/DeskProvider";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
+import { needsSignIn } from "@/lib/signIn";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip, LiveChip, type ChipTone } from "@/components/ui/Chip/Chip";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
@@ -50,7 +52,7 @@ export function CheckChip({ check }: { check: Check }) {
 export function PortfolioRisk() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { riskView } = useDeskContext();
+  const { riskView, membership } = useDeskContext();
   const s = riskView.snapshot;
   const books = s ? activeBooks(s) : [];
   const [bookSel, setBookSel] = useState<BookId>("paper");
@@ -162,6 +164,9 @@ export function PortfolioRisk() {
         </span>
       }
     >
+      {!membership.view.authenticated && s?.exposures.some((r) => needsSignIn(r.betaError)) ? (
+        <SignInLine>{t("membership.needs.beta")}</SignInLine>
+      ) : null}
       {riskView.error && !s ? <p className="ae-error">{`${t("riskview.failed")} ${riskView.error}`}</p> : null}
       {!s ? (
         <p className="ae-subtle">{riskView.loading ? t("riskview.loading") : t("workspace.loading")}</p>

@@ -21,7 +21,7 @@ describe("first-run checklist", () => {
     const s = checklistState([bot()]);
     expect(s.allDone).toBe(true);
     expect(s.botConfigured).toBe(true);
-    expect(keys(s)).toEqual(["signedIn", "botConfigured", "botRunning"]);
+    expect(keys(s)).toEqual(["botConfigured", "botRunning"]);
   });
 
   it("a bot holding an open cycle counts as running after Pause", () => {
@@ -37,7 +37,8 @@ describe("first-run checklist", () => {
     expect(configure?.to).toBe(FIRST_PRESET_PATH);
     expect(configure?.to).toContain("preset=dca_long_classic");
     expect(configure?.hint).toBe("firstPreset");
-    expect(s.steps.find((st) => st.key === "botRunning")?.hint).toBeUndefined();
+    // No bot to start yet: the second step is plain text, not a second link to the form.
+    expect(s.steps.find((st) => st.key === "botRunning")?.to).toBeUndefined();
   });
 
   it("a stopped DCA bot links its run step to the DCA list", () => {
@@ -45,11 +46,11 @@ describe("first-run checklist", () => {
     const run = s.steps.find((st) => st.key === "botRunning");
     expect(run?.done).toBe(false);
     expect(run?.to).toBe("/bots/dca");
-    expect(s.doneCount).toBe(2);
+    expect(s.doneCount).toBe(1);
   });
 
   it("has no stream step: the signal bots were retired", () => {
-    expect(keys(checklistState([]))).toEqual(["signedIn", "botConfigured", "botRunning"]);
+    expect(keys(checklistState([]))).toEqual(["botConfigured", "botRunning"]);
   });
 
   it("nothing is counted before the strategy list loads", () => {

@@ -66,6 +66,8 @@ pub fn feed_stale(feed: &Feed, now: u64) -> bool {
 pub struct Gates {
     /// The portfolio breaker is tripped (holds only the bots inside it).
     pub portfolio: bool,
+    /// No signed-in, active ribqa.com account. Holds real money only: the
+    /// caller narrows it to the bot's mode with `for_mode`.
     pub membership_inactive: bool,
     pub btc_break: bool,
     /// BTC's slow trend is up (Some(true)), down (Some(false)) or unknown
@@ -78,6 +80,14 @@ pub struct Gates {
 }
 
 impl Gates {
+    /// The gates for a bot of this mode: a Paper bot (`Some(false)`) needs no
+    /// account. Live and an unread mode (None) keep the account gate.
+    // The bot farm compiles this file and has no Live bots.
+    #[allow(dead_code)]
+    pub fn for_mode(self, live: Option<bool>) -> Self {
+        Self { membership_inactive: self.membership_inactive && live != Some(false), ..self }
+    }
+
     pub fn for_bot(&self, bot: &StrategyBot) -> Option<&'static str> {
         if self.portfolio && bot.cfg.portfolio_breaker {
             Some("portfolioDdTripped")

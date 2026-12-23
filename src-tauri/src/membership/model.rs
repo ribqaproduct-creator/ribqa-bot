@@ -186,7 +186,8 @@ pub enum MembershipHealth {
 #[serde(rename_all = "camelCase")]
 pub struct MembershipView {
     pub authenticated: bool,
-    /// The only field the order path consults: false ⇒ bot cannot trade.
+    /// The only field the real-money path consults: false means no Live bot
+    /// may start, arm or open. Paper bots do not ask (`bot::account_gate`).
     pub active: bool,
     pub state: MembershipHealth,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -207,11 +208,20 @@ pub struct MembershipView {
     /// at sign-in, at launch and on Refresh.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub checked_at_ms: Option<i64>,
+    /// The password was right and the server waits for a two-factor code.
+    /// The challenge itself stays in Rust.
+    pub two_factor_pending: bool,
+    /// The server ended the session (expired or revoked), so the app signed
+    /// out on its own. Until the next sign-in or sign-out.
+    pub session_ended: bool,
+    /// A saved session exists but the server could not be reached to resume
+    /// it: signed out for now, tried again (`restore`).
+    pub resume_pending: bool,
 }
 
 impl MembershipView {
-    /// The signed-out / never-fetched view: authenticated but locked, or fully
-    /// anonymous. Bot stays locked (fail-safe) whenever state is not `Active`.
+    /// The signed-out / never-fetched view. Real money stays locked
+    /// (fail-safe) whenever state is not `Active`.
     pub fn anonymous() -> Self {
         Self {
             authenticated: false,
@@ -225,6 +235,9 @@ impl MembershipView {
             admin: false,
             billing_status: None,
             checked_at_ms: None,
+            two_factor_pending: false,
+            session_ended: false,
+            resume_pending: false,
         }
     }
 }

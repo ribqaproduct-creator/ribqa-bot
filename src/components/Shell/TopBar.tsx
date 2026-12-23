@@ -14,14 +14,16 @@ interface TopBarProps {
   membership: MembershipController;
   /** Exchange the cockpit exchange-check probes, or null when none is vaulted. */
   cockpitExchange: string | null;
+  /** The vault is locked: the pill cannot know whether a key is stored. */
+  vaultLocked?: boolean;
 }
 
 /**
- * The gate bar, shown above the sign-in, membership and vault screens: brand
+ * The gate bar, shown above the vault screens: brand
  * left, cockpit checks centre, account + language + theme right. Past the
  * gates the desk uses its own sidebar, header and status bar.
  */
-export function TopBar({ membership, cockpitExchange }: TopBarProps) {
+export function TopBar({ membership, cockpitExchange, vaultLocked }: TopBarProps) {
   const { t } = useTranslation();
   const nonProdBase = useNonProductionBinanceBase();
 
@@ -45,7 +47,7 @@ export function TopBar({ membership, cockpitExchange }: TopBarProps) {
           </span>
         ) : null}
       </div>
-      <Cockpit exchangeId={cockpitExchange} />
+      <Cockpit exchangeId={cockpitExchange} locked={vaultLocked} />
       <div className="ae-topbar__actions">
         <AccountChip membership={membership} />
         <LanguageSelect />

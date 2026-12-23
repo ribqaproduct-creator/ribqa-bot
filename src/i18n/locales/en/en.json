@@ -18,11 +18,10 @@
     "allDone": "All set · paper trading running",
     "progress": "{{done}} of {{total}} done",
     "steps": {
-      "signedIn": "Signed in to ribqa.com",
-      "botConfigured": "A bot is configured",
-      "botRunning": "A bot is running",
-      "botRunningHint": "Start a configured bot",
-      "firstPreset": "Recommended first bot: {{name}} · test record at ribqa.com/edge/tested"
+      "botConfigured": "Create a paper bot",
+      "botRunning": "Start the bot",
+      "firstPreset": "Recommended first bot: {{name}}",
+      "testRecord": "Test results"
     },
     "liveAvailableNote": "Live trading: per bot, off until you choose Live"
   },
@@ -46,7 +45,7 @@
   },
   "membership": {
     "signInTitle": "Sign in to ribqa.com",
-    "signInSubtitle": "ribqa bot uses your ribqa.com account. Sign in to continue.",
+    "signInSubtitle": "Live trading and some ribqa.com features need an account. Paper bots work without one.",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
     "password": "Password",
@@ -54,17 +53,35 @@
     "signingIn": "Signing in…",
     "signOut": "Sign out",
     "loginFailed": "Sign-in failed. Check your email and password.",
+    "codeTitle": "Enter your sign-in code",
+    "codeSubtitle": "Two-factor sign-in is on for this account.",
+    "code": "Code",
+    "codeHint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+    "codeBack": "Back",
+    "codeFailed": "Sign-in failed. Try again.",
     "refreshFailed": "Could not refresh your membership status. Check your connection and try again.",
-    "lockedTitle": "Membership required",
-    "lockedInactive": "Your membership isn't active. Activate a plan on ribqa.com to enable the bot.",
-    "lockedUnknown": "We couldn't verify your membership. Check your connection and try again.",
-    "signedInAs": "Signed in as {{email}}",
-    "retry": "Try again",
     "state": {
       "active": "Active",
       "expiring": "Expiring",
       "inactive": "Inactive",
       "unknown": "Unknown"
+    },
+    "createAccount": "Create a free account",
+    "forgotPassword": "Forgot password?",
+    "linkFailed": "The page did not open. Open ribqa.com in your browser.",
+    "closeSignIn": "Close sign-in",
+    "signedOut": "Not signed in",
+    "notice": {
+      "ended": "Your ribqa.com session ended. Paper bots keep running. Live bots open nothing new until you sign in.",
+      "resuming": "ribqa.com could not be reached, so you are not signed in yet. The app tries again every minute. Paper bots keep running."
+    },
+    "needs": {
+      "marketData": "At the {{level}} risk level, an entry needs funding and order book data from ribqa.com. No trade opens until you sign in.",
+      "backtest": "Backtests use candle history from ribqa.com. Sign in to run one.",
+      "candles": "The replay uses candle history from ribqa.com. Sign in to run it.",
+      "suggest": "The range suggestion uses candle history from ribqa.com. Sign in to get one.",
+      "beta": "Beta is calculated from ribqa.com candle history. Sign in to see it.",
+      "phone": "Linking a phone needs a ribqa.com account."
     }
   },
   "account": {
@@ -88,14 +105,18 @@
   },
   "vault": {
     "createTitle": "Create your vault",
-    "createSubtitle": "Set a password to encrypt your exchange keys on this device.",
+    "createSubtitle": "Set a password for this device. It encrypts exchange keys if you add any. Paper bots need none.",
     "unlockTitle": "Unlock your vault",
     "unlockSubtitle": "Enter your vault password to load your exchange keys.",
+    "lockedIdle": "Locked after {{duration}} without activity.",
+    "lockedWrongPassword": "Locked after too many wrong passwords.",
+    "lockedPaper": "Paper bots still running: {{count}}",
+    "lockedLive": "Live bots: {{count}}. No real order is sent until you unlock. Stops already on the exchange stay there.",
     "password": "Vault password",
     "passwordHint": "At least 8 characters.",
     "confirmPassword": "Confirm password",
     "passwordMismatch": "Passwords do not match.",
-    "noRecoveryWarning": "No password recovery · a lost password means a vault reset",
+    "noRecoveryWarning": "A lost password cannot be recovered. Resetting the vault deletes the stored keys.",
     "create": "Create vault",
     "creating": "Creating…",
     "unlock": "Unlock",
@@ -111,7 +132,9 @@
     "apiKey": "API key",
     "apiSecret": "API secret",
     "passphrase": "Passphrase",
-    "passphraseOptional": "(optional)",
+    "walletAddress": "Wallet address",
+    "agentKey": "API wallet private key",
+    "agentKeyHint": "First create and authorize an API wallet on hyperliquid.xyz (More, then API), then paste its private key here. The wallet address is your account's. Never paste your main wallet's key: the vault refuses it, because that key can withdraw.",
     "perm": {
       "tradeOnly": "Trade only",
       "withdrawEnabled": "Withdraw enabled",
@@ -139,6 +162,9 @@
     "keyInUse": "In use",
     "keyNotUsed": "Not used: the app signs with \"{{label}}\". Renew that key or remove one of them.",
     "tradeOnlyRule": "Only trade-only keys are accepted. Turn off withdrawals and transfers for the key on the exchange.",
+    "autoLockNever": "Never",
+    "autoLockNeverHint": "Stays open until you lock it or close the app. Anyone at this computer can then use the app.",
+    "autoLockOff": "no auto-lock",
     "autoLockHint": "Locks after {{duration}} without activity. A vault with no key stays unlocked.",
     "changePassword": "Change password",
     "changingPassword": "Changing…",
@@ -217,7 +243,34 @@
     },
     "removeBlockedLive": "Real money is in play, so keys cannot change now. Stop and close these bots, or switch them back to paper:",
     "openBot": "Open the bot",
-    "removeTip": "Removes the key from the vault. You can undo for 12 seconds."
+    "removeTip": "Removes the key from the vault. You can undo for 12 seconds.",
+    "okxRegion": "OKX site",
+    "okxRegionPick": "Choose the site where you made the key",
+    "okxRegionGlobal": "okx.com",
+    "okxRegionGlobalTr": "okx.com, living in Türkiye",
+    "okxRegionEea": "my.okx.com (EEA)",
+    "okxRegionUsAu": "app.okx.com (US, Australia)",
+    "okxRegionTr": "tr.okx.com (OKX TR)",
+    "okxRegionHint": "OKX does not tell the app which site a key comes from. Real money needs an okx.com account in Futures mode and Net mode, with identity verification level 2 or higher.",
+    "okxRegionTurkeyNote": "The key is stored and can read the account. Real money is not yet available for residents of Türkiye.",
+    "okxRegionNoteEea": "Not supported: the EEA site has no USDT perpetual futures, which the app trades.",
+    "okxRegionNoteUsAu": "Not supported: OKX restricts derivatives on its US and Australia sites.",
+    "okxRegionNoteTr": "Not supported: OKX TR offers spot trading only.",
+    "okxTransferNote": "On OKX, trade permission also allows transfers between your own OKX accounts. It cannot send funds out of OKX.",
+    "ipGuideOkx": "OKX deletes a trade key with no IP address after 14 days without use. Add your IP address to the key on OKX's API page.",
+    "keyPermissions": {
+      "bingx": "BingX: turn on Read and Perpetual Futures Trading only. Leave Withdraw, Universal Transfer and sub-account internal transfer off.",
+      "bybit": "Bybit: under Contract, turn on Orders and Positions only. Leave every Wallet permission (transfers, withdrawals) off.",
+      "okx": "OKX: turn on Read and Trade only. Leave Withdraw off. Note the passphrase exactly as you typed it.",
+      "bitget": "Bitget: turn on Read and Trade for futures only. Leave Transfer and Withdraw off.",
+      "gate": "Gate: give the key read and write access to perpetual futures only. Leave Wallet and Withdrawal off.",
+      "woo": "WOO X: turn on Read and Trade only. Leave Withdraw off."
+    },
+    "keyExpiry": {
+      "bybit": "Bybit: a key with no IP address bound expires after 90 days. Bind your IP address to keep it.",
+      "okx": "OKX: a key with trade rights and no IP address bound expires after 14 days without use. Demo trading keys do not expire.",
+      "gate": "Gate: a key with no IP address bound is valid for 90 days."
+    }
   },
   "workspace": {
     "loading": "Loading…"
@@ -296,7 +349,7 @@
       "symbolFiltered": "Symbol not in whitelist",
       "comboFiltered": "Combo not in whitelist ({{detail}})",
       "engineFiltered": "Primary engine not in whitelist ({{detail}})",
-      "membershipInactive": "Membership not active",
+      "membershipInactive": "Live needs a signed-in, active ribqa.com account.",
       "invalidated": "Signal invalidated by ribqa.com",
       "vetoedByRegime": "ribqa.com veto ({{detail}}) · not entered · open position closed",
       "expired": "Signal expired",
@@ -341,6 +394,7 @@
       "livePartialBelowMinimum": "Partial close skipped · below the exchange minimum order",
       "livePartialFailed": "The partial close order failed on the exchange.",
       "liveFillsUnavailable": "Exact fill prices and commission were not available from the exchange for this trade.",
+      "liveWalletUnavailable": "The daily loss stop for real money is waiting: the exchange wallet has not been read yet. Unlock the vault if it is locked.",
       "liveFeeNotUsdt": "Fee not in USDT · commission not shown",
       "untrackedExchangePosition": "Exchange position not tracked by any bot · check the account",
       "liveKeyReplacedFlat": "Flat on the exchange, but the vault was reset after this position opened: the key now stored may be another account. Not closed by the app · check the exchange, then close it in Positions & orders",
@@ -384,15 +438,21 @@
       "livePilotBelowMinimum": "Pilot entry skipped: the pilot cap fell below this symbol's smallest accepted order.",
       "liveAppClosing": "Not sent: the app is closing or installing an update.",
       "liveInflightWriteFailed": "Not sent: the app could not save the entry's record first.",
+      "liveOffEntryUnsettled": "Switched off and stopped. A real entry it already sent is still being confirmed, so it stays a Live bot for now. Switch it to Paper once that is settled.",
+      "liveEntryInFlight": "Not sent: another real entry on this symbol is still being confirmed. It frees up once that one is settled.",
       "liveInflightAdopted": "An entry sent before the app closed did fill; it now has its exchange stop and is tracked.",
       "liveInflightFlattened": "An entry sent before the app closed did fill but could not be protected; it was closed at market.",
       "liveInflightClosedMeanwhile": "An entry sent before the app closed filled and is already closed on the exchange; check its result on Binance.",
       "liveInflightUnreadable": "The record of entries in flight cannot be read; real entries are paused. Check Positions & orders → Exchange.",
       "liveStopReplaced": "The exchange stop of a real position was missing; a new one was placed.",
+      "liveStopUnconfirmed": "The exchange stop of a real position is missing or not confirmed. The app checks again in about a minute and closes at the stop level itself while it runs.",
       "liveStopLostFlattened": "The exchange stop of a real position was missing and could not be placed again; the position was closed at market.",
       "liveTakeProfitReplaced": "The exchange take-profit of a real position was missing; a new one was placed.",
       "liveLeftoverOrders": "A stop or take-profit of a closed position could not be cancelled; retrying. Check open orders on Binance.",
-      "tvLiveNeedsPassphrase": "The TradingView bot is set to real money but has no passphrase: it stays disarmed until you set one."
+      "tvLivePassphraseRenew": "The TradingView bot is set to real money, but its passphrase was saved before the app checked the length: it stays disarmed until you set one of at least 12 characters in its settings.",
+      "tvLiveNeedsPassphrase": "The TradingView bot is set to real money but has no passphrase: it stays disarmed until you set one.",
+      "liveVenueAccountRefused": "Skipped: the exchange account cannot take this app's orders (account mode, verification level or region). Fix it on the exchange's site.",
+      "marketDataSignIn": "No funding or order book data · sign in to ribqa.com"
     },
     "exchange": "Exchange",
     "direction": "Direction",
@@ -586,6 +646,8 @@
     "lastCheck": "Last check",
     "failed": "failed",
     "noKey": "no key",
+    "locked": "locked",
+    "vaultLocked": "Vault locked",
     "exchangeKey": "Exchange key",
     "none": "None",
     "clickToCheck": "Click to check",
@@ -607,7 +669,7 @@
     "signalBots": "Signal bots",
     "dcaBots": "DCA bots",
     "gridBots": "Grid bots",
-    "presets": "Presets",
+    "presets": "Templates",
     "backtest": "Backtest",
     "positions": "Positions & orders",
     "history": "History & stats",
@@ -649,7 +711,7 @@
     "dcaNew": "New DCA bot",
     "gridNew": "New grid bot",
     "botDetail": "Bot",
-    "presetDetail": "Preset",
+    "presetDetail": "Template",
     "backtestReport": "Backtest report",
     "notFound": "Page not found",
     "tvBot": "TradingView bot",
@@ -755,20 +817,20 @@
     "attentionNone": "Nothing needs attention.",
     "noBots": "No bots",
     "noMatch": "No bots match these filters",
-    "browsePresets": "Browse presets",
+    "browsePresets": "Browse templates",
     "selectedCount": "Selected: {{count}}",
     "bulkStop": "Stop selected ({{count}} running)",
     "liveOrders": "Live orders",
     "dca": {
       "empty": "No DCA bots yet",
       "new": "New DCA bot",
-      "presets": "DCA presets",
+      "presets": "DCA templates",
       "facts": "DCA bots"
     },
     "grid": {
       "empty": "No grid bots yet",
       "new": "New grid bot",
-      "presets": "Grid presets",
+      "presets": "Grid templates",
       "facts": "Grid bots"
     },
     "delete": {
@@ -803,7 +865,7 @@
       "paperHead": "Paper: every new bot starts here",
       "paperBody": "Simulated fills at live prices, fees included. No order reaches the exchange; nothing can be lost.",
       "realHead": "Live: chosen when the bot is made",
-      "realBody": "Only on {{venues}} USDT-M Futures: the TradingView and Pine bots, and DCA or Grid bots set to Futures on that exchange. Spot stays on paper.",
+      "realBody": "Only on {{venues}} USDT-M Futures. Spot stays on paper.",
       "step1": "A key with Futures and Trade access in the vault:",
       "step2": "The live readiness check passes:",
       "step3": "On the bot's creation screen choose Live, check the money at risk and type LIVE.",
@@ -812,22 +874,22 @@
       "notYet": "{{venues}}: real money stays off until their test-network run passes.",
       "guide": "How real money works"
     },
-    "presetsLink": "Presets for this type",
+    "presetsLink": "Templates for this type",
     "how": {
       "dca": "Opens with a base order, adds safety orders as the price moves against it, and closes the whole position at one take-profit on the average price.",
       "grid": "Places buy and sell orders at fixed levels across a price range and trades the moves between them.",
-      "tradingview": "Runs your own TradingView alerts: indicator or strategy alerts reach the app through the ribqa.com relay and open, close or reverse one USDT-M futures position per pair, within the limits you set.",
-      "pine": "Runs your own Pine-lite script on this computer on closed Binance USDT-M bars, 1 to 10 pairs, one timeframe. Each trigger you map opens, closes or reverses one futures position per pair, within the limits you set."
+      "tradingview": "Trades your own TradingView alerts: each one opens, closes or reverses one futures position per pair, within your limits.",
+      "pine": "Runs your own Pine script on this computer: each trigger opens, closes or reverses one futures position per pair, within your limits. 1 to 10 pairs."
     },
     "yours": "Your bots",
     "yoursNone": "None yet",
     "yoursValue": "{{total}} · running {{running}}",
-    "templates": "Presets",
+    "templates": "Templates",
     "templatesNone": "None in this build",
     "yoursLive": "{{n}} LIVE",
     "evidence": "Tested result",
     "evidenceNone": "No template of this type passed the first test. Every one is experimental.",
-    "evidenceInfo": "Historical simulation on past candles with fees, judged once on a held-out TEST period. Not a forecast; Presets lists every template's checks.",
+    "evidenceInfo": "Historical simulation with fees, judged once on data kept apart. The range is the 95% confidence interval of the mean per bot-month. Not a forecast; Templates lists every template's checks.",
     "realMoney": "Real money",
     "realFutures": "Futures on {{venues}}",
     "fromTemplate": "From a template",
@@ -847,7 +909,7 @@
     },
     "templatesProven": "{{n}} under review",
     "templatesExperimental": "{{n}} experimental",
-    "evidenceProven": "{{name}}, under review. First test: {{mean}} per bot-month (95% CI {{lo}} to {{hi}}), worst bot {{dd}}",
+    "evidenceProven": "{{name}}, under review. First test: {{mean}} a month per bot on average (likely range {{lo}} to {{hi}}), worst bot {{dd}}",
     "startProven": "Start with {{name}}",
     "evidenceTradingview": "Not tested by ribqa.com: the results are your strategy's.",
     "templatesTradingview": "Message builder in Settings, TradingView",
@@ -972,8 +1034,6 @@
     "from": "From (UTC)",
     "to": "To (UTC)",
     "sourceHint": "Candle source: ribqa.com.",
-    "signInRequired": "Sign in required",
-    "signInDetail": "Historical candles come from the ribqa.com API with your session.",
     "notAvailableDetail": "The ribqa.com API does not serve candle history yet. No run was made.",
     "runs": "Runs",
     "runsKept": "{{n}} of {{max}} kept",
@@ -1312,7 +1372,7 @@
   "accounts": {
     "vault": "Vault",
     "keys": "Keys",
-    "autoLock": "Auto-lock",
+    "autoLock": "Auto-lock after",
     "storageFact": "Encrypted · local",
     "connectivity": "Connectivity",
     "testConnection": "Test connection",
@@ -1373,7 +1433,7 @@
       "effect": {
         "normal": "Off: no entry is held.",
         "break": "On: ribqa.com holds new long entries; shorts continue.",
-        "unknown": "No reading: entries that need this reading are refused."
+        "unknown": "Not read yet. TradingView, Pine and New trade open no entries until it is read."
       }
     },
     "live": {
@@ -1700,11 +1760,12 @@
       },
       "sentinel": {
         "title": "Sent to ribqa.com",
-        "signIn": "Sign-in and the membership check",
+        "signIn": "Sign-in and the membership check, if you use an account",
         "tvAlerts": "Your TradingView alerts, if you use the webhook relay",
         "market": "Market data requests for bot checks and backtests: funding, order book depth, candles",
         "none": "No key or balance of yours, and no position or trade outside those Telegram notices",
-        "telegram": "Telegram notices, if you link the ribqa.com Telegram bot"
+        "telegram": "Telegram notices, if you link the ribqa.com Telegram bot",
+        "publicData": "Requests for public market pages and the service status"
       },
       "exchanges": {
         "title": "Sent to exchanges",
@@ -1781,7 +1842,6 @@
         "active": "Active"
       },
       "signedOut": "Sign in to use TradingView alerts. While signed out nothing is read.",
-      "signIn": "Sign in",
       "noUrl": "No webhook URL yet.",
       "created": "Created",
       "lastReceived": "Last alert received",
@@ -1985,18 +2045,18 @@
     "checkedNote": "The app reads the membership at sign-in, at launch and when you press Refresh.",
     "betaNote": "Free for now. Paid plans will be announced before they start.",
     "adminNote": "Admin accounts have full access without a subscription.",
-    "canTrade": "Bots may trade",
     "yes": "Yes",
     "no": "No",
-    "coversTitle": "What the membership covers",
+    "coversTitle": "What needs an account",
     "covers": {
-      "dcaGrid": "DCA and Grid bots, with {{n}} templates",
       "backtest": "Backtests on ribqa.com candle history",
       "market": "Market checks before an entry: funding and order book depth",
-      "positionBots": "TradingView and Pine bots on your own alerts and scripts",
-      "dcaGridPending": "DCA and Grid bots and their templates"
+      "live": "Live: bots that send orders to your exchange account",
+      "tvAlerts": "TradingView alerts",
+      "telegram": "Notices from the ribqa.com Telegram bot",
+      "phone": "Linking a phone"
     },
-    "coversGate": "Without an active membership no bot opens a trade.",
+    "coversGate": "Paper DCA and Grid bots run without an account. Pine bots do too, from the Balanced risk level up.",
     "sessionTitle": "Sign-in on this computer",
     "keptIn": "Kept in",
     "keptInValue": "Windows Credential Manager",
@@ -2013,7 +2073,13 @@
     "webBilling": "Billing",
     "webApiKeys": "API keys",
     "glanceTitle": "At a glance",
-    "keys": "Exchange keys"
+    "keys": "Exchange keys",
+    "signedOutLine": "Paper bots work without an account. You need one for Live and for the features below.",
+    "inactiveLine": "Your membership is not active. Paper bots still work; Live bots open nothing new.",
+    "unknownLine": "The membership could not be read. Press Refresh. Paper bots still work; Live bots open nothing new until it is read.",
+    "paperBots": "Paper bots may open trades",
+    "liveBots": "Live bots may open trades",
+    "signOutBody": "Paper bots keep running. Live bots open nothing new, and open trades stay managed. Bots, positions, history and exchange keys stay on this computer."
   },
   "alerts": {
     "title": "Alerts",
@@ -2150,19 +2216,19 @@
       "save": "Save changes",
       "saved": "Saved.",
       "notANumber": "Not a valid number for this field.",
-      "fromPreset": "From preset {{id}}: settings match its historical simulation, run on {{universe}}. Your pair is not checked against that list.",
-      "presetDiffers": "Changed from preset {{id}}: its historical simulation no longer describes these settings. The bot is saved without the preset link.",
-      "presetUnknown": "Preset {{id}} not found",
-      "presetKind": "Preset {{id}} is for another bot type",
+      "fromPreset": "From template {{name}}: settings match its historical simulation, run on {{universe}}. Your pair is not checked against that list.",
+      "presetDiffers": "Changed from template {{name}}: its historical simulation no longer describes these settings. The bot is saved without the template link.",
+      "presetUnknown": "Template {{id}} not found",
+      "presetKind": "Template {{name}} is for another bot type",
       "copyName": "{{name}} copy",
       "cycleLocked": "A cycle is open: only name, start, restart and protection settings can change. To change the rest now, use Stop and close position (closes at market), edit, then Start.",
       "slotLocked": "The bot is running: pause it to change market, pair or side.",
       "leaveTitle": "Discard unsaved changes?",
       "discard": "Discard changes",
       "presetFailed": "This template did not pass its checks ({{reasons}}). Its settings are kept for learning; try them in a backtest first.",
-      "fromPresetPairChecked": "From preset {{id}}: settings and pair match its historical simulation ({{universe}}).",
-      "fromPresetPairInList": "From preset {{id}}: settings match its historical simulation, and {{symbol}} is on its {{month}} pair list ({{list}}).",
-      "presetPairOutside": "{{symbol}} is not on the {{month}} pair list of preset {{id}} ({{list}}). The preset's results were measured on those pairs only; on other pairs they are unknown.",
+      "fromPresetPairChecked": "From template {{name}}: settings and pair match its historical simulation ({{universe}}).",
+      "fromPresetPairInList": "From template {{name}}: settings match its historical simulation, and {{symbol}} is on its {{month}} pair list ({{list}}).",
+      "presetPairOutside": "{{symbol}} is not on the {{month}} pair list of template {{name}} ({{list}}). The template's results were measured on those pairs only; on other pairs they are unknown.",
       "presetPairOutsideWide": "Measured on the top {{n}} pairs by volume, the same settings returned {{train}} (training), {{valid}} (validation) and {{test}} (test) per bot-month; the worst bot fell {{dd}}.",
       "custom": {
         "base": "Custom settings: no historical simulation.",
@@ -2170,7 +2236,7 @@
         "noneGrid": "Custom settings: no historical simulation. 0 of {{total}} grid templates passed their checks.",
         "proven": "Custom settings: no historical simulation. Templates under review: {{names}}."
       },
-      "presetPairOnly": "Preset {{id}} was tested on BTCUSDT only and does not open with {{symbol}}.",
+      "presetPairOnly": "Template {{name}} was tested on BTCUSDT only and does not open with {{symbol}}.",
       "startBlocked": "Create and start is off. {{reason}}",
       "blocked": {
         "invalid": "Fix the marked fields first.",
@@ -2241,6 +2307,7 @@
       "gridSpotInventory": "Spot grids hold base inventory (long).",
       "pairUsdt": "USDT pairs from the Binance list for this market.",
       "budgetAvailable": "Free under the strategy cap: {{value}}",
+      "budgetShare": "Uses {{pct}}% of the free strategy budget.",
       "leverageMax": "1 to {{max}}x at your risk level.",
       "marginMode": "The paper model is isolated margin.",
       "sizingWeights": "The ladder is scaled so its full fill uses the whole budget.",
@@ -2251,8 +2318,8 @@
       "volumeScale": "1.0 = equal safety order sizes.",
       "volumeScaleGrows": "Order sizes grow with each safety order: worst-case capital rises.",
       "tp": "From the average entry, after the fill.",
-      "slLong": "If price falls this far below your average entry, the bot sells the whole position at market. Example: average entry $100 and stop loss 65% means a sale at about $35, which loses about 65% of the money in the cycle, plus fees. Think of it as an emergency brake for a coin that collapses; the take profit is the normal way out. It must sit below your last safety order so the bot can finish buying first, and with leverage it must trigger before liquidation.",
-      "slShort": "If price rises this far above your average entry, the bot buys back the whole position at market. Example: average entry $100 and stop loss 65% means a buy-back at about $165, which loses about 65% of the money in the cycle, plus fees. Think of it as an emergency brake for a coin that shoots up; the take profit is the normal way out. It must sit above your last safety order so the bot can finish selling first, and with leverage it must trigger before liquidation.",
+      "slLong": "If price falls this far below your average entry, the bot sells the whole position at market. It must sit below your last safety order so the bot can finish buying first, and with leverage it must trigger before liquidation.",
+      "slShort": "If price rises this far above your average entry, the bot buys back the whole position at market. It must sit above your last safety order so the bot can finish selling first, and with leverage it must trigger before liquidation.",
       "slLine": "Stop price ≈ {{price}} · Max loss ≈ {{loss}} USDT ({{pct}}% of the budget)",
       "slLineRelative": "Stop ≈ {{rel}} from average entry · Max loss ≈ {{loss}} USDT ({{pct}}% of the budget)",
       "rangeRelative": "Set around the price when each cycle starts.",
@@ -2387,7 +2454,7 @@
       "symbolSharedLive": "Another bot uses this futures symbol. Both can run on paper, but only one can trade it with real money: Binance keeps one leverage per symbol."
     },
     "detail": {
-      "preset": "Preset",
+      "preset": "Template",
       "created": "Created",
       "markPrice": "Last price",
       "markTime": "Price time",
@@ -2528,13 +2595,13 @@
     },
     "preset": {
       "simulationLabel": "Historical simulation on past prices with the costs shown. Not a track record and not a forecast.",
-      "empty": "No presets in this build",
+      "empty": "No templates in this build",
       "noneOf": {
-        "dca": "No DCA preset passed the checks",
-        "grid": "No grid preset passed the checks"
+        "dca": "No DCA template passed the checks",
+        "grid": "No grid template passed the checks"
       },
       "testMean": "Test: mean per bot-month (a new 1000 USDT bot per pair each month)",
-      "testMeanNote": "Test = the last data window, held out while the preset was chosen. Every figure is per bot-month: a new 1000 USDT bot per pair each month, a cycle open at month end left to run on. Not one bot kept running.",
+      "testMeanNote": "Test = the last data window, held out while the template was chosen. Every figure is per bot-month: a new 1000 USDT bot per pair each month, a cycle open at month end left to run on. Not one bot kept running.",
       "ci95": "95% interval",
       "monthsPositive": "Months positive",
       "minBudgetShort": "from {{amount}} USDT",
@@ -2545,7 +2612,7 @@
         "failed": "Did not pass",
         "underReview": "Under review"
       },
-      "use": "Use preset",
+      "use": "Start on paper",
       "settings": "Settings",
       "none": "None",
       "on": "On",
@@ -2655,10 +2722,10 @@
         "collectingShort": "{{days}}/{{min}} d",
         "notTracked": "This template is not in the ghost track."
       },
-      "checksToWindow": "First test passed on the window to {{date}}. Under review.",
+      "checksToWindow": "Passed only with the previous stop rule (window to {{date}}). Under review.",
       "recheckBanner": "Under review. The first test (window to {{windowEnd}}) let cycles run past the month end. The status is read again with open cycles valued at each month's end. Not a guarantee.",
       "summary": {
-        "label": "Presets at a glance",
+        "label": "Templates at a glance",
         "passed": "Passed checks",
         "passedNote": "Every check on the test window",
         "review": "Under review",
@@ -2671,7 +2738,7 @@
       },
       "evidence": {
         "proven": "Under review",
-        "provenTip": "Passed its first test on its own major-coin list. Under review now that open cycles are valued at each month's end. Test record: ribqa.com/edge/tested",
+        "provenTip": "Has not passed a test with the current stop rule.",
         "experimental": "Experimental",
         "experimentalResult": "Experimental · TEST {{mean}} per bot-month",
         "experimentalTip": "Experimental: did not pass the first test, or was not part of it.",
@@ -2682,7 +2749,7 @@
         "pickOthers": "Every other template is experimental.",
         "pickAlso": "Also under review: {{names}}. Every other template is experimental.",
         "pickAlsoItem": "{{name}}, TEST {{mean}} per bot-month",
-        "pickUse": "Use {{name}}"
+        "pickUse": "Start {{name}} on paper"
       },
       "note": {
         "dca_long_steady": "Made for steady averaging on large coins, not for chasing a trend. A fall can last longer than the bot's budget."
@@ -2711,11 +2778,15 @@
         "failedNote": "This template did not pass its historical checks: it runs on paper so you can watch it.",
         "undoOpenCycle": "{{name}} is paused but was not deleted: it already opened a cycle. Close it with Stop and close position on its page."
       },
-      "useTip": "Creates a Paper bot from this template with a budget that fits your risk level, and starts it."
+      "useTip": "Creates a Paper bot from this template with a budget that fits your risk level, and starts it.",
+      "replaced": {
+        "note": "{{name}} is no longer offered for new bots. With the current stop rule it runs exactly like {{other}}. Bots already made from it keep working.",
+        "open": "Open {{other}}"
+      }
     },
     "notes": {
       "portfolioDdTripped": "Portfolio breaker tripped: cycles of the bots inside it closed. Re-arm from the next UTC day.",
-      "membershipInactive": "Membership inactive: no new cycles.",
+      "membershipInactive": "No new Live cycles: sign in with an active ribqa.com account.",
       "btcBreak": "Long hold on: new cycles held.",
       "btcDowntrend": "BTC close below its 50-day average: new cycles held.",
       "btcTrendUnknown": "BTC's 50-day average not read yet: new cycles held.",
@@ -2746,9 +2817,11 @@
       "liveExchangeCheckFailed": "The exchange could not be read; retrying.",
       "liveLeverageRejected": "The exchange refused isolated margin or the leverage for this symbol.",
       "liveOrderFailed": "The exchange refused the order.",
+      "liveOrderUnconfirmed": "The exchange did not confirm the order. The app reads the real position before it sends anything else.",
       "livePartialFailed": "A partial close failed on the exchange; retrying.",
       "liveCloseFailed": "The close failed on the exchange; retrying.",
       "liveProtectiveStopFailed": "The exchange stop could not be placed.",
+      "liveStopUnconfirmed": "The exchange did not confirm the stop move. The old stop stays in place; on the next pass the app checks the exchange before it sends anything.",
       "liveUnprotected": "No stop could be placed on the exchange and the close has not confirmed yet. Retrying; if it stays open, close it on Positions & orders → Exchange.",
       "liveStopFilled": "The exchange stop closed the position at the stop level.",
       "liveMissedOrders": "The exchange could not be reached for over 2 minutes. Meanwhile the bot's simulation filled orders that were never sent to the exchange, so the live bot stopped instead of catching up at today's price. Check its position on the exchange.",
@@ -2769,7 +2842,12 @@
       "waitingPriceCrossDown": "Started: waiting for price to fall to {{price}} or below",
       "pausedAfterStop": "Stopped at stop-loss: the bot paused. Press Resume to continue.",
       "pauseAfterStopFrom040": "From 0.4.0 this bot pauses after a stop-loss; press Resume to continue.",
-      "stopApplied": "Stop-loss added to the open cycle."
+      "stopApplied": "Stop-loss added to the open cycle.",
+      "bybitNeedsIsolatedMargin": "Real money stopped: the Bybit account's margin mode is not Isolated. Set it on bybit.com, then start the bot again. The app does not change it, because the setting covers all your Bybit positions.",
+      "bybitClassicAccount": "Real money stopped: this is a classic Bybit account. Upgrade it to a Unified Trading Account on bybit.com, set its margin mode to Isolated, then start the bot again.",
+      "bitgetUnifiedAccount": "Real money stopped: this Bitget account is a Unified Trading Account. The app needs an account in classic mode. Use a classic account, then start the bot again.",
+      "bitgetAccountSwitching": "Real money stopped: this Bitget account is switching account mode. Start the bot again once Bitget shows the switch as finished.",
+      "gateNotIsolated": "Real money stopped: Gate kept the position on cross margin after the app set its leverage. Set the futures margin mode to isolated on gate.com, then start the bot again."
     },
     "closed": {
       "line": "Cycle #{{seq}} closed ({{reason}}): {{result}}",
@@ -2845,7 +2923,7 @@
       "budgetCapInvalid": "Cap: above 0 and at most the level's cap.",
       "priceUnavailable": "No current price for this pair.",
       "portfolioDdTripped": "Portfolio breaker tripped. Re-arm from the next UTC day.",
-      "membershipInactive": "Membership inactive.",
+      "membershipInactive": "Live needs a signed-in, active ribqa.com account.",
       "storeReadFailed": "Could not read the strategy store.",
       "trailingAboveTp": "Trailing deviation: below the take profit.",
       "slInsideLadder": "Stop loss: the stop sits closer than the next safety order, so that order could never fill. Widen the stop or lower Max safety orders.",
@@ -2858,6 +2936,7 @@
       "liveNeedsStop": "Set a stop-loss, grid stop-out or drawdown stop first: the exchange stop rests there.",
       "liveSymbolBusy": "Another live bot or position already uses this symbol on the exchange.",
       "liveCloseFirst": "Close the bot's real position first, then go back to paper.",
+      "liveOffPending": "The exchange has not confirmed the bot's last order or stop yet. Wait a moment, then try again.",
       "liveOrderBelowMinNotional": "The bot's smallest order is under the exchange minimum ({{detail}} USDT) for this symbol.",
       "liveSymbolNotTrading": "This symbol is not trading on the exchange's futures market.",
       "liveExchangeCheckFailed": "The exchange could not be reached. Try again.",
@@ -2890,7 +2969,13 @@
       "gridStopDropsAllLevels": "Spacing too wide for this stop: the stop leaves no grid order on one side. Lower the leverage or use tighter spacing.",
       "stopPricePast": "Price is already past the stop level ({{price}}). Use Stop and close position, or wait.",
       "stopAlreadySet": "This bot already has a stop-loss.",
-      "stopRuleInvalid": "The stop could not be worked out for this bot."
+      "stopRuleInvalid": "The stop could not be worked out for this bot.",
+      "okxRegionMissing": "Choose the OKX site this key was made on. For a stored key: Settings, Exchange keys, Renew.",
+      "okxRegionRefused": "Keys from this OKX site are not supported: the app trades USDT perpetual futures on okx.com only.",
+      "okxTurkeyLiveClosed": "Real money on OKX is not yet available for residents of Türkiye. Paper trading works.",
+      "okxIsolatedRefused": "OKX would not use isolated margin on this account, so real money stays off. Check that the account is in Futures mode.",
+      "hlIsolatedRefused": "Hyperliquid would not use isolated margin on this account, so real money stays off.",
+      "liveVenueAccountRefused": "The exchange account cannot take this app's orders (account mode, verification level or region). Fix it on the exchange's site."
     },
     "leverageConfirm": {
       "title": "Liquidation possible, no stop",
@@ -2929,7 +3014,8 @@
         "title": "Before real money",
         "key": "A verified trade key for the exchange",
         "stop": "A stop loss, grid stop-out or drawdown stop",
-        "idle": "No open paper cycle"
+        "idle": "No open paper cycle",
+        "account": "A signed-in, active ribqa.com account"
       },
       "listLine": "Paper by default: simulated fills at live prices, fees included. Real money is opt-in per bot, and only on a venue whose order path passed its test-network run (Binance today).",
       "pilot": "Pilot, cycles left: {{count}}, at {{pct}}% of the simulated size. Ending it takes effect from the next cycle.",
@@ -3047,7 +3133,7 @@
       "droppedGridSell": "{{after}} of {{before}} sell levels above the start keep an order (the stop at {{stop}} comes before the rest)",
       "orders": "Orders",
       "manualOff": "Off: the stop below comes from the leverage. Turn this on to set your own.",
-      "historyPrevious": "Tested with the previous stop rule. The template results here were produced with each template's old stop, before the stop moved to the leverage rule. They have not been rerun yet.",
+      "historyPrevious": "Tested with the previous stop rule. Only the averages for months BTC rose and fell come from a newer run with the current rule.",
       "noSafetyOrders": "0 safety orders: the stop at {{stop}} comes before the first safety order, so the bot buys once and exits at its take profit or stop.",
       "sideLong": "Long side",
       "sideShort": "Short side",
@@ -3091,13 +3177,15 @@
     "keychainSaltMissing": "The vault salt is missing from this computer's keychain. This vault belongs to another device or user account.",
     "keychainReadFailed": "macOS did not let ribqa bot read the vault salt from the keychain. Unlock again, and when macOS asks, enter your Mac login password and choose Always Allow.",
     "keyNoFutures": "This key has no Futures permission. Enable Futures on the exchange, then add it again.",
+    "okxKeyUnknown": "OKX does not know this key on the site you chose. Check that the API key is complete and that you picked the site it was made on: a key from my.okx.com, app.okx.com or tr.okx.com does not work on okx.com.",
     "keyRejected": "The exchange rejected this API key and secret. Check for typos.",
     "keyRsaUnsupported": "RSA keys are not supported. Create a system-generated (HMAC) API key on the exchange, then add it again.",
     "sentinelUnreachable": "Could not reach ribqa.com. Check your connection.",
     "unexpectedResponse": "ribqa.com sent an unexpected response.",
     "serverRejected": "ribqa.com refused the request: {{detail}}",
     "requestFailed": "Request failed.",
-    "twoFactorUnsupported": "This account uses two-factor sign-in, which ribqa bot does not support yet.",
+    "twoFactorWrongCode": "That code is not right. Enter the current one from your authenticator app.",
+    "twoFactorExpired": "The sign-in timed out. Enter your password again.",
     "sessionExpired": "Your session expired. Sign in again.",
     "refreshFailed": "Could not refresh the session.",
     "accountLookupFailed": "Could not read your account.",
@@ -3261,6 +3349,7 @@
     "tvPriceGuardRange": "Price guard: {{detail}} %, above 0",
     "tvSettingsMissing": "The TradingView bot's settings are missing",
     "tvPassphraseTooLong": "Passphrase too long (at most {{detail}} characters)",
+    "tvPassphraseTooShort": "Passphrase too short. Use at least {{detail}} characters.",
     "tvPassphraseHashFailed": "Could not store the passphrase. Try again.",
     "tvOfflineAfterRange": "Offline delay: {{detail}} s",
     "tvStreamRead": "The TradingView event stream broke off; reading by poll",
@@ -3319,6 +3408,7 @@
     "cockpitAccountNetwork": "Account check failed (network)",
     "tvLiveNeedsPassphrase": "Set a passphrase before arming the TradingView bot on real money.",
     "tvPassphraseClearLive": "The passphrase cannot be cleared while the TradingView bot is on real money. Set a new one, or switch the bot to Paper first.",
+    "tvLivePassphraseRenew": "Real money needs a passphrase of at least 12 characters, and this one was saved before the app checked its length. Set it again in the bot's settings; if you change it, change it in your TradingView alerts too.",
     "pineClockUnknown": "Binance clock not read yet · the bar waits",
     "pineClockOff": "This computer's clock is {{detail}} s off Binance's · bars wait until the clock is corrected",
     "pineBotStopped": "The Pine bot was stopped · no new entry",
@@ -3329,7 +3419,36 @@
     "deleteExchangeOrders": "Delete refused: a stop or take-profit of this bot's closed position is still on the exchange. The app keeps cancelling it; try again once it is gone.",
     "deleteCheckFailed": "Delete refused: the record of real entries in flight could not be read.",
     "vaultRevealLockout": "Three wrong passwords. The vault is locked; unlock it to continue.",
-    "liveVaultLocked": "The vault is locked: unlock it, then try again."
+    "liveVaultLocked": "The vault is locked: unlock it, then try again.",
+    "dryRunTestnetOnly": "The testnet check runs only in the TESTNET build.",
+    "dryRunNoOrderVenue": "This exchange has no order path to check ({{detail}}).",
+    "dryRunBusy": "A testnet check is already running.",
+    "dryRunSymbolInUse": "A live DCA or Grid bot trades {{detail}} on this exchange. Stop it before the check.",
+    "dryRunNotTestnet": "Refused: the exchange client does not point at the test network ({{detail}}).",
+    "dryRunSaveFailed": "The report could not be saved ({{detail}}).",
+    "dryRunNoReport": "No testnet check report for this exchange yet.",
+    "okxRegionMissing": "Choose the OKX site this key was made on. For a stored key: Settings, Exchange keys, Renew.",
+    "okxRegionRefused": "Keys from this OKX site are not supported: the app trades USDT perpetual futures on okx.com only.",
+    "okxTurkeyLiveClosed": "Real money on OKX is not yet available for residents of Türkiye. Paper trading works.",
+    "okxIsolatedRefused": "OKX would not use isolated margin on this account, so real money stays off. Check that the account is in Futures mode.",
+    "hlIsolatedRefused": "Hyperliquid would not use isolated margin on this account, so real money stays off.",
+    "hlKeyMalformed": "This is not an API wallet private key (64 hex characters, 0x optional). Check what you pasted.",
+    "hlWalletMalformed": "This is not a wallet address (0x and 40 hex characters). Enter your Hyperliquid account's address.",
+    "hlMainWalletKey": "This is a wallet's own private key, not an API wallet key. Authorize an API wallet on hyperliquid.xyz and paste that key instead.",
+    "hlAgentNotApproved": "This API wallet is not authorized for that account. Authorize it on hyperliquid.xyz (More, then API) or check the wallet address.",
+    "hlAgentExpired": "This API wallet's authorization has expired. Authorize a new API wallet on hyperliquid.xyz.",
+    "hlWalletNotUser": "This address is not a Hyperliquid trading account (a vault, a sub-account, or no deposit yet). Enter your main account's address.",
+    "okxNeedsFuturesMode": "Set the OKX account mode to Futures mode, then add the key again.",
+    "okxNeedsNetMode": "Set the OKX position mode to Net mode (one-way), then add the key again.",
+    "okxNeedsKyc2": "OKX needs identity verification level 2 or higher for futures orders.",
+    "okxKeyCanWithdraw": "This OKX key can withdraw. Make a key with Read and Trade only.",
+    "okxKeyCannotTrade": "This OKX key has no Trade permission. Make a key with Read and Trade.",
+    "bybitNeedsIsolatedMargin": "Real money stays off: set your Bybit account's margin mode to Isolated on bybit.com, then try again. The app does not change it for you, because the setting covers all your Bybit positions.",
+    "bybitClassicAccount": "Real money stays off: this is a classic Bybit account. The app trades from a Unified Trading Account. Upgrade the account on bybit.com, set its margin mode to Isolated, then try again.",
+    "liveVenueAccountUnread": "Real money stays off: the exchange account could not be read. Check the connection and the key, then try again.",
+    "bitgetUnifiedAccount": "Real money stays off: this Bitget account is a Unified Trading Account. The app trades through Bitget's classic futures API, so it needs an account in classic mode. Use a classic account, then try again.",
+    "bitgetAccountSwitching": "Real money stays off: this Bitget account is switching account mode. Try again once Bitget shows the switch as finished.",
+    "gateNotIsolated": "Real money stays off: Gate kept this position on cross margin after the app set its leverage. Set the futures margin mode to isolated on gate.com, then try again."
   },
   "status": {
     "running": "Running",
@@ -3421,7 +3540,8 @@
       "liveBots": "Live bots (TradingView, Pine + DCA/Grid)",
       "venue": "Order path",
       "foreignTrades": "Foreign trades",
-      "keySafety": "Key IP restriction and age"
+      "keySafety": "Key IP restriction and age",
+      "venueAccount": "Account settings"
     },
     "codes": {
       "production": "Production",
@@ -3458,7 +3578,14 @@
       "watchOff": "Watch switched off",
       "keyNoIpRestriction": "No IP restriction: restrict the key to your IP on {{exchange}}",
       "keyOld": "Older than 90 days: rotate the key",
-      "keyNoIpAndOld": "No IP restriction and older than 90 days: restrict and rotate"
+      "keyNoIpAndOld": "No IP restriction and older than 90 days: restrict and rotate",
+      "accountReady": "As the app needs",
+      "accountUnread": "Account settings not readable",
+      "bybitNeedsIsolatedMargin": "Margin mode is not Isolated: set it on bybit.com",
+      "bybitClassicAccount": "Classic account: upgrade to Unified on bybit.com",
+      "bitgetUnifiedAccount": "Unified account: the app needs classic mode",
+      "bitgetAccountSwitching": "Account mode switch in progress",
+      "gateNotIsolated": "Position stayed on cross margin"
     },
     "exchange": "Exchange"
   },
@@ -3470,10 +3597,27 @@
     "sma50": "50-day average",
     "gap": "Distance to the average",
     "more": "How it is read",
-    "formNow": "BTC's daily close against its 50-day average: {{gap}}.",
-    "warn": {
-      "longBelow": "BTC's daily close is below its 50-day average ({{gap}}, {{days}} days) and this bot opens longs.",
-      "shortAbove": "BTC's daily close is above its 50-day average ({{gap}}, {{days}} days) and this bot opens shorts."
+    "fit": {
+      "warning": "Warning:",
+      "gainsRise": "This bot gains when the market rises.",
+      "gainsFall": "This bot gains when the market falls.",
+      "noSide": "This grid takes no side on the market.",
+      "below": "BTC is now below its 50-day average ({{gap}} at the last daily close).",
+      "above": "BTC is now above its 50-day average ({{gap}} at the last daily close).",
+      "unavailable": "BTC data is not available right now, so its place against the 50-day average is unknown.",
+      "test": "In our test ({{from}} to {{to}}) this template averaged {{rise}} in the {{riseMonths}} months BTC rose and {{fall}} in the {{fallMonths}} months BTC fell.",
+      "testBothLost": "In our test ({{from}} to {{to}}) this template lost on average either way: {{rise}} in the {{riseMonths}} months BTC rose and {{fall}} in the {{fallMonths}} months BTC fell.",
+      "basis": "This test used the current stop rule and counts every month equally. Whether a month rose or fell is known only after it ends.",
+      "table": "Test averages below: {{from}} to {{to}}. BTC rose in {{riseMonths}} of those months and fell in {{fallMonths}}.",
+      "short": {
+        "row": "Test average: {{rise}} in months BTC rose, {{fall}} in months BTC fell.",
+        "gainsRise": "Gains when the market rises.",
+        "gainsFall": "Gains when the market falls.",
+        "noSide": "Takes no side on the market.",
+        "below": "BTC is now below its 50-day average.",
+        "above": "BTC is now above its 50-day average.",
+        "unavailable": "BTC data is not available right now."
+      }
     },
     "gateOffer": "Hold new cycles while the close is below the average",
     "gateOn": "New cycles wait while the close is below the average.",
@@ -3768,7 +3912,7 @@
     "models": {
       "title": "Bot models and their test results",
       "template": "Template",
-      "proven": "Proven",
+      "proven": "Under review",
       "experimental": "Experimental",
       "universe": "Pairs",
       "btcOnly": "BTCUSDT only",
@@ -3780,8 +3924,8 @@
       "monthsValue": "{{pos}} of {{n}}",
       "testBots": "Test bots (n)",
       "worstDd": "Worst bot DD",
-      "ghost": "Ghost track",
-      "ghostTip": "Forward simulation from 8 Oct 2026, paper. Early: not comparable before 30 days.",
+      "ghost": "Since 8 Oct",
+      "ghostTip": "Ghost track: forward simulation from 8 Oct 2026, paper. Early: not comparable before 30 days.",
       "ghostValue": "{{ret}} ({{bots}} bots, {{cycles}} cycles)",
       "farm": "Bot farm",
       "farmTip": "The app's own engine on paper with simulated fills, unranked until its pre-registered gate passes.",
@@ -3790,7 +3934,7 @@
       "openHint": "Click a template's name to open it in New bot. You check and confirm every setting there."
     },
     "ghost": {
-      "title": "Ghost forward track",
+      "title": "Simulation since 8 Oct",
       "measuring": "Measuring: {{days}} of {{min}} days.",
       "notRanked": "Not ranked."
     },
@@ -3818,7 +3962,7 @@
       "impactTitle": "Measured impact ({{days}}-day window)",
       "impactMeasured": "After {{label}} news, BTC 24h: median {{median}}, up {{up}} (n={{n}}). Random hours: up {{base}}.",
       "noDifference": "No measurable difference.",
-      "differs": "Difference in mean: {{lo}} to {{hi}} (95% interval).",
+      "differs": "Likely difference in average: {{lo}} to {{hi}}.",
       "impactMeasuring": "{{label}}: measuring, {{n}} of {{needed}} stories.",
       "impactNone": "{{label}}: no data.",
       "impactUnavailable": "{{label}}: unavailable, {{reason}}",
@@ -3872,14 +4016,14 @@
       "chart_no_successful_read": "No successful chart read is stored.",
       "chart_read_too_old": "No successful chart read in the last {{max_age_h}} h (newest {{newest}}).",
       "chart_direction_withdrawn": "BTC direction calls were withdrawn on {{withdrawn_at}}: no model beat a constant range answer in the pre-registered test. Levels are still read.",
-      "ghost_path_not_configured": "The ghost track file is not configured on the server.",
-      "ghost_file_not_found": "The ghost track file was not found.",
-      "ghost_file_unreadable": "The ghost track file could not be read.",
-      "ghost_invalid_json": "The ghost track file is damaged.",
-      "ghost_version_unknown": "The ghost track file has version {{version}}, which the server does not read.",
-      "ghost_no_updated_at": "The ghost track file has no update time.",
-      "ghost_stale": "The ghost track was last updated {{updated_at}}, more than {{max_age_h}} h ago.",
-      "ghost_no_templates": "The ghost track lists none of the twelve templates.",
+      "ghost_path_not_configured": "The simulation file is not configured on the server.",
+      "ghost_file_not_found": "The simulation file was not found.",
+      "ghost_file_unreadable": "The simulation file could not be read.",
+      "ghost_invalid_json": "The simulation file is damaged.",
+      "ghost_version_unknown": "The simulation file has version {{version}}, which the server does not read.",
+      "ghost_no_updated_at": "The simulation file has no update time.",
+      "ghost_stale": "The simulation was last updated {{updated_at}}, more than {{max_age_h}} h ago.",
+      "ghost_no_templates": "The simulation lists none of the twelve templates.",
       "ghost_younger_than_min": "The forward track is younger than its {{min_days}}-day minimum: figures are early and not comparable.",
       "farm_not_started": "The bot farm has not started yet.",
       "farm_unreadable": "The bot farm export could not be read.",
@@ -3931,8 +4075,8 @@
     "text": {
       "unknown": "This explanation is not available in this app version.",
       "listJoin": " and ",
-      "proven_majors_v1": "Proven = {{names}} on the majors universe (top {{top}} USDT perpetuals by 90-day quote volume) only. Every other template is experimental, whatever its lab verdict. No template is suggested for today.",
-      "top30_worst_bot_v1": "{{name}} was measured on the five most traded USDT perpetuals. The same settings on the top {{top}}, per bot-month: train {{train}}, valid {{valid}}, test {{test}}; the worst bot drew down {{dd}}.",
+      "proven_majors_v1": "Under review: {{names}}, on the top {{top}} USDT perpetuals by 90-day volume. Every other template is experimental. No template is suggested for today.",
+      "top30_worst_bot_v1": "{{name}} was measured on the five most traded USDT perpetuals. The same settings on the top {{top}}, average per bot and month in the three test periods: {{train}}, {{valid}}, {{test}}; the worst bot fell {{dd}}.",
       "fixed_template_order_v1": "Templates are listed in fixed T01 to T12 order in every source and never sorted by a result.",
       "partial_month_open_v1": "The October re-run added a partial month ({{month}}, {{days}} days) in which every cycle was still open and the mean was negative, so 'every test month positive' did not hold; the checks are read again on a full month ({{next}}).",
       "btcd_shield_48h_v1": "Trend code of the math-core BTCD shield on 48 BTCUSDT 1h candles.",
@@ -3965,8 +4109,8 @@
     },
     "about": {
       "notAdvice": "Measured history and third-party reporting: not advice and not a forecast.",
-      "simulations": "Lab figures are historical simulations; the ghost track and the bot farm are paper simulations. None is a track record.",
-      "proven": "Treated as proven: only {{names}}, on the {{top}} most traded USDT perpetuals.",
+      "simulations": "Every figure here is a simulation: the lab's on past data, the one since 8 Oct and the bot farm's on current prices. None is a track record.",
+      "proven": "No template counts as proven. Under review: {{names}}, on the {{top}} most traded USDT perpetuals.",
       "wide": "On the {{top}} most traded, the same settings lost money in {{losing}} of {{splits}} splits and the worst bot drew down {{dd}}.",
       "noSuggestion": "No template is suggested for today: a test of choosing templates by market regime failed."
     },
@@ -4110,14 +4254,15 @@
     "label": "Mode",
     "paper": "Paper",
     "live": "Live",
-    "blockersTitle": "Live needs",
+    "blockersTitle": "Only Live needs these:",
     "blockers": {
       "futuresOnly": "Real money: Futures on Binance only",
       "tradingBlocked": "Risk settings or local data unreadable: no bot can start",
       "key": "A verified trade-only {{exchange}} key in the unlocked vault",
       "paperPositions": "Close this bot's paper positions first: paper and real money never share a bot",
       "stop": "A stop loss, grid stop-out or drawdown stop",
-      "tradeSignalsRetired": "New trade is Paper only: signals were retired, and the Futures bot no longer switches to real money."
+      "tradeSignalsRetired": "New trade is Paper only: signals were retired, and the Futures bot no longer switches to real money.",
+      "account": "A signed-in, active ribqa.com account"
     },
     "terms": {
       "orders": "Orders",
@@ -4141,7 +4286,7 @@
       "stoppedState": "Stopped",
       "positionsStay": "Open real positions stay under their exchange stops. Close them on Positions & orders → Exchange.",
       "stopAll": "Stop new entries on all Live bots",
-      "stopAllBody": "Every Live bot is disarmed and opens nothing new: no new entries, no new DCA or Grid cycles, no orders that add to a position. A new start needs LIVE. Nothing is closed: open real positions stay on the exchange under their stops, and a DCA or Grid cycle still closes at its take profit or stop. To close a position now, use Positions & orders → Exchange.",
+      "stopAllBody": "Every Live bot is disarmed and opens nothing new. A new start needs LIVE. Nothing is closed: open real positions stay on the exchange under their stops, and a DCA or Grid cycle still closes at its take profit or stop. To close a position now, use Positions & orders → Exchange.",
       "stopped": "Stopped: {{count}}",
       "tooltipNone": "No live bot running. Start a bot in Live mode to place real orders.",
       "closeWhere": "Close positions on Positions & orders → Exchange"
@@ -4165,7 +4310,7 @@
     "startLive": "Start with real money",
     "restartNote": "After a restart this bot comes back stopped and asks for LIVE again.",
     "strategy": {
-      "createNote": "Create checks the key, venue, symbol and minimum order, shows the money at risk and asks for LIVE. Nothing is saved if a check fails.",
+      "createNote": "Create checks the key, exchange, symbol and minimum order, shows the money at risk and asks you to type LIVE. Nothing is saved if a check fails.",
       "createTitle": "New Live bot: {{name}}",
       "mirrorNote": "Every buy and sell this bot simulates on {{symbol}} is sent as a market order, isolated margin. A stop stays on the exchange. After a restart the bot comes back stopped and asks for LIVE again.",
       "createLive": "Create Live bot",
@@ -4240,7 +4385,7 @@
     "priceGuardHint": "Refuse an entry when the live price moved more than this from the alert's price.",
     "requirePrice": "Require price in the alert",
     "requirePriceLive": "Recommended for Live: without price the price guard cannot run.",
-    "passphraseHint": "Kept as a salted hash only; the alert's passphrase must match.",
+    "passphraseHint": "The app keeps only a hash of it. The alert, passphrase included, passes through ribqa.com and is kept there for about 7 days. The alert's passphrase must match.",
     "passKeep": "Keep",
     "passNone": "None",
     "passSet": "Set new",
@@ -4257,7 +4402,7 @@
       "stale": "Stale window: {{min}} to {{max}} s",
       "guard": "Price guard: above 0, at most {{max}}%",
       "allowList": "Allow list: USDT pairs only, e.g. BTCUSDT",
-      "passphrase": "Passphrase: 1 to 64 characters",
+      "passphrase": "Passphrase: {{min}} to {{max}} characters",
       "budgetEmpty": "Enter a budget (minimum {{min}} USDT)",
       "budgetBelow": "Minimum {{min}} USDT needed: one alert at max size ({{size}} USDT, {{leverage}}x) holds that much margin",
       "sizeEmpty": "Enter a size (minimum {{min}} USDT)"
@@ -4274,32 +4419,70 @@
       "invalid": "Enter a USDT pair, e.g. BTCUSDT"
     },
     "passphraseLiveRequired": "Real money needs a passphrase. Set one below before typing LIVE.",
+    "passphraseRenewLive": "Real money needs a passphrase of at least 12 characters. This one was saved before the app checked its length: set it again before typing LIVE.",
     "passphrasePaperWarn": "No passphrase: anyone with the webhook URL can send alerts to this bot."
   },
   "venues": {
     "title": "Venues",
     "col": {
       "venue": "Exchange",
-      "margin": "Margin",
       "prices": "Prices",
       "account": "Account",
       "orders": "Orders",
       "testnet": "Testnet",
-      "live": "Live"
+      "live": "Live",
+      "check": "Testnet check",
+      "trigger": "Stop trigger"
     },
     "tip": {
       "account": "Reading the account needs a key the vault can verify as trade-only (no withdrawals, no transfers).",
-      "orders": "The order path is built in the app. It has not traded real money anywhere but Binance."
+      "orders": "The order path is built in the app. It has not traded real money anywhere but Binance.",
+      "check": "Ten steps on the exchange's test network with a small BTCUSDT position: account settings, entry, stop, stop move, stop move after a restart, add, reduce, close, a second entry with its own stop, close. Each step is read back from the exchange.",
+      "trigger": "The price the exchange fires the stop and take-profit on, as the app sends it. Last price wherever the exchange offers it; Hyperliquid fires on its mark price only.",
+      "margin": "The coin after each name is what its perpetuals are margined and settled in. Signals are USDT pairs; on a USDC or USD venue the same coin's perpetual is traded, at a small price difference."
     },
     "yes": "Yes",
     "no": "No",
     "built": "Built",
     "live": {
-      "verified": "Live: verified",
-      "notVerified": "Live: not yet verified on testnet",
-      "paperOnly": "Price data · Paper only"
+      "verified": "Verified",
+      "notVerified": "Not verified: testnet check pending",
+      "paperOnly": "Price data · Paper only",
+      "noTestNetwork": "No test network: paper only",
+      "notInRelease": "Not in this release: paper only"
     },
-    "note": "15 venues: 8 have an order path, and each goes live only after it passes a full run on its exchange's test network (entry, stop, stop move, add, reduce, close) and a release switches it on; Binance has passed. The other 7 give price data and paper trading. Until a venue is live, its key reads the account and closes positions, and bots run paper."
+    "note": "{{total}} venues: {{orders}} with an order path, {{paper}} with price data and paper trading only. A venue goes live after it passes a full run on its exchange's test network and a release switches it on. Until then its key reads the account and closes positions, and bots run paper.",
+    "dryRun": {
+      "run": "Run testnet check",
+      "running": "Running",
+      "passed": "Passed 10/10",
+      "failedAt": "Failed at step {{n}}",
+      "notRun": "Not run",
+      "busy": "A check is already running.",
+      "pass": "Pass",
+      "fail": "Fail",
+      "cleanup": "Cleanup",
+      "orders": "Orders",
+      "error": "Exchange error",
+      "reportTitle": "{{venue}}: {{passed}} of {{total}} steps passed · {{when}}",
+      "meta": "{{symbol}} · leg {{qty}} at {{price}} · {{hosts}} · app {{version}}",
+      "step": {
+        "account": "Account, margin, leverage",
+        "entry": "Market entry",
+        "stop": "Protective stop",
+        "stopMove": "Stop move",
+        "restartMove": "Restart, then stop move",
+        "add": "Add",
+        "reduce": "Reduce",
+        "close": "Close",
+        "secondCycle": "Second cycle",
+        "finalClose": "Final close"
+      }
+    },
+    "trigger": {
+      "last": "Last price",
+      "mark": "Mark price"
+    }
   },
   "botsPine": {
     "script": "Script",
@@ -4512,6 +4695,8 @@
     "resume": "Resume",
     "startTip": "Starts the bot. It opens new entries by its settings.",
     "pause": "Pause new entries",
+    "stop": "Stop",
+    "stopTip": "Stops the bot. It opens nothing until you start it again.",
     "pauseTip": "No new cycles. An open cycle stays managed: its take profit and stop stay in place.",
     "pauseTipDesk": "No new entries. Open positions stay managed under their stop and target.",
     "armAndStart": "Arm and start",
@@ -4571,7 +4756,8 @@
       "vault": "Vault unlocked",
       "key": "Trade key for {{exchange}} saved",
       "venue": "{{exchange}} ready for live orders",
-      "data": "Market data healthy (trading not blocked)"
+      "data": "Market data healthy (trading not blocked)",
+      "account": "Signed in to ribqa.com with an active account"
     },
     "loading": "The bot's settings are still loading. Try again in a moment.",
     "deleting": "Deleting {{name}}…",

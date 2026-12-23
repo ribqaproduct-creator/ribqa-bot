@@ -2,6 +2,7 @@
 //! and the daily-loss kill-switch. The tick loop lives in `engine/`; this file
 //! is state + lifecycle only (SRP).
 
+pub(crate) mod account_gate;
 mod close_claim;
 mod commands;
 pub(crate) mod delete;
@@ -15,6 +16,7 @@ pub mod model;
 pub(crate) mod pinebot;
 pub(crate) mod strategy;
 pub mod strategy_live;
+pub(crate) mod venue_dryrun;
 
 pub(crate) use commands::{apply_config, KeepLive};
 pub use commands::LIVE_CONFIRMATION;
@@ -215,9 +217,9 @@ impl BotManager {
     }
 
     /// Starts a bot. Refused while today's kill-switch is tripped (manual
-    /// restart only after the next UTC day begins), for a Live bot not armed
-    /// this session (typed LIVE first), and while the risk settings or the
-    /// store could not be read.
+    /// restart only after the next UTC day begins), for a Live bot without an
+    /// active account or not armed this session (typed LIVE first), and while
+    /// the risk settings or the store could not be read.
     pub fn start(&self, app: AppHandle, kind: BotKind) -> Result<(), String> {
         if let Some(code) = retired::start_refusal(kind) {
             return Err(code.to_string());
@@ -229,6 +231,9 @@ impl BotManager {
             return Err("botNotConfigured".to_string());
         };
         if let Some(code) = start_mode_refusal(&cfg) {
+            return Err(code.to_string());
+        }
+        if let Some(code) = account_gate::refusal(Some(cfg.live || cfg.mode == TradeMode::Live), account_gate::account_active(&app)) {
             return Err(code.to_string());
         }
         if let Some(code) = crate::app::data_health::trading_blocked(&app) {

@@ -1,0 +1,49 @@
+.ae-signin {
+  position: fixed;
+  inset: 0;
+  width: min(380px, calc(100vw - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  overflow: visible;
+}
+.ae-signin:modal {
+  overscroll-behavior: contain;
+}
+.ae-signin::backdrop {
+  background: var(--scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.ae-signin .ae-login {
+  background: var(--bg);
+  border-color: var(--border-strong);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.ae-signin .ae-login__head {
+  padding-right: var(--space-6);
+}
+.ae-signin__close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.ae-signin__close:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ae-signin__close:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}

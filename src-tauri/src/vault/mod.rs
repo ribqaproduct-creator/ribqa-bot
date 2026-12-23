@@ -40,6 +40,7 @@ pub use commands::restore_idle_minutes;
 pub use watchdog::spawn_idle_watchdog;
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use base64::engine::general_purpose::STANDARD as B64;
@@ -50,7 +51,7 @@ use crate::app::keychain::{self, OsKeychain, SecretStore};
 use crate::exchange::Ed25519Pending;
 use idle::IdleTimer;
 use model::{
-    CredentialMeta, CredentialPermission, ExchangeCredential, KdfParams, RevealedCredential, VaultFile,
+    CredentialMeta, CredentialPermission, ExchangeCredential, KdfParams, LockReason, RevealedCredential, VaultFile,
     VaultState, VaultStatus,
 };
 
@@ -91,6 +92,12 @@ pub struct VaultManager {
     pending_ed25519: Mutex<Option<Ed25519Pending>>,
     /// Wrong passwords given to `reveal` since the last unlock.
     reveal_failures: Mutex<u32>,
+    /// Why the vault locked itself, for the unlock screen (`VaultStatus`).
+    lock_reason: Mutex<Option<LockReason>>,
+    /// The vault locked itself and the UI was not told yet. Any credential
+    /// read can be the call that expires the session, and those have no
+    /// `AppHandle` to emit with: the next watchdog tick reports it.
+    unannounced: AtomicBool,
 }
 
 /// Facts read back from the exchange when a stored key is checked again.
@@ -115,6 +122,8 @@ impl VaultManager {
             idle,
             pending_ed25519: Mutex::new(None),
             reveal_failures: Mutex::new(0),
+            lock_reason: Mutex::new(None),
+            unannounced: AtomicBool::new(false),
         }
     }
 
@@ -175,19 +184,18 @@ impl VaultManager {
     /// The single expiry rule, applied to an already-held guard.
     ///
     /// Assigns `None` directly instead of calling `self.lock()`, which would
-    /// deadlock on the guard the caller is holding. Returns whether THIS call is
-    /// what locked the vault, so the watchdog tells the UI once rather than
-    /// every minute.
-    fn expire_if_idle(&self, guard: &mut Option<Session>) -> bool {
+    /// deadlock on the guard the caller is holding. Leaves `unannounced` set,
+    /// so the watchdog tells the UI once whichever call did the locking.
+    fn expire_if_idle(&self, guard: &mut Option<Session>) {
         let Some(session) = guard.as_ref() else {
-            return false;
+            return;
         };
         // A vault that holds no key has nothing in memory to protect. Locking
         // it would only take the desk, and any half-filled form, away from a
         // paper user in the middle of their work.
         // The budget applies again from the first key: adding it is a use.
         if session.creds.is_empty() || !self.idle.expired() {
-            return false;
+            return;
         }
         // Dropping the session zeroizes: the key is `Zeroizing` and every
         // `ExchangeCredential` wipes itself in its own `Drop`. This changes WHEN
@@ -197,15 +205,22 @@ impl VaultManager {
         // Its own mutex, never held while the session lock is taken: no
         // deadlock with the guard above.
         self.discard_ed25519();
-        true
+        self.set_lock_reason(Some(LockReason::Idle));
+        self.unannounced.store(true, Ordering::Relaxed);
+    }
+
+    fn set_lock_reason(&self, reason: Option<LockReason>) {
+        *self.lock_reason.lock().expect("vault mutex") = reason;
+        self.unannounced.store(false, Ordering::Relaxed);
     }
 
     /// Locks the vault if its idle budget is spent — the watchdog's whole job.
     ///
-    /// True only on the tick that actually locked, never on the ones after it.
+    /// True once per auto-lock, also when a credential read got there first.
     pub fn lock_if_idle(&self) -> bool {
         let mut guard = self.session.lock().expect("vault mutex");
-        self.expire_if_idle(&mut guard)
+        self.expire_if_idle(&mut guard);
+        self.unannounced.swap(false, Ordering::Relaxed)
     }
 
     /// Records user activity in the window (`vault_touch`): "idle" means the
@@ -215,17 +230,15 @@ impl VaultManager {
     ///
     /// Not `use_session`: activity must not wake a vault whose budget is
     /// already spent. The expiry rule runs first, so coming back after the
-    /// budget locks instead of reviving the session. True only when THIS call
-    /// locked (the caller then tells the UI, like the watchdog).
+    /// budget locks instead of reviving the session. True when an auto-lock is
+    /// still to be told to the UI (the caller does, like the watchdog).
     pub fn touch_if_unlocked(&self) -> bool {
         let mut guard = self.session.lock().expect("vault mutex");
-        if self.expire_if_idle(&mut guard) {
-            return true;
-        }
+        self.expire_if_idle(&mut guard);
         if guard.is_some() {
             self.idle.touch();
         }
-        false
+        self.unannounced.swap(false, Ordering::Relaxed)
     }
 
     /// Report lifecycle state without touching secrets.
@@ -243,6 +256,7 @@ impl VaultManager {
                 state: VaultState::Unlocked,
                 credential_count: s.creds.len(),
                 idle_timeout_minutes: self.idle.budget_minutes(),
+                lock_reason: None,
             },
             None => VaultStatus {
                 state: if path.exists() {
@@ -252,6 +266,7 @@ impl VaultManager {
                 },
                 credential_count: 0,
                 idle_timeout_minutes: self.idle.budget_minutes(),
+                lock_reason: *self.lock_reason.lock().expect("vault mutex"),
             },
         }
     }
@@ -284,6 +299,7 @@ impl VaultManager {
         let check = salt_check(&salt);
         persist(path, &key, &params, &creds, Some(&check))?;
         *self.use_session() = Some(Session { key, params, creds, salt_check: Some(check) });
+        self.set_lock_reason(None);
         Ok(())
     }
 
@@ -350,6 +366,7 @@ impl VaultManager {
             let _ = persist(path, &session.key, &session.params, &session.creds, session.salt_check.as_deref());
         }
         *self.use_session() = Some(session);
+        self.set_lock_reason(None);
         *self.reveal_failures.lock().expect("vault mutex") = 0;
         Ok(())
     }
@@ -369,6 +386,13 @@ impl VaultManager {
         // Clear, not touch: a locked vault has nothing left to expire, and a
         // stale stamp would have every watchdog tick believe it had work to do.
         self.idle.clear();
+        self.set_lock_reason(None);
+    }
+
+    /// `lock` after too many wrong passwords in the Show key dialog.
+    pub fn lock_after_wrong_passwords(&self) {
+        self.lock();
+        self.set_lock_reason(Some(LockReason::WrongPassword));
     }
 
     /// Destroys the vault entirely: locks the session, deletes `vault.edge`,
@@ -931,6 +955,7 @@ mod tests {
             key_type: Default::default(),
             exchange_created_at: None,
             ip_restricted: None,
+            region: None,
         }
     }
 
@@ -1064,6 +1089,35 @@ mod tests {
 
         assert!(m.credential("binance").is_none(), "expired means expired");
         assert_eq!(m.list().unwrap_err(), "vaultLocked");
+    }
+
+    #[test]
+    fn a_lock_made_by_a_credential_read_is_still_reported_once() {
+        // The foreign-trade check reads the key every minute and can reach
+        // the spent budget before the watchdog: without the report the desk
+        // stayed on screen with every key read failing.
+        let (m, clock) = manager(1_000);
+        unlocked(&m, &["main"]);
+        clock.advance(1_000);
+        assert!(m.credential_quiet("binance").is_none());
+        assert!(m.lock_if_idle(), "the watchdog reports it");
+        assert!(!m.lock_if_idle(), "once");
+    }
+
+    #[test]
+    fn the_status_says_why_the_vault_locked_itself() {
+        let path = std::env::temp_dir(); // exists: a locked vault, not an absent one
+        let (m, clock) = manager(1_000);
+        unlocked(&m, &["main"]);
+        assert_eq!(m.status(&path).lock_reason, None);
+        clock.advance(1_000);
+        assert!(m.lock_if_idle());
+        assert_eq!(m.status(&path).state, VaultState::Locked);
+        assert_eq!(m.status(&path).lock_reason, Some(LockReason::Idle));
+        m.lock_after_wrong_passwords();
+        assert_eq!(m.status(&path).lock_reason, Some(LockReason::WrongPassword));
+        m.lock();
+        assert_eq!(m.status(&path).lock_reason, None, "the user locked it");
     }
 
     #[test]
@@ -1353,6 +1407,8 @@ mod tests {
         let (m, _c) = manager(60_000);
         m.set_idle_minutes(5);
         assert_eq!(m.status(Path::new("no-such.edge")).idle_timeout_minutes, 5);
+        m.set_idle_minutes(0);
+        assert_eq!(m.status(Path::new("no-such.edge")).idle_timeout_minutes, 0, "never");
     }
 
     // ---- keychain entries per build ----

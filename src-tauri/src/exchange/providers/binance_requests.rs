@@ -133,13 +133,22 @@ pub fn isolated_margin_query(symbol: &str, ts: u64) -> String {
 
 /// Reduce-only MARKET close of `qty` (a partial, or the final close).
 /// `reduceOnly=true` means a stale quantity can shrink the position but never
-/// flip it into the opposite direction.
-pub fn reduce_market_query(symbol: &str, long: bool, qty: f64, ts: u64) -> String {
+/// flip it into the opposite direction. `client_id`: `close_client_id`.
+pub fn reduce_market_query(symbol: &str, long: bool, qty: f64, client_id: &str, ts: u64) -> String {
     format!(
-        "symbol={symbol}&side={}&type=MARKET&quantity={}&reduceOnly=true&newOrderRespType=RESULT&timestamp={ts}",
+        "symbol={symbol}&side={}&type=MARKET&quantity={}&reduceOnly=true&newClientOrderId={client_id}&newOrderRespType=RESULT&timestamp={ts}",
         Side::closing(long).as_str(),
         format_decimal(qty)
     )
+}
+
+/// A new client id for one reduce-only close (F17): "aeclose" + 24 hex, 31
+/// characters of Binance's 36. A close whose answer was lost is then known
+/// as the app's by `client_id_owner` (also in earlier versions), and never
+/// taken for an entry: it has neither an entry's UUID shape nor its record.
+pub fn close_client_id() -> String {
+    let hex = uuid::Uuid::new_v4().simple().to_string();
+    format!("{ENTRY_CLIENT_PREFIX}close{}", &hex[..24])
 }
 
 /// Exchange-side stop or take-profit with `closePosition=true`: no quantity,
@@ -268,13 +277,27 @@ mod tests {
     #[test]
     fn reduce_market_is_reduce_only_on_the_closing_side() {
         assert_eq!(
-            reduce_market_query("ETHUSDT", true, 0.015, TS),
-            "symbol=ETHUSDT&side=SELL&type=MARKET&quantity=0.015&reduceOnly=true&newOrderRespType=RESULT&timestamp=1758100000000"
+            reduce_market_query("ETHUSDT", true, 0.015, "aecloseX", TS),
+            "symbol=ETHUSDT&side=SELL&type=MARKET&quantity=0.015&reduceOnly=true&newClientOrderId=aecloseX&newOrderRespType=RESULT&timestamp=1758100000000"
         );
         assert_eq!(
-            reduce_market_query("ETHUSDT", false, 0.015, TS),
-            "symbol=ETHUSDT&side=BUY&type=MARKET&quantity=0.015&reduceOnly=true&newOrderRespType=RESULT&timestamp=1758100000000"
+            reduce_market_query("ETHUSDT", false, 0.015, "aecloseX", TS),
+            "symbol=ETHUSDT&side=BUY&type=MARKET&quantity=0.015&reduceOnly=true&newClientOrderId=aecloseX&newOrderRespType=RESULT&timestamp=1758100000000"
         );
+    }
+
+    // F17: a close whose answer was lost raised the foreign-trade alarm and
+    // stopped every bot from opening.
+    #[test]
+    fn a_close_carries_an_id_the_foreign_trade_check_knows_as_the_apps() {
+        use crate::exchange::providers::binance_income::{client_id_owner, ClientIdOwner};
+        let id = close_client_id();
+        assert!(id.len() <= 36 && id.chars().all(|c| c.is_ascii_alphanumeric()), "Binance's rule: {id}");
+        assert_eq!(client_id_owner(&id), ClientIdOwner::App, "{id}");
+        assert!(!crate::bot::engine::reconcile::is_own_client_id(&id, &[]), "never taken for an entry");
+        assert_ne!(id, close_client_id(), "each part of a split close is its own order");
+        let sent = include_str!("../live_orders.rs");
+        assert!(sent.contains("reduce_market_query(symbol, long, qty, &q::close_client_id(), now())"));
     }
 
     #[test]

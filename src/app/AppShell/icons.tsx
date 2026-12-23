@@ -1,6 +1,6 @@
 /** Line icons for the shell (16px, currentColor). Decorative: always aria-hidden. */
 
-const paths: Record<string, string> = {
+const paths = {
   dashboard: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
   bots: "M7 8h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3zM12 4v4M9 13h.01M15 13h.01",
   dca: "M4 6h16M6 10h12M8 14h8M10 18h4",
@@ -37,6 +37,7 @@ const paths: Record<string, string> = {
   archive: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   checklist: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
+  account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6",
   chat: "M4 5h16v11H9l-5 4z",
   more: "M5 11.2a.8.8 0 1 1 0 1.6a.8.8 0 1 1 0-1.6zM12 11.2a.8.8 0 1 1 0 1.6a.8.8 0 1 1 0-1.6zM19 11.2a.8.8 0 1 1 0 1.6a.8.8 0 1 1 0-1.6z",
 };

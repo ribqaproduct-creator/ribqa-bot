@@ -15,7 +15,7 @@ Jede Seite hat denselben Aufbau:
 - **Mitte:** die eigentliche Arbeit der Seite: Tabellen, Formulare, Diagramme.
 - **Rechter Bereich:** Zusammenfassungen und Status. In einem schmalen Fenster wird der rechte Bereich ausgeblendet; die Schaltfläche **Zusammenfassungsbereich** in der Kopfzeile öffnet ihn.
 - **Kopfzeile (oben):** Seitentitel und Schaltflächen, die Modus-Kennzeichnung (**Simulation** oder **Simulation** + **LIVE**), das Abzeichen **Testnet-Börse**, wenn das Testnet genutzt wird, der Chip **BTC 30 T** (siehe [BTC und sein 50-Tage-Durchschnitt](#/faq?s=market-trend)), die Alert-Glocke, die Verbindungs-Chips für Börse und ribqa.com sowie Ihr Konto.
-- **Statusleiste (unten):** Börsenverbindungen und die langsamste Latenz, die Verbindung zu ribqa.com, der BTC-Kurs, der Tresor (entsperrt oder gesperrt), die Mitgliedschaft und die Versionsnummer.
+- **Statusleiste (unten):** Börsenverbindungen und die langsamste Latenz, die Verbindung zu ribqa.com, der BTC-Kurs, der Tresor (entsperrt oder gesperrt), die Mitgliedschaft (ohne Konto **Nicht angemeldet**) und die Versionsnummer.
 
 **Ist die Kennzeichnung „Simulation“ eine Schaltfläche?** Nein, sie zeigt nur an. Dort steht **Simulation**, wenn alle Bots in der Simulation handeln, und **Simulation** + **LIVE**, wenn mindestens ein Bot mit Echtgeld handelt. Echtgeld wird pro Bot eingeschaltet.
 
@@ -23,7 +23,7 @@ Jede Seite hat denselben Aufbau:
 
 **Was bedeutet die Zahl an der Alert-Glocke?** Ungelesene Alerts: Budget- oder Positionslimits voll, Stop-Loss ausgelöst, Trades geschlossen, heute geschlossene DCA-/Grid-Zyklen, durch einen Stop geschlossene DCA-/Grid-Zyklen, ein beendeter DCA-/Grid-Bot, automatische Tresorsperre, Server nicht erreichbar, das Einschalten der **Long-Pause**. Welche Alerts Sie bekommen, wählen Sie unter **Einstellungen → Benachrichtigungen**.
 
-**Was bedeuten die Zahlen und Punkte in der Seitenleiste?** Die Zahl neben einem Bot-Menü ist die Anzahl der aktiven Bots. Die Zahl neben **Positionen & Orders** zählt offene Positionen und offene Zyklen. Ein Punkt neben **Risiko & Schutz** heißt, dass der Tagesstopp ausgelöst hat oder die **Long-Pause** aktiv ist oder keinen Wert hat; ein **LIVE**-Chip dort heißt, dass mindestens ein Bot mit Echtgeld handelt.
+**Was bedeuten die Zahlen und Punkte in der Seitenleiste?** Die Zahl neben einem Bot-Menü ist die Anzahl der aktiven Bots. Die Zahl neben **Positionen & Orders** zählt offene Positionen und offene Zyklen. Ein Punkt neben **Risiko & Schutz** heißt, dass der Tagesstopp ausgelöst hat oder die **Long-Pause** aktiv ist oder keinen Wert hat, während ein TradingView- oder Pine-Bot läuft; ein **LIVE**-Chip dort heißt, dass mindestens ein Bot mit Echtgeld handelt.
 
 **Was passiert, wenn ich das Fenster schließe?** Das Fenster wird ausgeblendet, und die App läuft im Infobereich der Taskleiste weiter (unter macOS in der Menüleiste), sodass die Bots weiter handeln. Beim ersten Mal weist ein Hinweis darauf hin. Klicken Sie auf das Symbol oder wählen Sie in seinem Menü **ribqa bot öffnen**, um das Fenster zurückzuholen. Um die App zu beenden, wählen Sie **Beenden** in diesem Menü.
 
@@ -31,7 +31,7 @@ Jede Seite hat denselben Aufbau:
 
 **Wie ändere ich das Design oder klappe die Seitenleiste ein?** Die Design-Schaltfläche unten in der Seitenleiste wechselt zwischen Hell → Dunkel → Hoher Kontrast → System. Der Pfeil daneben klappt die Seitenleiste ein; {{mod}}+B tut dasselbe.
 
-**Warum erscheint der Sperrbildschirm?** Der Tresor (der verschlüsselte Speicher Ihrer Börsenschlüssel) sperrt sich nach einer festgelegten Zeit ohne Aktivität selbst: keine Maus-, Tastatur- oder Scroll-Eingabe im Fenster. Ein Tresor ohne Schlüssel bleibt entsperrt. Die Bots laufen weiter, während er gesperrt ist; die Sperre schützt nur die Oberfläche und die Schlüssel. Die Dauer wählen Sie unter **Einstellungen → Börsenschlüssel → Automatische Sperre**: von 5 Min. bis 1 Monat. Solange Echtgeld in einer offenen Position steckt, sperrt sich der Tresor nicht selbst.
+**Warum erscheint der Sperrbildschirm?** Der Tresor (der verschlüsselte Speicher Ihrer Börsenschlüssel) sperrt sich nach einer festgelegten Zeit ohne Aktivität selbst: keine Maus-, Tastatur- oder Scroll-Eingabe im Fenster. Ein Tresor ohne Schlüssel bleibt entsperrt. Die Bots laufen weiter, während er gesperrt ist; die Sperre schützt nur die Oberfläche und die Schlüssel. Die Dauer wählen Sie unter **Einstellungen → Börsenschlüssel → Automatisch sperren nach**: von 5 Min. bis 1 Monat. Solange Echtgeld in einer offenen Position steckt, sperrt sich der Tresor nicht selbst.
 
 **Was passiert, wenn ich die App ein zweites Mal öffne?** Es läuft nur eine Instanz. Ein erneutes Öffnen holt das offene Fenster nach vorn. Der TESTNET-Build und der Release-Build sind getrennte Apps und können nebeneinander laufen.
 
@@ -41,7 +41,7 @@ Die Übersicht zeigt auf einem Bildschirm, was läuft, was es verdient oder verl
 
 - **Linker Bereich:** **Bereich** (aktive Simulations- und Live-Bots), **Bots** (wie viele von jedem Typ laufen) und die Karte **Long-Pause**.
 - **Mitte:**
-  - Checkliste **Erste Schritte**: bei ribqa.com angemeldet, ein Bot eingerichtet, ein Bot aktiv. Ein DCA- oder Grid-Bot erledigt die Bot-Schritte. Gibt es noch keinen Bot, verweist sie auf DCA Long Klassisch, eine Vorlage, die ihren Test bestanden hat. Ist alles erledigt, entfernt **Checkliste ausblenden** sie.
+  - Checkliste **Erste Schritte**: ein Bot eingerichtet, ein Bot aktiv. Ein DCA- oder Grid-Bot erledigt beide Schritte. Gibt es noch keinen Bot, verweist sie auf DCA Long Klassisch, eine Vorlage, die ihren Test bestanden hat. Ist alles erledigt, entfernt **Checkliste ausblenden** sie.
   - Kacheln: **Offener PnL jetzt**, **Heute realisiert**, **Netto-PnL, gesamt**, **Genutztes Tagesverlustlimit**, **Eingesetztes Kapital**.
   - Tabelle **Bot-Performance**: jeder Bot mit seinem Zustand, was er offen hat, **Offener PnL** (was ein Schließen von allem jetzt verbuchen würde), **Realisiert** (geschlossene Trades oder Zyklen, nach Gebühren), **Gesamt** (beides zusammen: ob der Bot im Plus oder im Minus liegt) und seiner **Bilanz**. Jeder Bot lässt sich hier starten und stoppen.
   - **Offene Positionen**: die offenen Simulationspositionen zum letzten Kurs, die schlechteste zuerst, mit dem Balken **Stop → Ziel**.
@@ -77,8 +77,9 @@ Der Chip **BTC 30 T** in der oberen Leiste und der Bereich **BTC und sein 50-Tag
 - **Der Chip:** BTCs letzter Tagesschluss im Vergleich zum Schluss 30 Tage davor, in %. Ein Klick öffnet Alle Bots.
 - **Der Bereich:** der letzte Tagesschluss, der **50-Tage-Durchschnitt**, der **Abstand zum Durchschnitt** (wie weit der Schluss darüber oder darunter liegt) und die **Änderung, letzte 30 Tage**.
 - **Quelle:** tägliche BTC/USDT-Schlusskurse von Binance Spot, alle 15 Minuten gelesen.
-- **In den Erstellungsformularen für DCA und Grid:** Ein Hinweis zeigt, wo der BTC-Tagesschluss im Verhältnis zu seinem 50-Tage-Durchschnitt liegt. Er warnt, wenn der Bot nur Longs eröffnet, während der Schluss unter dem Durchschnitt liegt, oder nur Shorts, während er darüber liegt. Die Seite wechselt erst nach 2 Tagesschlüssen in Folge auf der anderen Seite.
-- **Long-Grids:** Das Formular bietet **Neue Zyklen anhalten, solange der BTC-Tagesschluss unter seinem 50-Tage-Durchschnitt liegt** an. Offene Zyklen laufen weiter.
+- **Bei DCA- und Grid-Bots:** Ein Hinweis zeigt, wann der Bot gewinnt (bei steigendem oder fallendem Markt), wo der letzte BTC-Tagesschluss im Verhältnis zum 50-Tage-Durchschnitt liegt und, bei unveränderten Vorlagen, die Testdurchschnitte in Monaten, in denen BTC stieg, und in Monaten, in denen BTC fiel. Er wird zur Warnung, solange BTC auf der anderen Seite des Durchschnitts liegt als der Bot. Sie sehen ihn bei den Vorlagen, in den Erstellungsformularen und bei jedem Bot, den Sie starten können; bei einem laufenden Bot nur als Warnung. Er blockiert und verzögert den Start nie. Fehlen BTC-Daten, sagt der Hinweis das, und Start funktioniert wie gewohnt.
+- **Die Testdurchschnitte:** Dezember 2024 bis Oktober 2026, 11 Monate mit steigendem und 12 mit fallendem BTC, gemessen am letzten Tagesschluss des Monats gegenüber dem letzten davor. Jeder Monat zählt gleich viel. Auf welcher Seite ein Monat liegt, steht erst nach seinem Ende fest. Bei geänderten Einstellungen gibt es keine Durchschnitte.
+- **Long-Grids:** Das Formular bietet **Neue Zyklen anhalten, solange der BTC-Tagesschluss unter seinem 50-Tage-Durchschnitt liegt** an. Offene Zyklen laufen weiter. Diese Option wechselt erst nach 2 Tagesschlüssen in Folge auf der anderen Seite.
 
 **Warum handeln die Bots nicht selbst nach diesen Zahlen?** Genau das haben wir vor dem Bau an zwei Jahren Daten getestet (8. Okt. 2026, Regeln vor dem Lauf festgelegt). Bei DCA senkte es den Drawdown des schlechtesten Bots um 5 bis 7 Punkte, keine neuen Deals zu starten, solange BTC unter seinem 50-Tage-Durchschnitt schloss, und es senkte die Rendite im Testzeitraum um etwa ein Drittel. Bei den Signal-Bots verloren Longs, die über dem Durchschnitt eröffnet wurden, und Shorts, die darunter eröffnet wurden, weniger als die übrigen, aber sie verloren trotzdem in 2 von 3 Zeiträumen Geld. Keines der Ergebnisse war stark genug, um die App danach handeln zu lassen. Die App zeigt die Zahlen, und Sie entscheiden.
 
@@ -88,7 +89,7 @@ Der Chip **BTC 30 T** in der oberen Leiste und der Bereich **BTC und sein 50-Tag
 
 Ein DCA-Bot kauft während eines Zyklus stufenweise nach, wenn der Kurs fällt (Nachkauf-Orders), senkt so seinen Durchschnittspreis und verkauft die ganze Position am Take-Profit. Die ausführliche Erklärung steht in der [Anleitung](#/guide?s=dca).
 
-- **Liste:** Name, Symbol, Markt, Zustand in Worten, Budget, Gesamt-PnL, realisiert, Drawdown, Zyklen. Jede Zeile hat die Steuerung des Bots: **Starten** (ein Bot, der noch nie lief) oder **Fortsetzen**, **Neue Einstiege pausieren**, während er läuft, und **Stoppen und Position schließen**, wenn ein Zyklus offen ist, oder **Löschen**, wenn nichts offen ist. Ein Live-Bot, der in dieser Sitzung nicht scharf geschaltet ist, zeigt **Scharf schalten und starten** oder **Scharf schalten und fortsetzen**.
+- **Liste:** Name, Symbol, Markt, Zustand in Worten, Budget, Gesamt-PnL, realisiert, Drawdown, Zyklen. Jede Zeile hat die Steuerung des Bots: **Starten** (ein Bot, der noch nie lief) oder **Fortsetzen**, **Stoppen**, während er läuft (**Neue Einstiege pausieren**, sobald ein Zyklus offen ist), und **Stoppen und Position schließen**, wenn ein Zyklus offen ist, oder **Löschen**, wenn nichts offen ist. Ein Live-Bot, der in dieser Sitzung nicht scharf geschaltet ist, zeigt **Scharf schalten und starten** oder **Scharf schalten und fortsetzen**.
 - **Schaltflächen in der Kopfzeile:** **DCA-Vorlagen**, **CSV exportieren** und **Neuer DCA-Bot**.
 - **Rechter Bereich:** die Zusammenfassung der Bots und **Strategiebudget und Schutzschalter**: angegebenes Guthaben, Budgetgrenze der Strategie, **Von Bots reserviert**, **Frei unter der Grenze**, maximaler Hebel und der Portfolio-Schutzschalter.
 
@@ -97,7 +98,7 @@ Ein DCA-Bot kauft während eines Zyklus stufenweise nach, wenn der Kurs fällt (
 Klicken Sie auf den Namen eines Bots, um seine Seite zu öffnen:
 
 - **Tabs:** **Übersicht**, **Zyklen**, **Orders**, **Ausführungen**, **Einstellungen**, **Protokoll**. Ein Bot mit Echtgeld erhält zusätzlich **Echt vs. Simulation**.
-- **Schaltflächen:** oben auf der Seite dieselbe Steuerung wie in der Zeile: **Starten** oder **Fortsetzen**, **Neue Einstiege pausieren**, **Stoppen und Position schließen** oder **Löschen**. Der Zustand des Bots steht daneben, und das Ergebnis jedes Klicks erscheint in der Zeile darunter. **Duplizieren** steht in der Kopfzeile der Seite.
+- **Schaltflächen:** oben auf der Seite dieselbe Steuerung wie in der Zeile: **Starten** oder **Fortsetzen**, **Stoppen** oder **Neue Einstiege pausieren**, **Stoppen und Position schließen** oder **Löschen**. Der Zustand des Bots steht daneben, und das Ergebnis jedes Klicks erscheint in der Zeile darunter. **Duplizieren** steht in der Kopfzeile der Seite.
 - **Rechter Bereich:** der Zustand des Bots, der Bereich **Echtgeld** und das Strategiebudget.
 
 **Was bedeuten die Zustände eines Bots?**
@@ -114,7 +115,7 @@ Klicken Sie auf den Namen eines Bots, um seine Seite zu öffnen:
 
 **Was ist der Unterschied zwischen Neue Einstiege pausieren, Stoppen und Position schließen und Löschen?**
 
-- **Neue Einstiege pausieren:** keine neuen Zyklen. Ein offener Zyklus wird weiter verwaltet, bis zu seinem Take-Profit oder Stop.
+- **Neue Einstiege pausieren:** keine neuen Zyklen. Ohne offenen Zyklus heißt die Schaltfläche **Stoppen**. Ein offener Zyklus wird weiter verwaltet, bis zu seinem Take-Profit oder Stop.
 - **Stoppen und Position schließen:** Der offene Zyklus schließt sofort zum Marktpreis (Gebühren und Slippage eingerechnet), und der Bot stoppt. Ein Klick; die Zeile unter den Schaltflächen zeigt, wo er geschlossen hat, und das Nettoergebnis. Bei einem Live-Bot wird die echte Position an der Börse geschlossen und ihr Stop storniert.
 - **Löschen:** Ein Klick entfernt den Bot aus dem Bestand, mit **Rückgängig** für 12 Sekunden, bevor irgendetwas gesendet wird. Seine Zyklen und Ausführungen bleiben im CSV-Export. Ein Live-Bot zeigt stattdessen **Auf Simulation umstellen und löschen**.
 
@@ -201,15 +202,15 @@ Die Seite zeigt zuerst, wie oft jedes Ergebnis beim angezeigten Typ vorkommt, da
 
 ![Ergebnisseite einer Vorlage](shot:preset)
 
-Klicken Sie auf eine Vorlage, um ihre Einstellungen, die Ergebnisse pro Datenfenster und die Testmethode zu sehen. **Vorlage verwenden** erstellt daraus einen Simulations-Bot und startet ihn mit einem Klick; eine Zeile über der Liste nennt den Bot und sein Budget, mit einem Link zu ihm und **Rückgängig**. **Anpassen** öffnet stattdessen das Formular mit der Vorlage; **Backtest** öffnet sie auf der Seite Backtest.
+Klicken Sie auf eine Vorlage, um ihre Einstellungen, die Ergebnisse pro Datenfenster und die Testmethode zu sehen. **In Simulation starten** erstellt daraus einen Simulations-Bot und startet ihn mit einem Klick; eine Zeile über der Liste nennt den Bot und sein Budget, mit einem Link zu ihm und **Rückgängig**. **Anpassen** öffnet stattdessen das Formular mit der Vorlage; **Backtest** öffnet sie auf der Seite Backtest.
 
-**Kann ich eine Vorlage mit „Nicht bestanden“ verwenden?** Ja, in der Simulation. **Vorlage verwenden** startet sie wie jede andere, und die Zeile unter der Liste sagt, dass sie ihre historischen Prüfungen nicht bestanden hat. Probieren Sie sie zuerst in einem Backtest aus.
+**Kann ich eine Vorlage mit „Nicht bestanden“ verwenden?** Ja, in der Simulation. **In Simulation starten** startet sie wie jede andere, und die Zeile unter der Liste sagt, dass sie ihre historischen Prüfungen nicht bestanden hat. Probieren Sie sie zuerst in einem Backtest aus.
 
 **Was, wenn ich die Einstellungen einer Vorlage ändere?** Name und Budget können Sie frei ändern. Ändern Sie eine andere Einstellung, beschreiben die Ergebnisse der Vorlage Ihren Bot nicht mehr; das Formular sagt das, und der Bot wird ohne Verknüpfung zur Vorlage gespeichert. Auch das Paar zählt. Das Banner nennt die Paare, auf denen die Vorlage getestet wurde. Reine BTC-Vorlagen brauchen BTCUSDT; auf jedem anderen Paar entfällt die Verknüpfung. Bei Vorlagen, die auf einer Rangliste getestet wurden (zum Beispiel die Top 5 nach Volumen oder die Paare der Altcoin-Vorlage auf den Rängen 6 bis 15), sagt das Banner, dass Ihr Paar nicht gegen diese Liste geprüft wird.
 
 **Was ist die Spalte „Schattenverlauf seit 8. Okt.“?** Seit dem 8. Okt. 2026 rechnet der Server alle 13 Vorlagen alle 6 Stunden vorwärts, mit demselben Simulator und denselben Einstellungen wie in ihrem Test: jeden Monat ein neuer 1000-USDT-Bot pro Paar, 1x, die Coin-Liste des Monats, Gebühren, Slippage und Funding eingerechnet, offene Zyklen zum letzten Schlusskurs bewertet. Darin steckt niemandes Geld; sie zeigen, wie sich jede Vorlage nach dem Ende ihres Tests schlägt. Die Spalte zeigt die Gesamtrendite seit dem Start, nicht pro Monat; die Testspalte gilt pro Bot-Monat. In den ersten 30 Tagen zeigt die Spalte die Zahl der Tage (zum Beispiel **3/30 T**), und es gibt keine Rangfolge: Ein paar Wochen zeigen vor allem, was der Markt getan hat. Die eigene Seite der Vorlage zeigt die Zahlen ab dem ersten Tag, mit diesem Hinweis.
 
-**Was bedeutet „Mit der vorherigen Stop-Regel getestet“?** Die Ergebnisse der Vorlagen entstanden mit dem alten Stop der jeweiligen Vorlage. Seit 0.4.0 nutzt jede DCA- und Grid-Vorlage den Hebel-Stop, und ein Bot pausiert nach einem Stop-Loss. Die Tests wurden mit diesem Stop noch nicht wiederholt, daher steht die Kennzeichnung neben jeder Zahl einer Vorlage: auf dieser Seite, unter Neuer Bot, im Bot-Formular und unter Vor dem Handel.
+**Was bedeutet „Mit der vorherigen Stop-Regel getestet“?** Die Ergebnisse der Vorlagen entstanden mit dem alten Stop der jeweiligen Vorlage. Seit 0.4.0 nutzt jede DCA- und Grid-Vorlage den Hebel-Stop, und ein Bot pausiert nach einem Stop-Loss. Die Kennzeichnung steht neben jeder Zahl aus diesen Tests: auf dieser Seite, unter Neuer Bot, im Bot-Formular und unter Vor dem Handel. Die Durchschnitte für Monate mit steigendem und fallendem BTC tragen sie nicht, denn sie stammen aus einem neueren Lauf mit dem aktuellen Stop.
 
 **Zeigen diese Ergebnisse künftige Gewinne?** Nein. Sie sind eine Simulation an vergangenen Kursen mit den angezeigten Kosten; kein Handelsnachweis und keine Prognose.
 
@@ -336,11 +337,11 @@ Die Abschnitte stehen links, jeder mit seinem aktuellen Zustand (Sprache und Des
 
 **Welchen Binance-Schlüssel sollte ich hinzufügen?** Einen Schlüssel nur mit Handelsrecht, **Auszahlungen aus** und Futures-Recht an. Die App prüft die Rechte des Schlüssels beim Hinzufügen bei Binance und lehnt Schlüssel ab, die Auszahlungen erlauben. Schlüssel und Secret liegen nur auf diesem Computer, im verschlüsselten Tresor; sie werden nie an einen Server gesendet.
 
-**Welche Börsen können echte Orders platzieren?** Vorerst nur Binance Futures. Binance-Orders wurden im Binance-Testnetz vollständig durchgespielt. Die App kennt 15 Börsen. Acht haben einen Order-Weg, und jede geht erst live, wenn ihr eigener Testnetz-Durchlauf bestanden ist: Binance hat ihn bestanden, Bybit, OKX, Bitget, Gate, BingX, WOO X und Deribit noch nicht, daher lässt sich Echtgeld für sie nicht einschalten. Ihre Schlüssel funktionieren weiterhin für die Kontoansicht und zum Schließen von Positionen im Tab **Börse**. Deribit hat keine isolierte Margin pro Position und bleibt daher auch nach seinem Durchlauf für neue Einstiege gesperrt. Die anderen sieben (KuCoin Futures, HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid) liefern nur Kursdaten und Simulationshandel und nehmen keinen Schlüssel an. Hyperliquid hat in diesem Release keinen Order-Weg, weil die Signaturbibliothek, die seine Orders brauchen, eine offene Sicherheitswarnung hat. Die Tabelle **Börsen** unter **Börsenschlüssel** zeigt, wo jede steht. MEXC liefert nur Kursdaten: Es öffnet Futures-Orders per API nur für zugelassene institutionelle Konten. Bot-Entscheidungen nutzen auf jeder Börse Binance-Kurse. Die Zahl „Börsen“ in der Statusleiste zählt die Börsen, deren Kurse gelesen werden.
+**Welche Börsen können echte Orders platzieren?** Vorerst nur Binance Futures. Binance-Orders wurden im Binance-Testnetz vollständig durchgespielt. Die App kennt 14 Börsen. Sieben haben einen Order-Weg, und jede geht erst live, wenn ihre eigenen Testnetz-Durchläufe bestanden sind: Binance hat sie bestanden, Bybit, OKX, Bitget, Gate, BingX und Deribit noch nicht, daher lässt sich Echtgeld für sie nicht einschalten. Ihre Schlüssel funktionieren weiterhin für die Kontoansicht und zum Schließen von Positionen im Tab **Börse**. Deribit hat keine isolierte Margin pro Position und bleibt daher auch nach seinem Durchlauf für neue Einstiege gesperrt. Die anderen sieben (HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid, WOO X) liefern nur Kursdaten und Simulationshandel und nehmen keinen Schlüssel an. Die Orders von Hyperliquid werden in seinem Testnetz geprüft und sind in diesem Build nicht enthalten. WOO X ist in diesem Release nicht für echte Orders vorgesehen. Kraken Futures hat kein Testnetz für die Prüfung. Die Tabelle **Börsen** unter **Börsenschlüssel** zeigt, wo jede steht. MEXC liefert nur Kursdaten: Es öffnet Futures-Orders per API nur für zugelassene institutionelle Konten. Bot-Entscheidungen nutzen auf jeder Börse Binance-Kurse. Die Zahl „Börsen“ in der Statusleiste zählt die Börsen, deren Kurse gelesen werden.
 
 **Was ist der Tresor, und was, wenn ich sein Passwort vergesse?** Der Tresor ist der verschlüsselte Speicher Ihrer Schlüssel auf diesem Computer. Es gibt keine Passwort-Wiederherstellung: Wenn Sie es vergessen, löscht **Tresor zurücksetzen** den Tresor und jeden Schlüssel darin, und Sie fügen Ihre Schlüssel neu hinzu. Solange Echtgeld in einer offenen Position steckt, lässt sich der Tresor nicht sperren oder zurücksetzen, und Schlüssel lassen sich nicht ändern: **Entfernen** listet dann die Live-Bots auf, die ihn halten, mit einem Link zu jedem. Sonst genügt für **Entfernen** ein Klick, mit **Rückgängig** für 12 Sekunden.
 
-**Wie ändere ich die Zeit für die automatische Sperre?** Unter **Automatische Sperre** im Tab **Börsenschlüssel**: 5 Min., 15 Min., 30 Min., 1 Std., 4 Std., 8 Std., 12 Std., 24 Std., 1 Woche oder 1 Monat. Die Zeit zählt ab Ihrer letzten Aktivität im Fenster. Ein Tresor ohne Schlüssel bleibt entsperrt. Lange Zeiten bedeuten, dass die Schlüssel offen bleiben, solange der Computer eingeschaltet ist.
+**Wie ändere ich die Zeit für die automatische Sperre?** Unter **Automatisch sperren nach** im Tab **Börsenschlüssel**: 5 Min., 15 Min., 30 Min., 1 Std., 4 Std., 8 Std., 12 Std., 24 Std., 1 Woche oder 1 Monat. Die Zeit zählt ab Ihrer letzten Aktivität im Fenster. Ein Tresor ohne Schlüssel bleibt entsperrt. Lange Zeiten bedeuten, dass die Schlüssel offen bleiben, solange der Computer eingeschaltet ist.
 
 ![Tab Geräte: Koppeln eines Telefons](shot:settings-devices)
 
@@ -352,18 +353,18 @@ Die Abschnitte stehen links, jeder mit seinem aktuellen Zustand (Sprache und Des
 
 ## Konto {#account}
 
-![Seite Konto: Mitgliedschaft bei ribqa.com](shot:account)
+![Seite Konto: das ribqa.com-Konto](shot:account)
 
-Ihre Mitgliedschaft bei ribqa.com. Oben: Ihr Name und Ihre E-Mail-Adresse, Status und Tarif der Mitgliedschaft, **Aktualisieren** und **Abmelden**.
+Ihr ribqa.com-Konto. Abgemeldet zeigt die Seite, was ohne Konto läuft, dazu **Anmelden** und **Kostenloses Konto erstellen**. Angemeldet stehen oben: Ihr Name und Ihre E-Mail-Adresse, Status und Tarif der Mitgliedschaft, **Aktualisieren** und **Abmelden**.
 
 - **Mitgliedschaft:** Tarif, Abo-Status, gültig bis (**Kein Enddatum** während der offenen Beta) und **Zuletzt geprüft**: wann die App die Mitgliedschaft zuletzt bei ribqa.com gelesen hat (bei der Anmeldung, beim Start und über **Aktualisieren**).
-- **Was die Mitgliedschaft umfasst:** DCA- und Grid-Bots mit ihren 13 Vorlagen, Backtests auf der Kerzenhistorie von ribqa.com, die Marktprüfungen vor einem Einstieg (Funding und Orderbuchtiefe) sowie die TradingView- und Pine-Bots. Ohne aktive Mitgliedschaft eröffnet kein Bot einen Trade.
+- **Wofür ein Konto nötig ist:** Live-Bots, Backtests auf dem Kerzenverlauf von ribqa.com, die Marktprüfungen vor einem Einstieg (Funding und Orderbuchtiefe), TradingView-Alerts, Nachrichten vom Telegram-Bot von ribqa.com und das Koppeln eines Telefons. DCA-, Grid- und Pine-Bots in der Simulation laufen ohne Konto.
 - **Anmeldung auf diesem Computer:** der Dienst, wo die Anmeldung gespeichert ist ({{keychain}}) und dass sich der TESTNET-Build getrennt anmeldet.
 - **Auf ribqa.com verwalten:** Profil und Passwort, Abrechnung und API-Schlüssel öffnen sich auf der Website.
-- **Rechter Bereich:** Mitgliedschaft, Tarif, ob Bots handeln dürfen, die Verbindung zu ribqa.com und die Anzahl der Börsenschlüssel.
+- **Rechter Bereich:** Mitgliedschaft, Tarif, ob Live-Bots Trades eröffnen dürfen, die Verbindung zu ribqa.com und die Anzahl der Börsenschlüssel.
 
-**Abmelden** fragt vorher nach. Bots, Positionen, Verlauf und Börsenschlüssel bleiben auf diesem Computer.
+**Abmelden** fragt vorher nach. Simulations-Bots laufen weiter. Live-Bots eröffnen nichts Neues, bis Sie sich wieder anmelden; ihre offenen Trades werden weiter verwaltet. Bots, Positionen, Verlauf und Börsenschlüssel bleiben auf diesem Computer.
 
-**Was braucht die App, um zu funktionieren?** Drei Dinge: eine Anmeldung bei ribqa.com, eine aktive Mitgliedschaft und einen entsperrten Tresor. Fehlt eines davon, zeigt die App den passenden Bildschirm: Anmeldung, Mitgliedschaft oder Tresor entsperren.
+**Brauche ich ein Konto?** Für die Simulation nicht. Legen Sie beim ersten Start ein Tresor-Passwort fest, danach können Sie DCA-, Grid- und Pine-Bots in der Simulation erstellen und ausführen. Auf den Risikostufen Vorsichtig und Ruhig brauchen der Pine-Bot und Neuer Trade Funding- und Orderbuchdaten, die ribqa.com nur an angemeldete Nutzer sendet; ohne Anmeldung eröffnen sie nichts, und die Seite sagt das. Echtgeld braucht immer ein angemeldetes, aktives ribqa.com-Konto. **Anmelden** finden Sie in der Kopfzeile, auf der Seite Konto und neben jeder Funktion, die es braucht.
 
 **Ich nutze auch den TESTNET-Build. Warum soll ich mich dort anmelden?** Jeder Build legt seine eigene Anmeldung und seinen eigenen Tresor-Eintrag getrennt ab ({{keychain}}); Anmelden, Abmelden oder Zurücksetzen des Tresors in einem Build berührt den anderen daher nicht. Melden Sie sich einmal im TESTNET-Build an. Sein Tresor zieht in den eigenen Eintrag des Builds um, wenn Sie ihn dort zum ersten Mal entsperren.

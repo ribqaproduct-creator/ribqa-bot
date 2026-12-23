@@ -40,3 +40,14 @@
   width: 100%;
   justify-content: center;
 }
+
+.ae-login__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+.ae-login__links .ae-btn {
+  width: auto;
+  padding-inline: var(--space-1);
+}

@@ -70,7 +70,7 @@ export function needsArming(live: StrategyLiveView | null): boolean {
 }
 
 /**
- * One-click start, pause, resume, stop-and-close and delete for DCA / Grid
+ * One-click start, stop (pause while a cycle is open), resume, stop-and-close and delete for DCA / Grid
  * bots (owner, 12 Dec 2026). No dialog, except the typed LIVE that arms a
  * Live bot for the session: a Start / Resume of an unarmed Live bot goes
  * straight into that arming (same terms, same checks as the Real money
@@ -80,7 +80,7 @@ export function needsArming(live: StrategyLiveView | null): boolean {
 export function useStrategyControls() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { strategy, desk, vault, catalog } = useDeskContext();
+  const { strategy, desk, vault, catalog, membership } = useDeskContext();
   const { viewFor, liveIds, setViews } = useStrategyLive();
   const [arming, setArming] = useState<{ bot: StrategyBotView; terms: LiveTerms } | null>(null);
   const [armBusy, setArmBusy] = useState(false);
@@ -94,6 +94,7 @@ export function useStrategyControls() {
     const venue = live.venue;
     const venueName = exchangeName(venue, catalog.exchanges);
     return armItems(t, {
+      accountOk: membership.view.active,
       vaultUnlocked: vault.status.state === "unlocked",
       keyOk: tradeVenues(vault.credentials).includes(venue),
       venueOk: liveVenueAllowed(desk.status.liveVenues, venue),
@@ -184,7 +185,10 @@ export function useStrategyControls() {
     if (action === "stop") {
       const err = await strategy.act(b.id, "stop");
       if (err) return refused(b, err);
-      return say(b, { tone: "ok", text: t(b.openCycle ? "botControl.done.paused" : "botControl.done.stopped") });
+      // A cycle can open between the last poll and the click: read it back,
+      // so "Stopped" is never said over one that is still managed.
+      const cycle = b.openCycle ?? (await strategyDetail(b.id).then((d) => d.view.openCycle).catch(() => null));
+      return say(b, { tone: "ok", text: t(cycle ? "botControl.done.paused" : "botControl.done.stopped") });
     }
     if (action === "close") {
       const real = liveIds.has(b.id);
@@ -280,7 +284,17 @@ export function strategyButtons(
   if (v.runState === "dead") {
     // An ended bot only leaves the desk (Clone runs it again).
   } else if (isActive(v)) {
-    out.push({ id: "pause", label: t("botControl.pause"), tip: t("botControl.pauseTip"), variant: "secondary", onClick: () => run("stop"), disabled: busy });
+    // Nothing open: there is nothing to keep managing, so the button reads
+    // Stop. With a cycle or real money open, the same command keeps it.
+    const holds = v.openCycle !== null || (live !== null && live.realQty !== 0);
+    out.push({
+      id: "pause",
+      label: t(holds ? "botControl.pause" : "botControl.stop"),
+      tip: t(holds ? "botControl.pauseTip" : "botControl.stopTip"),
+      variant: "secondary",
+      onClick: () => run("stop"),
+      disabled: busy,
+    });
   } else {
     const first = neverStarted(v);
     const arm = needsArming(live);

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button/Button";
@@ -14,14 +14,20 @@ interface VaultLockProps {
   onSubmit: (password: string) => Promise<void>;
   /** Destroys the vault (unlock mode only) — the no-recovery escape hatch. */
   onReset?: () => Promise<void>;
+  /** Unlock mode: why it is locked and what the bots do meanwhile. */
+  notice?: ReactNode;
+  /** A setting offered with the password, above the submit button. */
+  extra?: ReactNode;
 }
+
+const NOTICE_ID = "ae-vaultlock-notice";
 
 /**
  * The password gate for the local vault. Creating a vault states the honest
  * constraint up front: there is no recovery — a lost password means resetting
  * the vault and re-entering keys.
  */
-export function VaultLock({ mode, busy, error, onSubmit, onReset }: VaultLockProps) {
+export function VaultLock({ mode, busy, error, onSubmit, onReset, notice, extra }: VaultLockProps) {
   const { t } = useTranslation();
   const isCreate = mode === "create";
   const [password, setPassword] = useState("");
@@ -62,8 +68,18 @@ export function VaultLock({ mode, busy, error, onSubmit, onReset }: VaultLockPro
         </p>
       </header>
 
+      {notice ? (
+        <div id={NOTICE_ID} className="ae-vaultlock__notice">
+          {notice}
+        </div>
+      ) : null}
+
       <TextField
         label={t("vault.password")}
+        // The one thing to do on either screen: typing goes straight in, and
+        // on unlock a screen reader reads the notice with it.
+        autoFocus
+        aria-describedby={notice ? NOTICE_ID : undefined}
         type="password"
         autoComplete={isCreate ? "new-password" : "current-password"}
         placeholder="••••••••"
@@ -86,12 +102,14 @@ export function VaultLock({ mode, busy, error, onSubmit, onReset }: VaultLockPro
         />
       ) : null}
 
-      {mismatch ? <p className="ae-vaultlock__error">{t("vault.passwordMismatch")}</p> : null}
-      {error ? <p className="ae-vaultlock__error">{error}</p> : null}
+      {mismatch ? <p className="ae-vaultlock__error" role="alert">{t("vault.passwordMismatch")}</p> : null}
+      {error ? <p className="ae-vaultlock__error" role="alert">{error}</p> : null}
 
       {isCreate ? (
         <p className="ae-vaultlock__warning">{t("vault.noRecoveryWarning")}</p>
       ) : null}
+
+      {extra}
 
       <Button type="submit" disabled={!canSubmit}>
         {busy

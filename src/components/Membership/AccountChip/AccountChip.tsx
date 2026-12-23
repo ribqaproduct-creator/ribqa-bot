@@ -8,8 +8,8 @@ interface AccountChipProps {
 }
 
 /**
- * Topbar account presence: who is signed in and a way out. Hidden entirely when
- * signed out (the workspace shows the login form instead).
+ * Gate bar account presence: who is signed in and a way out. Hidden when
+ * signed out: the vault needs no account, and the desk's header has Sign in.
  */
 export function AccountChip({ membership }: AccountChipProps) {
   const { t } = useTranslation();

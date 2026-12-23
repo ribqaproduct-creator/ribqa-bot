@@ -60,6 +60,7 @@ import {
   statusText,
   type HasReason,
 } from "./bytText";
+import { presetIdName } from "@/lib/strategyText";
 import { PreviousStopTag, usePresets } from "@/pages/Presets/presetUi";
 import "./BeforeYouTrade.css";
 
@@ -362,7 +363,7 @@ function MarketBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
 // ---------------------------------------------------------------- Bot models
 
 function templateName(t: TFunction, presetId: string, fallback?: string): string {
-  return t(`strategy.preset.names.${presetId}`, { defaultValue: fallback || presetId });
+  return presetIdName(t, presetId, fallback || presetId);
 }
 
 function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
@@ -377,7 +378,7 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
   const rankReasons = farmRankReasons(ranking);
   const rows = templatesInOrder(p);
   // The app's own template list says which test results predate the stop rule.
-  const { presets: local } = usePresets();
+  const { all: local } = usePresets();
   const localOf = (presetId: string) => local?.find((x) => x.id === presetId) ?? null;
 
   const cols: DataColumn<LabTemplate>[] = [
@@ -391,7 +392,7 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           <button type="button" className="ae-link ae-byt__linkbtn ae-byt__tname" title={t("byt.models.open")} onClick={() => navigate(templateFormPath(r))}>
             {templateName(t, r.preset_id, farmById.get(r.template_id)?.name)}
           </button>
-          <Chip tone={isProven(r) ? "success" : "warn"}>{t(isProven(r) ? "byt.models.proven" : "byt.models.experimental")}</Chip>
+          <Chip tone="warn">{t(isProven(r) ? "byt.models.proven" : "byt.models.experimental")}</Chip>
         </span>
       ),
     },
@@ -755,7 +756,7 @@ export function BeforeYouTradePage() {
   const [view, setView] = useState<BeforeYouTradeView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const { presets: local } = usePresets();
+  const { all: local } = usePresets();
 
   const load = useCallback(
     (refresh: boolean) => {

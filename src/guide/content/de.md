@@ -7,7 +7,7 @@ Diese Anleitung ist für alle, die noch nie einen DCA- oder Grid-Bot genutzt hab
 ## Start in 5 Minuten {#start}
 
 1. Öffnen Sie [Vorlagen](#/presets) in der Seitenleiste.
-2. Wählen Sie eine Vorlage, bei der in der Spalte „Ergebnis“ **Prüfungen bestanden** steht, und klicken Sie auf **Vorlage verwenden**.
+2. Wählen Sie eine Vorlage, bei der in der Spalte „Ergebnis“ **In Prüfung** steht, und klicken Sie auf **Anpassen**.
 3. Wählen Sie als **Paar** einen großen, liquiden Coin (BTCUSDT, ETHUSDT).
 4. Geben Sie ein **Budget** ein. Es ist simuliert, echtes Geld brauchen Sie nicht.
 5. Prüfen Sie, dass im Bereich **Zusammenfassung** rechts „Budgetprüfung: Passt“ steht und das Budget mindestens so hoch ist wie die Zeile **Mindestbudget**.
@@ -288,6 +288,7 @@ Die Seite [Backtest](#/backtest) lässt eine Einstellung mit derselben Engine au
 |---|---|
 | Starten | Erscheint statt Fortsetzen bei einem Bot, der noch nie lief |
 | Fortsetzen | Lässt einen pausierten oder gestoppten Bot wieder neue Zyklen öffnen |
+| Stoppen | Stoppt einen Bot ohne offenen Zyklus |
 | Neue Einstiege pausieren | Stoppt neue Zyklen, lässt den offenen unberührt |
 | Stoppen und Position schließen | Schließt den offenen Zyklus sofort zum Marktpreis |
 | Duplizieren | Öffnet ein neues Bot-Formular mit denselben Einstellungen |
@@ -308,6 +309,7 @@ Jeder Bot läuft in der **Simulation** oder **Live**; das wählen Sie im Bereich
 3. Der Markt des Bots muss **Futures** sein.
 4. Ein Schutzniveau: der Hebel-Stop (standardmäßig an), ein Stop-Loss bei DCA, ein Stop außerhalb des Bereichs bei Grid oder ein Drawdown-Stop bei beiden. Der Börsen-Stop liegt auf diesem Niveau.
 5. Kein offener Simulationszyklus und keine Position auf dem Symbol in Ihrem Binance-Konto.
+6. Sie sind mit einem aktiven Konto bei ribqa.com angemeldet. Simulations-Bots brauchen das nicht.
 
 **So funktioniert es**
 

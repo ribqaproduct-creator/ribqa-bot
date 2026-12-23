@@ -1,8 +1,8 @@
 //! Sentinel membership: real ribqa.com auth + billing gate.
 //!
-//! The bot cannot place a single order unless `MembershipView.active` is true.
-//! Any doubt — signed out, network error, unfetched status — resolves to *not
-//! active* (fail-safe). The state mutex is never held across
+//! No real order is placed unless `MembershipView.active` is true; paper bots
+//! need no account (`bot::account_gate`). Any doubt — signed out, network
+//! error, unfetched status — resolves to *not active* (fail-safe). The state mutex is never held across
 //! an `.await`; tokens are cloned out, the request runs, then results are
 //! stored. The only lock held across a request is `refresh_gate`, an async
 //! mutex that makes token refresh single-flight.
@@ -13,7 +13,7 @@ pub mod model;
 mod session;
 
 pub use commands::{
-    membership_login, membership_logout, membership_refresh, membership_restore, membership_status,
+    membership_cancel_code, membership_login, membership_login_code, membership_logout, membership_refresh, membership_restore, membership_status,
 };
 
 use std::sync::Mutex;
@@ -21,9 +21,9 @@ use std::time::{Duration, Instant};
 
 use reqwest::Client;
 
-use client::{ClientError, RefreshError};
+use client::{ClientError, LoginStep, RefreshError};
 use model::{
-    health_from_billing, BillingStatus, MembershipHealth, MembershipView, PersistedSession, Session,
+    health_from_billing, BillingStatus, LoginResponse, MembershipHealth, MembershipView, PersistedSession, Session,
 };
 use session::{clear_persisted_session, load_persisted_session, persist_session};
 
@@ -40,6 +40,12 @@ struct MemState {
     last_status: Option<BillingStatus>,
     /// When `last_status` was read from the server (UNIX ms).
     checked_at_ms: Option<i64>,
+    /// A password step the server answered with a two-factor challenge.
+    pending_challenge: Option<String>,
+    /// See `MembershipView::session_ended`.
+    session_ended: bool,
+    /// See `MembershipView::resume_pending`.
+    resume_pending: bool,
 }
 
 /// Stores a billing status read (or its absence) with the time it was read.
@@ -86,6 +92,9 @@ impl MembershipManager {
                 session: None,
                 last_status: None,
                 checked_at_ms: None,
+                pending_challenge: None,
+                session_ended: false,
+                resume_pending: false,
             }),
             refresh_gate: tokio::sync::Mutex::new(()),
         }
@@ -229,6 +238,7 @@ impl MembershipManager {
                             .is_some_and(|s| s.refresh_token == seen_refresh);
                         if same {
                             g.session = None;
+                            g.session_ended = true;
                             set_status(&mut g, None);
                         }
                         same
@@ -249,7 +259,54 @@ impl MembershipManager {
     /// asking for a password again.
     pub async fn login(&self, email: &str, password: &str) -> Result<MembershipView, String> {
         let base = self.base();
-        let resp = client::login(&self.client, &base, email, password).await?;
+        self.set_pending(None);
+        match client::login(&self.client, &base, email, password).await? {
+            LoginStep::Done(resp) => Ok(self.open_session(&base, *resp).await),
+            LoginStep::Challenge(c) => {
+                self.set_pending(Some(c));
+                Ok(self.view())
+            }
+        }
+    }
+
+    /// The two-factor step of a sign-in `login` left pending. A wrong code or
+    /// a failed request keeps the challenge, so the user can try again; a
+    /// challenge the server no longer holds sends them back to the password.
+    pub async fn login_code(&self, code: &str) -> Result<MembershipView, String> {
+        let base = self.base();
+        let pending = {
+            let g = self.state.lock().expect("membership mutex");
+            g.pending_challenge.clone()
+        };
+        let Some(challenge) = pending else {
+            return Err(client::TWO_FACTOR_EXPIRED.to_string());
+        };
+        match client::login_code(&self.client, &base, &challenge, code.trim()).await {
+            Ok(resp) => {
+                self.set_pending(None);
+                Ok(self.open_session(&base, resp).await)
+            }
+            Err(e) => {
+                if e == client::TWO_FACTOR_EXPIRED {
+                    self.set_pending(None);
+                }
+                Err(e)
+            }
+        }
+    }
+
+    fn set_pending(&self, challenge: Option<String>) {
+        self.state.lock().expect("membership mutex").pending_challenge = challenge;
+    }
+
+    /// Leaves the two-factor step (Back, or the dialog closed).
+    pub fn cancel_code(&self) -> MembershipView {
+        self.set_pending(None);
+        self.view()
+    }
+
+    /// Stores the session the server issued and reads billing (best-effort).
+    async fn open_session(&self, base: &str, resp: LoginResponse) -> MembershipView {
         let token = resp.access_token.clone();
         persist_session(&PersistedSession::from_session(
             resp.refresh_token.clone(),
@@ -263,27 +320,38 @@ impl MembershipManager {
                 user: resp.user,
                 access_expires: expiry_from(resp.expires_in),
             });
+            g.session_ended = false;
+            g.resume_pending = false;
             set_status(&mut g, None);
         }
-        let status = client::billing_status(&self.client, &base, &token)
+        let status = client::billing_status(&self.client, base, &token)
             .await
             .ok();
         set_status(&mut self.state.lock().expect("membership mutex"), status);
-        Ok(self.view())
+        self.view()
     }
 
-    /// Silently restores a session on app launch from the persisted refresh
-    /// token, if any. Any failure (no persisted session, expired/revoked
-    /// token, network error) falls back to the anonymous view and the user
-    /// signs in fresh.
-    ///
-    /// Only a refusal from the server deletes the saved session; an offline
-    /// launch keeps it, so one start without network does not sign the user
-    /// out for good.
     fn has_session(&self) -> bool {
         self.state.lock().expect("membership mutex").session.is_some()
     }
 
+    /// Signed out, with why: `ended` (the server refused the saved session)
+    /// or `pending` (the server was not reached; the session is kept).
+    fn not_restored(&self, ended: bool, pending: bool) -> MembershipView {
+        let mut g = self.state.lock().expect("membership mutex");
+        g.session_ended |= ended;
+        g.resume_pending = pending;
+        build_view(&g)
+    }
+
+    /// Silently restores a session on app launch from the persisted refresh
+    /// token, if any. Any failure (no persisted session, expired/revoked
+    /// token, network error) leaves the user signed out. With no saved
+    /// session nothing is sent.
+    ///
+    /// Only a refusal from the server deletes the saved session; an offline
+    /// launch keeps it (`resume_pending`), and the UI calls this again until
+    /// the server answers.
     pub async fn restore(&self) -> MembershipView {
         // Everything below runs under the refresh gate. Launch can call this
         // twice at once (two mounts); outside the gate, the second call would
@@ -294,7 +362,7 @@ impl MembershipManager {
             return self.view();
         }
         let Some(persisted) = load_persisted_session() else {
-            return MembershipView::anonymous();
+            return self.not_restored(false, false);
         };
         let base = self.base();
         let tokens = match client::refresh(&self.client, &base, &persisted.refresh_token).await {
@@ -305,10 +373,14 @@ impl MembershipManager {
                 if load_persisted_session().is_some_and(|p| p.refresh_token == persisted.refresh_token) {
                     clear_persisted_session();
                 }
-                return MembershipView::anonymous();
+                return self.not_restored(true, false);
             }
-            Err(RefreshError::Unavailable(_)) => return MembershipView::anonymous(),
+            Err(RefreshError::Unavailable(_)) => return self.not_restored(false, true),
         };
+        // The user signed in by hand meanwhile: that session stands.
+        if self.has_session() {
+            return self.view();
+        }
         // The rotated refresh token is saved FIRST: the old one is already
         // retired server-side, so losing this one (a crash during `me`) would
         // sign the user out on the next launch.
@@ -327,6 +399,9 @@ impl MembershipManager {
                 user
             }
         };
+        if self.has_session() {
+            return self.view();
+        }
         persist_session(&PersistedSession::from_session(
             tokens.refresh_token.clone(),
             &user,
@@ -334,6 +409,8 @@ impl MembershipManager {
         let access = tokens.access_token.clone();
         {
             let mut g = self.state.lock().expect("membership mutex");
+            g.session_ended = false;
+            g.resume_pending = false;
             g.session = Some(Session {
                 access_token: tokens.access_token,
                 refresh_token: tokens.refresh_token,
@@ -351,6 +428,9 @@ impl MembershipManager {
     pub fn logout(&self) {
         let mut g = self.state.lock().expect("membership mutex");
         g.session = None;
+        g.pending_challenge = None;
+        g.session_ended = false;
+        g.resume_pending = false;
         set_status(&mut g, None);
         drop(g);
         clear_persisted_session();
@@ -370,7 +450,8 @@ impl MembershipManager {
                     s.access_token.clone(),
                     s.refresh_token.clone(),
                 ),
-                None => return Ok(self.view()),
+                // `g` is held here: `self.view()` would lock it twice.
+                None => return Ok(build_view(&g)),
             }
         };
         match client::billing_status(&self.client, &base, &access).await {
@@ -430,7 +511,12 @@ mod tests;
 
 fn build_view(g: &MemState) -> MembershipView {
     let Some(session) = g.session.as_ref() else {
-        return MembershipView::anonymous();
+        return MembershipView {
+            two_factor_pending: g.pending_challenge.is_some(),
+            session_ended: g.session_ended,
+            resume_pending: g.resume_pending,
+            ..MembershipView::anonymous()
+        };
     };
     let email = Some(session.user.email.clone());
     let display_name = Some(session.user.display_name.clone()).filter(|s| !s.is_empty());
@@ -456,6 +542,9 @@ fn build_view(g: &MemState) -> MembershipView {
             admin: true,
             billing_status: g.last_status.as_ref().map(|b| b.status.clone()),
             checked_at_ms: g.checked_at_ms,
+            two_factor_pending: false,
+            session_ended: false,
+            resume_pending: false,
         };
     }
 
@@ -486,5 +575,8 @@ fn build_view(g: &MemState) -> MembershipView {
         admin: false,
         billing_status: g.last_status.as_ref().map(|b| b.status.clone()),
         checked_at_ms: g.checked_at_ms,
+        two_factor_pending: false,
+        session_ended: false,
+        resume_pending: false,
     }
 }

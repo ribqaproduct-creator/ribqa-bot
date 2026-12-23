@@ -182,6 +182,8 @@ export interface StrategyBotView {
   stopPause?: StopPause | null;
   createdAt: number;
   presetId: string | null;
+  /** The bot is `presetId` in today's unchanged form: the template's test figures describe it. */
+  presetUnchanged?: boolean;
   markPrice: number | null;
   markTs: number | null;
   openCycle: OpenCycleView | null;
@@ -595,6 +597,8 @@ export interface Preset {
   stopPlan?: StopPlan | null;
   /** The stop rule `history` was produced with; "previous" = each template's old stop, before rule L. */
   historyStopRule?: "previous" | "ruleL";
+  /** The template to use instead for a new bot; null / absent = this one is offered. */
+  replacedBy?: string | null;
 }
 
 /** Mean return per bot-month, %, on the top-N pairs; worst bot's max drawdown over all splits, %. */
@@ -776,7 +780,7 @@ export function parseStrategyError(raw: string): StrategyErrorDto {
 }
 
 /** True while Pause applies (the bot may open new cycles). */
-export function isActive(v: StrategyBotView): boolean {
+export function isActive(v: Pick<StrategyBotView, "acceptingNewCycles" | "runState">): boolean {
   return v.acceptingNewCycles && v.runState !== "dead";
 }
 

@@ -6,8 +6,8 @@ Bu rehber DCA ve Grid botlarını hiç kullanmamış biri için yazıldı. Başt
 
 ## 5 dakikada başlayın {#start}
 
-1. Kenar çubuğunda [Hazır ayarlar](#/presets) sayfasını açın.
-2. "Karar" sütununda **Kontrolleri geçti** yazan bir şablon seçin ve **Hazır ayarı kullan** düğmesine basın.
+1. Kenar çubuğunda [Şablonlar](#/presets) sayfasını açın.
+2. "Karar" sütununda **İncelemede** yazan bir şablon seçin ve **Özelleştir** düğmesine basın.
 3. **Parite** olarak büyük ve likit bir coin seçin (BTCUSDT, ETHUSDT gibi).
 4. **Bütçe** alanına denemek istediğiniz tutarı yazın. Simülasyon olduğu için gerçek para gerekmez.
 5. Sağdaki **Özet** panelinde "Bütçe kontrolü: Sığıyor" yazdığını ve bütçenin **Asgari bütçe** satırındaki tutardan az olmadığını görün.
@@ -106,7 +106,7 @@ Grid, fiyat **aralıktan çıkınca** zarar eder:
 
 ## Hangi durumda hangi bot {#which-bot}
 
-Piyasanın yönünü kimse kesin bilemez. Bu tablo bir başlangıç noktasıdır, tavsiye değildir. Her şablonun gerçek test sonucu [Hazır ayarlar](#/presets) sayfasındaki "Karar" sütunundadır.
+Piyasanın yönünü kimse kesin bilemez. Bu tablo bir başlangıç noktasıdır, tavsiye değildir. Her şablonun gerçek test sonucu [Şablonlar](#/presets) sayfasındaki "Karar" sütunundadır.
 
 | Piyasa durumu | Uygun bot | Neden | Dikkat |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Genel kurallar:
 
 ## Şablonlar ve test sonuçları {#templates}
 
-[Hazır ayarlar](#/presets) sayfasındaki her şablon, 2 yıllık Binance vadeli verisinde aynı simülatörle test edildi. Ücretler, kayma ve mum içi en kötü sıra hesaba katıldı. Her rakam bot-ay başınadır: her ay parite başına yeni bir 1000 USDT bot açılır; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir. Sonuçlar üç döneme ayrılır:
+[Şablonlar](#/presets) sayfasındaki her şablon, 2 yıllık Binance vadeli verisinde aynı simülatörle test edildi. Ücretler, kayma ve mum içi en kötü sıra hesaba katıldı. Her rakam bot-ay başınadır: her ay parite başına yeni bir 1000 USDT bot açılır; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir. Sonuçlar üç döneme ayrılır:
 
 - **Eğitim (TRAIN):** Ekim 2024 ile Haziran 2025 arası.
 - **Doğrulama (VALID):** Temmuz 2025 ile Ocak 2026 arası.
@@ -288,7 +288,8 @@ Bir bot başlatmadan önce şu üç soruyu cevaplayın:
 |---|---|
 | Başlat | Hiç çalışmamış botta Sürdür yerine görünür |
 | Sürdür | Duraklatılmış ya da durmuş botun yeniden yeni döngü açmasına izin verir |
-| Duraklat | Yeni döngüyü durdurur, açık döngüye dokunmaz |
+| Durdur | Açık döngüsü olmayan botu durdurur |
+| Yeni girişleri duraklat | Yeni döngüyü durdurur, açık döngüye dokunmaz |
 | Durdur ve pozisyonu kapat | Açık döngüyü hemen piyasa fiyatından kapatır |
 | Kopyala | Aynı ayarlarla yeni bot formu açar |
 | Sil | Durmuş ve pozisyonsuz botu listeden kaldırır; geçmişi saklanır |
@@ -308,6 +309,7 @@ Her bot **Simülasyon** ya da **Canlı** modundadır; bot oluşturma ekranındak
 3. Botun piyasası **Futures** olmalı.
 4. Bir koruma seviyesi: kaldıraç stopu (varsayılan olarak açık), DCA'da zarar durdur, Grid'de stop-out ya da her ikisinde drawdown stopu. Borsadaki stop bu seviyede durur.
 5. Açık bir simülasyon döngüsü olmamalı ve sembolde Binance hesabınızda pozisyon bulunmamalı.
+6. ribqa.com'a aktif bir hesapla giriş yapmış olmalısınız. Simülasyon botları için bu gerekmez.
 
 **Nasıl çalışır**
 

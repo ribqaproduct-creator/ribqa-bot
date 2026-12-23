@@ -3,7 +3,7 @@
  * history.pushState with a hash URL, so the window's back/forward (Alt+Left /
  * Alt+Right, mouse back button) walk the same history the app writes.
  *
- * The router is mounted only after the membership and vault gates pass. The
+ * The router is mounted only after the vault gate passes. The
  * hash a user arrived with is captured once at module load and replayed after
  * the gates, so a deep link survives sign-in and unlock.
  */

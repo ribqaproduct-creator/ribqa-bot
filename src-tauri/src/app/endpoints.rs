@@ -41,10 +41,11 @@ pub const DEFAULT_BINANCE_FUTURES_BASE: &str = "https://fapi.binance.com";
 /// Minutes of vault inactivity after which the decrypted exchange keys are
 /// dropped from memory (`vault::idle`).
 ///
-/// Overridable with `ALEPH_EDGE_VAULT_IDLE_MINUTES`. Thirty minutes is the
-/// default because this desk is designed to sit running unattended for days,
-/// and one password entry must not leave the keys decrypted for that long.
-pub const DEFAULT_VAULT_IDLE_MINUTES: u64 = 30;
+/// Overridable with `ALEPH_EDGE_VAULT_IDLE_MINUTES`; the user's choice in
+/// Settings (from 5 minutes to never) wins over both. Twelve hours: a locked
+/// vault takes the whole window and holds back a Live bot's orders, and at
+/// thirty minutes that read as "the app closed" (owner testnet, 22 Dec 2026).
+pub const DEFAULT_VAULT_IDLE_MINUTES: u64 = 720;
 
 /// One minute. Not zero: a zero budget would expire the session between the
 /// unlock and the first credential read, which does not harden anything — it
@@ -142,6 +143,14 @@ pub(crate) fn testnet_identity() -> bool {
     TESTNET_IDENTITY.get().copied().unwrap_or(false)
 }
 
+/// This binary is the TESTNET build (`com.sentinelaleph.edge.testnet`). It
+/// never reaches a production order endpoint: Binance resolves to its demo
+/// host and every ccxt venue to its test network (`venue::ccxt::
+/// sandbox_from_env`), whatever the environment says.
+pub fn is_testnet_build() -> bool {
+    testnet_identity()
+}
+
 /// The futures base for a build (pure). A TESTNET build always gets the
 /// testnet: the environment variable is ignored there, so nothing can point
 /// it at production. The normal build reads the variable exactly as before.
@@ -196,6 +205,80 @@ pub fn binance_is_production() -> bool {
     binance_futures_base() == DEFAULT_BINANCE_FUTURES_BASE
 }
 
+/// OKX's REST host for the global site (docs-v5 Overview, 8 Dec 2026). Live
+/// and demo trading share it; demo adds `x-simulated-trading: 1`.
+pub const OKX_REST_BASE: &str = "https://openapi.okx.com";
+/// The older global host, still served. The only other host a signed OKX
+/// request may go to.
+pub const OKX_REST_FALLBACK: &str = "https://www.okx.com";
+
+/// The EEA site's host (my.okx.com accounts). Used by the TESTNET build alone,
+/// where every OKX request is demo trading (owner decision, 22 Dec 2026).
+pub const OKX_REST_EEA: &str = "https://eea.okx.com";
+
+/// The host an OKX key of `region` is used on: the global base, or the EEA
+/// host for an EEA key in the TESTNET build. A released build never reaches
+/// the EEA host.
+pub fn okx_rest_base_for(region: Option<&str>) -> String {
+    okx_base_for(region, testnet_identity(), okx_rest_base())
+}
+
+fn okx_base_for(region: Option<&str>, testnet_build: bool, global: String) -> String {
+    if testnet_build && region == Some("eea") {
+        OKX_REST_EEA.to_string()
+    } else {
+        global
+    }
+}
+
+/// The global OKX host: `ALEPH_EDGE_OKX_BASE` may pick the
+/// fallback, anything else (the EEA, US/AU and TR hosts, plain http, any
+/// other name) gives the default. A signed request carries the key and a
+/// replayable signature, so it never leaves the two global hosts.
+pub fn okx_rest_base() -> String {
+    okx_base_or_default(std::env::var("ALEPH_EDGE_OKX_BASE").ok())
+}
+
+fn okx_base_or_default(raw: Option<String>) -> String {
+    let base = base_or_default(raw, OKX_REST_BASE);
+    if base.eq_ignore_ascii_case(OKX_REST_FALLBACK) {
+        OKX_REST_FALLBACK.to_string()
+    } else {
+        OKX_REST_BASE.to_string()
+    }
+}
+
+/// OKX demo trading: a TESTNET build always, or the venue sandbox switch
+/// (`ALEPH_EDGE_VENUE_SANDBOX=1`) of the dry run. Rules, orders and caches
+/// then all come from demo.
+pub fn okx_demo() -> bool {
+    testnet_identity() || crate::exchange::venue::ccxt::sandbox_from_env()
+}
+
+/// Hyperliquid's host for this process (SDK constants, 15 Dec 2026): the
+/// testnet `api.hyperliquid-testnet.xyz` on a TESTNET build or with the
+/// venue sandbox switch, mainnet otherwise. No variable can name another
+/// host. Orders exist only on the testnet until the dry runs pass
+/// (`exchange::orders::has_order_path_in`).
+pub fn hyperliquid_base() -> String {
+    hyperliquid_base_for(okx_demo())
+}
+
+fn hyperliquid_base_for(testnet: bool) -> String {
+    if testnet {
+        crate::exchange::venue::hyperliquid::http::TESTNET_BASE.to_string()
+    } else {
+        crate::exchange::venue::hyperliquid::http::MAINNET_BASE.to_string()
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn hyperliquid_takes_its_testnet_host_in_a_sandbox() {
+    assert_eq!(hyperliquid_base_for(true), "https://api.hyperliquid-testnet.xyz");
+    assert_eq!(hyperliquid_base_for(false), "https://api.hyperliquid.xyz");
+}
+
 /// Minutes of vault idleness before auto-lock, from the environment.
 pub fn vault_idle_minutes() -> u64 {
     idle_minutes_or_default(std::env::var("ALEPH_EDGE_VAULT_IDLE_MINUTES").ok())
@@ -206,7 +289,7 @@ pub fn vault_idle_minutes() -> u64 {
 ///
 /// Anything unparseable falls back to the default rather than failing the
 /// launch. A desk that refuses to start because of a stray character in an
-/// optional variable is worse than a desk on the documented 30 minutes, and
+/// optional variable is worse than a desk on the documented default, and
 /// there is no value here an attacker gains by supplying garbage: the fallback
 /// is the safe end.
 fn idle_minutes_or_default(raw: Option<String>) -> u64 {
@@ -431,6 +514,76 @@ mod tests {
         assert!(guard < spot, "the production spot check runs only after the testnet branch returned");
     }
 
+    // T8: signed OKX requests stay on the two global hosts.
+    #[test]
+    fn t8_the_okx_base_is_one_of_the_two_global_hosts() {
+        assert_eq!(okx_base_or_default(None), "https://openapi.okx.com");
+        assert_eq!(okx_base_or_default(Some("https://www.okx.com/".into())), "https://www.okx.com");
+        assert_eq!(okx_base_or_default(Some(" HTTPS://WWW.OKX.COM ".into())), "https://www.okx.com");
+        for other in [
+            "https://eea.okx.com",
+            "https://my.okx.com",
+            "https://us.okx.com",
+            "https://app.okx.com",
+            "https://tr.okx.com",
+            "http://www.okx.com",
+            "http://openapi.okx.com",
+            "https://www.okx.com.evil.example",
+            "https://okx.com.evil.example",
+            "https://www.0kx.com",
+            "https://www.okx.com/api",
+            "http://127.0.0.1:9000",
+        ] {
+            assert_eq!(okx_base_or_default(Some(other.into())), OKX_REST_BASE, "{other}");
+        }
+        // The EEA host: an EEA key in the TESTNET build, and nothing else.
+        let global = || OKX_REST_BASE.to_string();
+        assert_eq!(okx_base_for(Some("eea"), true, global()), "https://eea.okx.com");
+        assert_eq!(okx_base_for(Some("eea"), false, global()), OKX_REST_BASE, "a released build stays global");
+        for region in [Some("global"), Some("global_tr"), Some("us_au"), Some("tr"), Some("EEA"), None] {
+            assert_eq!(okx_base_for(region, true, global()), OKX_REST_BASE, "{region:?}");
+        }
+        // Nothing in the test binary sets the identity; the sandbox switch is
+        // off unless a dry run sets it.
+        assert_eq!(okx_demo(), crate::exchange::venue::ccxt::sandbox_from_env());
+    }
+
+    /// Every OKX key leaves the app from the OKX transport alone, against the
+    /// base it was built with (`okx_rest_base`), never a host named in code.
+    #[test]
+    fn signed_okx_requests_take_their_host_from_the_okx_base() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut signing = Vec::new();
+        let mut stack = vec![root.clone()];
+        while let Some(dir) = stack.pop() {
+            for e in std::fs::read_dir(&dir).unwrap() {
+                let p = e.unwrap().path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if p.extension().is_some_and(|x| x == "rs") {
+                    let src = std::fs::read_to_string(&p).unwrap().replace("\r\n", "\n");
+                    let code = src.split("#[cfg(test)]").next().unwrap_or_default().to_string();
+                    // Test-only modules (`tests.rs`, `*_tests.rs`) only read the header back.
+                    let test_only = p.file_name().is_some_and(|n| n.to_string_lossy().ends_with("tests.rs"));
+                    if !test_only && code.contains(concat!("\"OK-ACCESS", "-KEY\"")) {
+                        let rel = p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+                        signing.push((rel, code));
+                    }
+                }
+            }
+        }
+        let names: Vec<&str> = signing.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["exchange/venue/okx/http.rs"], "files that send an OKX API key");
+        let code = &signing[0].1;
+        for host in ["okx.com", "http://", "https://", "wss://"] {
+            assert!(!code.contains(host), "the OKX transport names {host}");
+        }
+        let venue = std::fs::read_to_string(root.join("exchange/venue/okx/mod.rs")).unwrap();
+        let venue = venue.split("#[cfg(test)]").next().unwrap();
+        assert!(venue.contains("crate::app::endpoints::okx_rest_base_for("), "the transport is built on the allowed base");
+        assert!(venue.contains("crate::app::endpoints::okx_demo()"));
+    }
+
     #[test]
     fn the_futures_base_is_production_or_the_testnet_only() {
         assert_eq!(futures_base_or_default(None), DEFAULT_BINANCE_FUTURES_BASE);
@@ -507,14 +660,14 @@ mod tests {
     }
 
     #[test]
-    fn the_idle_budget_defaults_to_thirty_minutes_and_is_clamped() {
+    fn the_idle_budget_defaults_to_twelve_hours_and_is_clamped() {
         // The default is the documented one, garbage falls back to it, and both
         // ends are clamped: a 0 would lock the vault before the first
         // credential read, and an unbounded value would let a typo mean
         // "never lock" while looking like configuration.
-        assert_eq!(idle_minutes_or_default(None), 30);
-        assert_eq!(idle_minutes_or_default(Some("  ".into())), 30);
-        assert_eq!(idle_minutes_or_default(Some("soon".into())), 30);
+        assert_eq!(idle_minutes_or_default(None), 720);
+        assert_eq!(idle_minutes_or_default(Some("  ".into())), 720);
+        assert_eq!(idle_minutes_or_default(Some("soon".into())), 720);
         assert_eq!(idle_minutes_or_default(Some(" 5 ".into())), 5);
         assert_eq!(
             idle_minutes_or_default(Some("0".into())),

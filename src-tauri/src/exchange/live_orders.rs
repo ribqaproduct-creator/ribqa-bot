@@ -30,6 +30,13 @@ use super::providers::binance_requests as q;
 use super::providers::binance_rules::{self as rules_cache, close_parts, parse_all_rules, parse_symbol_rules, SymbolRules};
 use super::providers::binance_sign::BinanceSigner;
 use super::ExchangeManager;
+use crate::vault::model::ExchangeCredential;
+
+
+/// The books `bn_open_order_count` reads. The app's closePosition stop is an
+/// algo order (`/fapi/v1/algoOrder`, CONDITIONAL) and lists only in the
+/// second: without it a protected position reads "no open order".
+const OPEN_COUNT_PATHS: [&str; 2] = [q::OPEN_ORDERS_PATH, q::OPEN_ALGO_ORDERS_PATH];
 
 impl ExchangeManager {
     /// LOT_SIZE + tick for one symbol (public). Unknown symbol = error, never
@@ -110,7 +117,7 @@ impl ExchangeManager {
     /// closePosition stop on a flat symbol would act on the next position.
     pub(crate) async fn bn_open_order_count(&self, key: &str, secret: BinanceSigner<'_>, symbol: &str) -> Result<usize, E> {
         let mut total = 0;
-        for path in [q::OPEN_ORDERS_PATH, q::OPEN_ALGO_ORDERS_PATH] {
+        for path in OPEN_COUNT_PATHS {
             let body = signed(
                 &self.client,
                 Method::GET,
@@ -290,7 +297,7 @@ impl ExchangeManager {
         long: bool,
         qty: f64,
     ) -> Result<OrderFill, E> {
-        let query = q::reduce_market_query(symbol, long, qty, now());
+        let query = q::reduce_market_query(symbol, long, qty, &q::close_client_id(), now());
         let body = signed(
             &self.client,
             Method::POST,
@@ -490,6 +497,111 @@ fn trade_windows(start: u64, end: u64) -> Vec<(u64, u64)> {
     out
 }
 
+// ---- Calls only the DCA / Grid mirror (`bot::strategy_live`) makes.
+
+/// What a reduce-only close in parts did: the parts that filled as one fill
+/// (volume-weighted), and the error that stopped the rest. Both can be set.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReduceOutcome {
+    pub fill: Option<OrderFill>,
+    pub err: Option<E>,
+}
+
+/// Sends `parts` one after the other and stops at the first error, keeping
+/// what filled before it.
+async fn send_parts<Fut: std::future::Future<Output = Result<OrderFill, E>>>(parts: Vec<f64>, mut send: impl FnMut(f64) -> Fut) -> ReduceOutcome {
+    let (mut qty, mut value, mut order_id) = (0.0, 0.0, 0);
+    let mut err = None;
+    for part in parts {
+        match send(part).await {
+            Ok(f) => {
+                qty += f.executed_qty;
+                value += f.executed_qty * f.avg_price;
+                order_id = f.order_id;
+            }
+            Err(e) => {
+                err = Some(e);
+                break;
+            }
+        }
+    }
+    let fill = (qty > 0.0).then(|| OrderFill { order_id, avg_price: value / qty, executed_qty: qty });
+    if fill.is_none() && err.is_none() {
+        err = Some(E::Unknown);
+    }
+    ReduceOutcome { fill, err }
+}
+
+/// The closePosition stop with this app's own id. Binance: `clientAlgoId`
+/// is "a unique id among open orders" (POST /fapi/v1/algoOrder, read 22 Dec
+/// 2026), so the same id sent twice cannot leave two stops.
+fn own_stop_query(symbol: &str, long: bool, trigger: f64, client_id: &str, ts: u64) -> String {
+    format!("{}&clientAlgoId={client_id}", q::protective_query(symbol, long, q::Protective::Stop, trigger, ts))
+}
+
+/// `GET /fapi/v1/algoOrder` takes `algoId` or `clientAlgoId`.
+fn algo_client_id_query(client_id: &str, ts: u64) -> String {
+    format!("clientAlgoId={client_id}&timestamp={ts}")
+}
+
+impl ExchangeManager {
+    /// Places the whole-position stop under `client_id` (Binance), so a lost
+    /// answer can be looked up. Other venues place it as `place_stop_read`.
+    pub async fn place_stop_own(&self, cred: &ExchangeCredential, symbol: &str, long: bool, trigger: f64, client_id: &str) -> Result<(i64, Option<f64>), E> {
+        if cred.exchange_id != "binance" {
+            return self.place_stop_read(cred, symbol, long, trigger).await;
+        }
+        let query = own_stop_query(symbol, long, trigger, client_id, now());
+        let body = signed(&self.client, Method::POST, q::ALGO_ORDER_PATH, &query, &cred.api_key, cred.binance_signer()).await?;
+        let id = parse_algo_id(&body).ok_or(E::Unknown)?;
+        self.own.record_algo(symbol, id, now());
+        Ok((id, parse_algo_trigger(&body)))
+    }
+
+    /// The stop sent under `client_id` (Binance only): its algo id, status
+    /// and trigger, or `Rejected{-2013}` when Binance has none. An order just
+    /// placed can read as missing for a moment: two short retries.
+    pub async fn stop_by_client_id(&self, cred: &ExchangeCredential, symbol: &str, client_id: &str) -> Result<(i64, String, Option<f64>), E> {
+        if cred.exchange_id != "binance" {
+            return Err(E::Unknown);
+        }
+        let mut attempt = 0u64;
+        loop {
+            let query = algo_client_id_query(client_id, now());
+            match signed(&self.client, Method::GET, q::ALGO_ORDER_PATH, &query, &cred.api_key, cred.binance_signer()).await {
+                Err(E::Rejected { code: -2013, .. }) if attempt < 2 => {
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(300 * attempt)).await;
+                }
+                other => {
+                    let body = other?;
+                    let id = parse_algo_id(&body).ok_or(E::Unknown)?;
+                    let status = parse_algo_status(&body).ok_or(E::Unknown)?;
+                    self.own.record_algo(symbol, id, now());
+                    return Ok((id, status, parse_algo_trigger(&body)));
+                }
+            }
+        }
+    }
+
+    /// `reduce_market_all` that also reports what filled before an error.
+    /// Binance splits at the symbol's MARKET_LOT_SIZE here; the other venues
+    /// answer for the whole close.
+    pub async fn reduce_market_parts(&self, cred: &ExchangeCredential, symbol: &str, long: bool, qty: f64) -> ReduceOutcome {
+        if cred.exchange_id != "binance" {
+            return match self.reduce_market_all(cred, symbol, long, qty).await {
+                Ok(f) => ReduceOutcome { fill: Some(f), err: None },
+                Err(e) => ReduceOutcome { fill: None, err: Some(e) },
+            };
+        }
+        let parts = match self.bn_symbol_rules(symbol).await {
+            Ok(rules) => close_parts(qty, rules.market_max_qty, rules.lot),
+            Err(_) => vec![qty],
+        };
+        send_parts(parts, |part| self.bn_reduce_market(&cred.api_key, cred.binance_signer(), symbol, long, part)).await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -504,5 +616,53 @@ mod tests {
         assert_eq!(w.last().unwrap().1, 16 * day);
         assert!(w.iter().all(|(a, b)| b - a < q::USER_TRADES_MAX_SPAN_MS));
         assert_eq!(trade_windows(5, 5), vec![(5, 5)]);
+    }
+
+    #[test]
+    fn a_protected_binance_position_never_reads_as_no_open_order() {
+        assert!(OPEN_COUNT_PATHS.contains(&q::OPEN_ALGO_ORDERS_PATH), "the algo book holds the stop");
+        // The regular book is empty; the app's closePosition stop rests in the algo book.
+        let regular = "[]";
+        let algo = r#"[{"algoId":9001,"clientAlgoId":"as17597000001230","algoType":"CONDITIONAL","orderType":"STOP_MARKET","symbol":"BTCUSDT","side":"SELL","quantity":"0","triggerPrice":"42724.4","closePosition":true,"workingType":"CONTRACT_PRICE","algoStatus":"NEW"}]"#;
+        let total: usize = [regular, algo].iter().map(|b| parse_open_count(b).unwrap()).sum();
+        assert_eq!(total, 1);
+    }
+}
+
+#[cfg(test)]
+mod mirror_tests {
+    use super::*;
+
+    #[test]
+    fn the_own_stop_carries_its_id_and_is_looked_up_by_it() {
+        use crate::exchange::providers::binance_http::{classify_request, RequestClass};
+        let cid = "asabcdefgh-3-1792000000000";
+        let place = own_stop_query("BTCUSDT", true, 40_000.0, cid, 1);
+        assert_eq!(
+            place,
+            "algoType=CONDITIONAL&symbol=BTCUSDT&side=SELL&type=STOP_MARKET&triggerPrice=40000&closePosition=true&workingType=CONTRACT_PRICE&timestamp=1&clientAlgoId=asabcdefgh-3-1792000000000"
+        );
+        let read = algo_client_id_query(cid, 1);
+        assert_eq!(read, "clientAlgoId=asabcdefgh-3-1792000000000&timestamp=1");
+        // Both still go out while a 429 holds other requests.
+        for (m, query) in [(Method::POST, &place), (Method::GET, &read)] {
+            assert_eq!(classify_request(&m, q::ALGO_ORDER_PATH, query), RequestClass::Protective);
+        }
+    }
+
+    #[test]
+    fn a_close_that_fails_midway_still_reports_what_filled() {
+        let run = |answers: Vec<Result<OrderFill, E>>| {
+            let mut it = answers.into_iter();
+            tauri::async_runtime::block_on(send_parts(vec![1.0, 1.0, 1.0], |_| std::future::ready(it.next().expect("no part after an error"))))
+        };
+        let fill = |id, px| Ok(OrderFill { order_id: id, avg_price: px, executed_qty: 1.0 });
+        let out = run(vec![fill(1, 100.0), fill(2, 102.0), Err(E::Unknown)]);
+        assert_eq!(out.fill, Some(OrderFill { order_id: 2, avg_price: 101.0, executed_qty: 2.0 }));
+        assert_eq!(out.err, Some(E::Unknown));
+        let out = run(vec![Err(E::RateLimited)]);
+        assert_eq!(out, ReduceOutcome { fill: None, err: Some(E::RateLimited) });
+        let out = run(vec![fill(1, 100.0), fill(2, 100.0), fill(3, 103.0)]);
+        assert_eq!((out.fill.map(|f| f.executed_qty), out.err), (Some(3.0), None));
     }
 }

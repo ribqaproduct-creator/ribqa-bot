@@ -12,6 +12,7 @@ import { TextField } from "@/components/ui/TextField/TextField";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatTableTime, NO_VALUE } from "@/lib/format";
 import { errorMessage } from "@/lib/ipc/bridge";
+import { presetIdName } from "@/lib/strategyText";
 import {
   assistantClearConversation,
   assistantModels,
@@ -48,7 +49,7 @@ function DraftCard({ d }: { d: BotDraft }) {
       </div>
       <FactList
         rows={[
-          { label: t("assistant.draft.template"), value: d.presetId ? t(`strategy.preset.names.${d.presetId}`, { defaultValue: d.presetId }) : NO_VALUE },
+          { label: t("assistant.draft.template"), value: d.presetId ? presetIdName(t, d.presetId) : NO_VALUE },
           { label: t("assistant.draft.symbol"), value: d.symbol ?? NO_VALUE },
           ...(d.note ? [{ label: t("assistant.draft.note"), value: d.note }] : []),
         ]}

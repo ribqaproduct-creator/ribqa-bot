@@ -154,6 +154,21 @@ pub const LIVE_NEEDS_PASSPHRASE: &str = "tvLiveNeedsPassphrase";
 /// Clearing the passphrase of a Live TradingView bot.
 pub const CLEAR_REFUSED_LIVE: &str = "tvPassphraseClearLive";
 
+/// The shortest passphrase that can be set (S2): the webhook URL can leak,
+/// and a short one could then be guessed alert by alert.
+pub const MIN_CHARS: usize = 12;
+/// A new passphrase under `MIN_CHARS` (`tvPassphraseTooShort|12`).
+pub const TOO_SHORT: &str = "tvPassphraseTooShort";
+/// Arming a bot whose passphrase was saved before its length was checked.
+pub const LIVE_RENEW: &str = "tvLivePassphraseRenew";
+
+/// Why a TradingView bot may not be armed (pure): no passphrase, or one
+/// whose length was never checked. Only the arm asks this: a Paper bot, and
+/// the alert check, go on with the passphrase they have.
+pub fn arm_passphrase_refusal(tv: Option<&TvSettings>) -> Option<&'static str> {
+    live_passphrase_refusal(tv).or_else(|| (!tv.is_some_and(|t| t.passphrase_len_ok)).then_some(LIVE_RENEW))
+}
+
 /// Why a TradingView bot may not trade real money for want of a passphrase
 /// (pure): only an Argon2id hash counts (a 0.3.19 hash refuses every alert
 /// anyway).
@@ -259,6 +274,21 @@ mod tests {
         assert_eq!(live_passphrase_refusal(Some(&legacy_tv())), Some(LIVE_NEEDS_PASSPHRASE), "a 0.3.19 hash refuses every alert");
         let tv = TvSettings { passphrase_hash: Some(hash(&random_text()).unwrap()), ..TvSettings::default() };
         assert_eq!(live_passphrase_refusal(Some(&tv)), None);
+    }
+
+    // S2: a hash says nothing about the length, so a passphrase from before
+    // the rule is asked for again at the arm only.
+    #[test]
+    fn a_passphrase_of_unknown_length_checks_alerts_but_cannot_be_armed() {
+        let pass = random_text();
+        let old = TvSettings { passphrase_hash: Some(hash(&pass).unwrap()), ..TvSettings::default() };
+        let old: TvSettings = serde_json::from_str(&serde_json::to_string(&old).unwrap()).unwrap();
+        assert_eq!(check(&old, Some(&pass)), Verdict::Match, "its alerts still run");
+        assert_eq!(live_passphrase_refusal(Some(&old)), None);
+        assert_eq!(arm_passphrase_refusal(Some(&old)), Some(LIVE_RENEW));
+        assert_eq!(arm_passphrase_refusal(Some(&TvSettings::default())), Some(LIVE_NEEDS_PASSPHRASE));
+        let new = TvSettings { passphrase_len_ok: true, ..old };
+        assert_eq!(arm_passphrase_refusal(Some(&new)), None);
     }
 
     #[test]

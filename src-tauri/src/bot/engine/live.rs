@@ -62,6 +62,10 @@ pub use super::sizing::{exchange_leverage, stop_beyond_liquidation, SKIP_STOP_BE
 pub const SKIP_LEVERAGE_REJECTED: &str = "liveLeverageRejected";
 pub const SKIP_MARGIN_TYPE_REJECTED: &str = "liveMarginTypeRejected";
 pub const SKIP_SYMBOL_NOT_TRADING: &str = "liveSymbolNotTrading";
+/// The venue account cannot take this app's live orders (OKX: not Futures
+/// mode or net mode, KYC below 2, a region not served, a cool-off): fixed
+/// on the exchange's site, never by retrying.
+pub const SKIP_VENUE_ACCOUNT_REFUSED: &str = "liveVenueAccountRefused";
 /// The entry's outcome stayed unknown and the account showed an opposite or
 /// unreadable position: nothing is recorded, reconcile reports the exposure.
 pub const SKIP_ORDER_UNCONFIRMED: &str = "liveOrderUnconfirmed";
@@ -122,7 +126,7 @@ pub fn live_trading_allowed_in(cfg: &BotConfig, kind: BotKind, sandbox: bool) ->
 /// or unreadable answer) stays the transient `liveExchangeCheckFailed`.
 pub fn setup_failure_skip(err: &E) -> &'static str {
     match err {
-        E::Rejected { code, .. } => match code {
+        E::Rejected { code, .. } => match *code {
             // -4028 leverage not valid for the symbol; -4161 leverage cannot
             // be reduced on isolated with a position; -2027 the position
             // exceeds the maximum at this leverage.
@@ -133,6 +137,27 @@ pub fn setup_failure_skip(err: &E) -> &'static str {
             // -1121 invalid symbol, -1122 invalid symbol status, -4140
             // symbol status refuses opening, -4141 symbol closed.
             -1121 | -1122 | -4140 | -4141 => SKIP_SYMBOL_NOT_TRADING,
+            // OKX: 59102 above the maximum leverage (also refused before
+            // sending), 59101 / 59107 pending orders block the change,
+            // 59108 leverage too low for the margin.
+            59101 | 59102 | 59107 | 59108 => SKIP_LEVERAGE_REJECTED,
+            // OKX: the account or the position cannot be isolated (50072
+            // multi-currency / portfolio margin, 51010 account mode, our
+            // own isolated go/no-go after a fill read back cross).
+            50072 | 51010 | crate::exchange::venue::okx::CODE_ISOLATED_REFUSED => SKIP_MARGIN_TYPE_REJECTED,
+            // OKX: instrument missing on this host, contract settling.
+            51001 | 51029 => SKIP_SYMBOL_NOT_TRADING,
+            // OKX: the account fails the preflight (mode, KYC, key) or its
+            // region is not served; KYC / regional and cool-off refusals.
+            // Our read-only account check (Bybit margin mode not Isolated):
+            // the user changes it on the venue's site.
+            crate::exchange::venue::okx::CODE_PREFLIGHT
+            | crate::exchange::venue::okx::CODE_REGION
+            | 59113
+            | 54094
+            | crate::exchange::venue::ccxt::CODE_ACCOUNT_SETUP => {
+                SKIP_VENUE_ACCOUNT_REFUSED
+            }
             _ => SKIP_EXCHANGE_CHECK_FAILED,
         },
         _ => SKIP_EXCHANGE_CHECK_FAILED,
@@ -258,6 +283,11 @@ pub async fn open_live_with(
     target: TakeProfitTarget,
     fill_levels: Option<(super::user_trade::Level, super::user_trade::Level)>,
 ) -> Result<LiveOpen, LiveRefusal> {
+    // The only door to a real entry: no order without an active account,
+    // whatever the caller checked (signed out between the plan and here).
+    if let Some(code) = crate::bot::account_gate::live_refusal(app) {
+        return Err(code.into());
+    }
     let exchange = app.state::<ExchangeManager>();
     let bots = app.state::<BotManager>();
     let Some(cred) = app.state::<VaultManager>().credential(&cfg.exchange_id) else {
@@ -439,9 +469,24 @@ pub async fn protect_fill(
 ) -> Result<Protection, &'static str> {
     let long = sig.direction == Direction::Long;
     let symbol = sig.symbol.as_str();
+    // Take-profit at the real fill; `ref_price` (the entry gate's live
+    // price) stands in if slippage alone made it fail here.
+    let tp_res = resolve_tp(sig, target, fill.avg_price)
+        .or_else(|_| resolve_tp(sig, target, ref_price))
+        .unwrap_or_else(|_| TpResolution::signal_tp1(sig));
     // The stop must exist ON THE EXCHANGE before the position counts as open.
     let stop = quantize_price(sig.sl, tick);
-    let stop_algo_id = place_stop(exchange, cred, symbol, long, stop).await;
+    // A venue whose stop and take-profit are one order (OKX) places both
+    // together; refused, the stop alone follows the normal path and the
+    // take-profit stays with the app's own exit.
+    let joint = match crate::exchange::venue::caps::caps(&cred.exchange_id).filter(|c| c.joint_tpsl) {
+        Some(_) => place_pair(exchange, cred, symbol, long, stop, quantize_price(tp_res.tp, tick)).await,
+        None => None,
+    };
+    let stop_algo_id = match joint {
+        Some((stop_id, _)) => Some(stop_id),
+        None => place_stop(exchange, cred, symbol, long, stop).await,
+    };
     if stop_algo_id.is_none() {
         // An unprotected leveraged position because a follow-up request
         // failed is the one state this module must never leave behind:
@@ -456,12 +501,9 @@ pub async fn protect_fill(
 
     // Take-profit is NOT a safety order: if it fails the stop still protects,
     // so keep the position, say so, and let the app-side TP exit handle it.
-    // Resolved at the real fill; `ref_price` (the entry gate's live price)
-    // stands in if slippage alone made it fail here.
-    let tp_res = resolve_tp(sig, target, fill.avg_price)
-        .or_else(|_| resolve_tp(sig, target, ref_price))
-        .unwrap_or_else(|_| TpResolution::signal_tp1(sig));
-    let tp_algo_id = if stop_algo_id.is_some() {
+    let tp_algo_id = if let Some((_, tp_id)) = joint {
+        Some(tp_id)
+    } else if stop_algo_id.is_some() {
         let tp = quantize_price(tp_res.tp, tick);
         match exchange
             .place_protective(cred, symbol, long, Protective::TakeProfit, tp)
@@ -543,6 +585,33 @@ pub fn unknown_entry_lookup(res: Result<OrderState, E>) -> Lookup {
         },
         Err(_) => Lookup::LookAgain,
     }
+}
+
+/// Places stop and take-profit as one order (OKX), retrying like the stop:
+/// an unknown outcome clears the symbol's orders first. None after a
+/// rejection or three failures: the caller places the stop alone.
+async fn place_pair(
+    exchange: &ExchangeManager,
+    cred: &crate::vault::model::ExchangeCredential,
+    symbol: &str,
+    long: bool,
+    stop: f64,
+    tp: f64,
+) -> Option<(i64, i64)> {
+    for attempt in 0..ATTEMPTS {
+        if attempt > 0 {
+            tokio::time::sleep(RETRY_PAUSE).await;
+        }
+        match exchange.place_protection_pair(cred, symbol, long, stop, tp).await {
+            Ok(ids) => return Some(ids),
+            Err(E::Unknown) => {
+                let _ = exchange.cancel_symbol_orders(cred, symbol).await;
+            }
+            Err(E::Rejected { .. } | E::InvalidCredentials { .. }) => return None,
+            Err(_) => {}
+        }
+    }
+    None
 }
 
 /// Places the exchange stop, retrying. After an unknown outcome the symbol's
@@ -758,6 +827,20 @@ mod tests {
             (-1122, SKIP_SYMBOL_NOT_TRADING),
             (-4140, SKIP_SYMBOL_NOT_TRADING),
             (-4141, SKIP_SYMBOL_NOT_TRADING),
+            (59101, SKIP_LEVERAGE_REJECTED),
+            (59102, SKIP_LEVERAGE_REJECTED),
+            (59107, SKIP_LEVERAGE_REJECTED),
+            (59108, SKIP_LEVERAGE_REJECTED),
+            (50072, SKIP_MARGIN_TYPE_REJECTED),
+            (51010, SKIP_MARGIN_TYPE_REJECTED),
+            (crate::exchange::venue::okx::CODE_ISOLATED_REFUSED, SKIP_MARGIN_TYPE_REJECTED),
+            (51001, SKIP_SYMBOL_NOT_TRADING),
+            (51029, SKIP_SYMBOL_NOT_TRADING),
+            (crate::exchange::venue::okx::CODE_PREFLIGHT, SKIP_VENUE_ACCOUNT_REFUSED),
+            (crate::exchange::venue::okx::CODE_REGION, SKIP_VENUE_ACCOUNT_REFUSED),
+            (59113, SKIP_VENUE_ACCOUNT_REFUSED),
+            (54094, SKIP_VENUE_ACCOUNT_REFUSED),
+            (crate::exchange::venue::ccxt::CODE_ACCOUNT_SETUP, SKIP_VENUE_ACCOUNT_REFUSED),
         ] {
             assert_eq!(setup_failure_skip(&rej(code)), key, "{code}");
             assert!(is_final(key), "{code}: {key} must be judged once");
@@ -798,7 +881,7 @@ mod tests {
         }
         // No dry run passed: never real money, even with the build switch on
         // and a config that says live (e.g. one kept from an older version)...
-        for venue in crate::exchange::venue::ccxt::CCXT_VENUES {
+        for venue in crate::exchange::orders::dry_run_venues() {
             assert!(!live_trading_allowed_in(&cfg(true, venue), BotKind::Futures, false), "{venue}");
             // ...except against the venues' test networks, for the dry run.
             assert_eq!(live_trading_allowed_in(&cfg(true, venue), BotKind::Futures, true), LIVE_TRADING_ENABLED, "{venue}");

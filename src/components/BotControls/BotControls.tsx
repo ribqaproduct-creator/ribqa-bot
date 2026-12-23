@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@/app/router/router";
+import { AccountAction } from "@/components/Membership/SignInLine/SignInLine";
 import { Button, type ButtonVariant } from "@/components/ui/Button/Button";
 import { StatusChip, type StatusKind } from "@/components/ui/StatusChip/StatusChip";
-import { setControlMessage, useControlMessages, type ControlMessage } from "@/lib/botControl";
+import { setControlMessage, useControlMessages, type ControlLink, type ControlMessage } from "@/lib/botControl";
 import { dismissDelete, undoDelete, usePendingDeletes } from "@/lib/softDelete";
 import "./BotControls.css";
 
@@ -68,6 +69,16 @@ export function BotControlGroup({
   );
 }
 
+/** Where a refusal is fixed: a page, or the sign-in in place. */
+function FixLink({ link }: { link: ControlLink }) {
+  if (link.account) return <AccountAction />;
+  return (
+    <Link to={link.to} className="ae-link">
+      {link.label}
+    </Link>
+  );
+}
+
 /** A message's body: the sentence, its fix link, and the checks it lists. */
 export function ControlMessageBody({ m }: { m: ControlMessage }) {
   // Undo runs once: off while its own calls are in flight.
@@ -87,9 +98,7 @@ export function ControlMessageBody({ m }: { m: ControlMessage }) {
       {m.link ? (
         <>
           {" · "}
-          <Link to={m.link.to} className="ae-link">
-            {m.link.label}
-          </Link>
+          <FixLink link={m.link} />
         </>
       ) : null}
       {m.undo ? (
@@ -109,9 +118,7 @@ export function ControlMessageBody({ m }: { m: ControlMessage }) {
               {!i.ok && i.link ? (
                 <>
                   {" · "}
-                  <Link to={i.link.to} className="ae-link">
-                    {i.link.label}
-                  </Link>
+                  <FixLink link={i.link} />
                 </>
               ) : null}
             </li>

@@ -32,6 +32,9 @@ export interface VaultStatus {
   /** Minutes of inactivity after which the vault locks itself. Configurable on
    *  the Rust side, so the panel states this rather than a fixed number. */
   idleTimeoutMinutes: number;
+  /** Why a vault that locked itself is locked; null after a start or a lock
+   *  the user asked for. */
+  lockReason?: "idle" | "wrongPassword" | null;
 }
 
 export interface CredentialMeta {
@@ -52,6 +55,8 @@ export interface CredentialMeta {
   safety?: KeySafety;
   /** Which key this is, never the key: e.g. "AbCd…WXYZ" (vault::model::key_hint). */
   apiKeyHint?: string;
+  /** OKX only: the site the key was made on (`venue::okx::region`). */
+  region?: string | null;
 }
 
 /**
@@ -81,6 +86,8 @@ export interface AddCredentialInput {
   permission: CredentialPermission;
   /** Omitted = HMAC. "ed25519" seals the keypair made by `vaultEd25519Generate`. */
   keyType?: KeyType;
+  /** OKX only, required there: global, global_tr, eea, us_au or tr. */
+  region?: string;
 }
 
 export function vaultStatus(): Promise<VaultStatus> {
@@ -179,11 +186,12 @@ export function vaultChangePassword(current: string, newPassword: string): Promi
     : devMock(() => import("./vault.mock"), (m) => m.mock.status());
 }
 
-/** Auto-lock choices the backend accepts (`IDLE_MINUTE_CHOICES`). */
-export const IDLE_MINUTE_CHOICES = [5, 15, 30, 60, 240, 480, 720, 1440, 10080, 43200] as const;
+/** Auto-lock choices the backend accepts (`IDLE_MINUTE_CHOICES`); 0 = never. */
+export const IDLE_MINUTE_CHOICES = [5, 15, 30, 60, 240, 480, 720, 1440, 10080, 43200, 0] as const;
 
-/** An auto-lock budget as words: minutes, hours, a day, a week, a month. */
+/** An auto-lock budget as words: minutes, hours, a week, a month, or never. */
 export function idleDurationKey(minutes: number): { key: string; count: number } {
+  if (minutes <= 0) return { key: "vault.autoLockNever", count: 0 };
   if (minutes >= 43200) return { key: "vault.duration.month", count: Math.round(minutes / 43200) };
   if (minutes >= 10080) return { key: "vault.duration.week", count: Math.round(minutes / 10080) };
   if (minutes >= 60) return { key: "vault.duration.hour", count: Math.round(minutes / 60) };

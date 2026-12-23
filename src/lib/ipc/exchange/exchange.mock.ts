@@ -10,26 +10,27 @@ type O = NonNullable<NonNullable<ExchangeInfo["venue"]>["orders"]>;
 const order = (over: Partial<O> = {}, margin = "USDT", live: "verified" | "notVerified" = "notVerified"): ExchangeInfo["venue"] => ({
   margin,
   live,
-  orders: { keyFields: "keySecret", stop: "reduceOnlyFullSize", stopMove: "placeThenCancel", isolated: "setMode", testnet: true, ...over },
+  orders: { keyFields: "keySecret", stop: "reduceOnlyFullSize", stopMove: "placeThenCancel", isolated: "setMode", trigger: "last", testnet: true, ...over },
 });
-const paper = (margin = "USDT"): ExchangeInfo["venue"] => ({ margin, live: "paperOnly", orders: null });
+const paper = (margin = "USDT", live: "paperOnly" | "noTestNetwork" | "notInRelease" = "paperOnly"): ExchangeInfo["venue"] => ({ margin, live, orders: null });
 const ex = (id: string, name: string, venue?: ExchangeInfo["venue"], supportsSpot = true): ExchangeInfo => ({ id, name, supportsFutures: true, supportsSpot, venue });
 
 /** Mirrors src-tauri exchange/venue/caps.rs + providers::CATALOG (dev preview only). */
 export const CATALOG: ExchangeInfo[] = [
   ex("binance", "Binance", order({ stop: "closesPosition", stopMove: "stopBeside" }, "USDT", "verified")),
-  ex("bybit", "Bybit", order({ stop: "closesPosition", stopMove: "inPlace" })),
+  ex("bybit", "Bybit", order({ stop: "closesPosition", stopMove: "inPlace", isolated: "accountSetting" })),
   ex("okx", "OKX", order({ keyFields: "keySecretPassphrase", stop: "closesPosition", stopMove: "inPlace", isolated: "perOrder" })),
-  ex("bitget", "Bitget", order({ keyFields: "keySecretPassphrase", stop: "closesPosition" })),
+  ex("bitget", "Bitget", order({ keyFields: "keySecretPassphrase", stop: "closesPosition", stopMove: "inPlace" })),
   ex("gate", "Gate", order({ isolated: "viaLeverage" })),
-  ex("kucoinfutures", "KuCoin Futures", paper()),
   ex("htx", "HTX", paper()),
   ex("bingx", "BingX", order({ stop: "closesPosition" })),
   ex("phemex", "Phemex", paper(), false),
   ex("coinex", "CoinEx", paper()),
-  ex("woo", "WOO X", order({ isolated: "perOrder" })),
+  // Order venues on the TESTNET build only (Rust `caps::TESTNET_ONLY`); the release preview shows them paper only.
+  // WOO X is out of the 0.4.1 live target (Rust `caps::NOT_IN_RELEASE`).
+  ex("woo", "WOO X", paper("USDT", "notInRelease")),
   ex("hyperliquid", "Hyperliquid", paper("USDC"), false),
-  ex("krakenfutures", "Kraken Futures", paper("USD"), false),
+  ex("krakenfutures", "Kraken Futures", paper("USD", "noTestNetwork"), false),
   ex("deribit", "Deribit", order({ isolated: "notOffered" }, "USDC"), false),
   ex("bitfinex", "Bitfinex", paper()),
   ex("mexc", "MEXC"),

@@ -161,15 +161,32 @@ describe.each([
     expect(line(bot.id)).toContain("Running.");
   });
 
-  it("Pause new entries: one click calls strategy_stop, no dialog", async () => {
+  it("Stop: a running bot with no cycle yet stops with one click, no dialog", async () => {
     const actFn = vi.fn(async () => null);
     await mount(strategyCtx(actFn), <StrategyHarness view={running(bot)} />);
-    expect(labels()).toEqual(["Pause new entries", "Delete"]);
-    expect(control("pause")!.title).toContain("No new cycles");
+    expect(labels()).toEqual(["Stop", "Delete"]);
+    expect(control("pause")!.title).toContain("until you start it again");
     await click(control("pause"));
     expect(actFn).toHaveBeenCalledExactlyOnceWith(bot.id, "stop");
     expect(dialog()).toBeNull();
     expect(line(bot.id)).toContain("Stopped.");
+  });
+
+  it("Pause new entries: with a cycle open the bot keeps it, and the line says so", async () => {
+    const actFn = vi.fn(async () => null);
+    await mount(strategyCtx(actFn), <StrategyHarness view={{ ...running(bot), runState: "inCycle", openCycle: dca.openCycle }} />);
+    expect(labels()).toEqual(["Pause new entries", "Stop and close position"]);
+    expect(control("pause")!.title).toContain("No new cycles");
+    await click(control("pause"));
+    expect(actFn).toHaveBeenCalledExactlyOnceWith(bot.id, "stop");
+    expect(line(bot.id)).toContain("open cycle");
+  });
+
+  it("Stop: a cycle that opened since the last poll is named, not called stopped", async () => {
+    ipc.detailView = { ...running(bot), openCycle: dca.openCycle };
+    await mount(strategyCtx(), <StrategyHarness view={running(bot)} />);
+    await click(control("pause"));
+    expect(line(bot.id)).toContain("open cycle");
   });
 
   it("Resume: a bot that ran says Resume and starts with one click", async () => {
@@ -348,10 +365,10 @@ describe.each(["tradingview", "pine"] as const)("%s bot: one click each", (kind)
     expect(line(kind)).toContain("Running.");
   });
 
-  it("Pause new entries calls bot_stop once", async () => {
+  it("Stop calls bot_stop once", async () => {
     const m = deskMocks();
     await mountDesk(kind, deskStatus(kind, { [`${kind}Running`]: true }), m);
-    expect(labels()).toEqual(["Pause new entries", "Delete"]);
+    expect(labels()).toEqual(["Stop", "Delete"]);
     await click(control("pause"));
     expect(m.stop).toHaveBeenCalledExactlyOnceWith(kind);
     expect(dialog()).toBeNull();

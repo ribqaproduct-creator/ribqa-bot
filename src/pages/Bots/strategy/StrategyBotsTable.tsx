@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link } from "@/app/router/router";
 import { useControlNote } from "@/components/BotControls/BotControls";
+import { joinNotes, useBotFitLine } from "@/components/Desk/MarketTrend";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
 import { StatusChip } from "@/components/ui/StatusChip/StatusChip";
 import { localeForLanguage } from "@/i18n";
@@ -63,14 +64,20 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
   const { liveIds, viewFor } = useStrategyLive();
   const { strategy } = useDeskContext();
   const note = useControlNote();
+  const fitLine = useBotFitLine();
   // A bot deleted with one click leaves the list at once (Undo brings it back).
   const hidden = useHiddenIds();
   const rows = all.filter((v) => !hidden.has(v.id));
   // A Live bot's list figures are its real money (`strategyBotMoney`); the
   // full-size simulation stays on its own page, labelled as such.
   const real = (v: StrategyBotView) => (liveIds.has(v.id) ? strategyBotMoney(v, viewFor(v.id)) : null);
-  const realTag = ` ${t("strategy.col.realTag")}`;
   const signed = (n: number) => formatPnl(n, locale, { unit: "none" }).text;
+  const twoLine = (top: string, under: string) => (
+    <span className="ae-twoline">
+      <span>{top}</span> <span>{under}</span>
+    </span>
+  );
+  const realMoney = (n: number) => twoLine(signed(n), t("strategy.col.realTag"));
   // Read again when a deal opens or closes on any row.
   const tails = useStrategyTails(rows.map((v) => `${v.id}:${v.cyclesDone}:${v.openCycle ? 1 : 0}`).join(","));
   const now = Date.now();
@@ -79,34 +86,25 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
     {
       id: "name",
       header: t("table.name"),
+      // Two lines: what it is, then mode, pair and side. A Symbol and a Market
+      // column cost the width the result needs (owner, 22 Dec 2026).
       cell: (v) => (
-        <span className="ae-namecell">
+        <span className="ae-botcell">
           <Link to={`/bots/${v.id}`} className="ae-link ae-namecell__name" title={v.name}>
             {v.name}
           </Link>
-          {liveIds.has(v.id) ? (
-            <>
-              <LiveChip />
-              {viewFor(v.id)?.enabled && viewFor(v.id)?.armed !== true ? <span className="ae-subtle">{t("liveMode.header.needsArm")}</span> : null}
-            </>
-          ) : (
-            <PaperChip />
-          )}
+          <span className="ae-botcell__sub">
+            {liveIds.has(v.id) ? <LiveChip /> : <PaperChip />}
+            <span data-testid="bot-pair">{`${v.symbol} · ${sideText(t, v.side)}${v.leverage > 1 ? ` · ${v.leverage}x` : ""}`}</span>
+            {liveIds.has(v.id) && viewFor(v.id)?.enabled && viewFor(v.id)?.armed !== true ? <span>{t("liveMode.header.needsArm")}</span> : null}
+          </span>
         </span>
       ),
     },
     ...(showType
-      ? [{ id: "type", header: t("table.type"), priority: 2 as const, cell: (v: StrategyBotView) => t(`botsList.type.${v.kind}`) }]
+      ? [{ id: "type", header: t("table.type"), priority: 3 as const, cell: (v: StrategyBotView) => t(`botsList.type.${v.kind}`) }]
       : []),
-    // Always shown (owner, 13 Dec 2026): the name truncates instead.
-    { id: "symbol", header: t("table.symbol"), keep: true, cell: (v) => v.symbol },
-    {
-      id: "market",
-      header: t("table.market"),
-      priority: 2,
-      cell: (v) =>
-        `${t(`filters.market.${v.market}`)} · ${sideText(t, v.side)}${v.leverage > 1 ? ` · ${v.leverage}x` : ""}`,
-    },
+    { id: "market", header: t("table.market"), priority: 3, cell: (v) => t(`filters.market.${v.market}`) },
     {
       id: "state",
       header: t("table.state"),
@@ -131,10 +129,12 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       // Owner, 2 Nov 2026: a % next to USDT columns read as a mismatch.
       headerTip: t("strategy.col.totalPnlTip"),
       numeric: true,
+      // The result never folds away: it is what the row is read for.
+      keep: true,
       cell: (v) => {
         const m = real(v);
-        if (m) return `${signed(totalOf(m) ?? 0)}${realTag}`;
-        return `${signed(totalPnlQuote(v))} (${formatSignedPercent(totalPnlPct(v), locale)})`;
+        if (m) return realMoney(totalOf(m) ?? 0);
+        return twoLine(signed(totalPnlQuote(v)), formatSignedPercent(totalPnlPct(v), locale));
       },
       tone: (v) => {
         const m = real(v);
@@ -149,7 +149,7 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       priority: 2,
       cell: (v) => {
         const m = real(v);
-        if (m) return m.open ? `${signed(m.openPnl ?? 0)}${realTag}` : "—";
+        if (m) return m.open ? realMoney(m.openPnl ?? 0) : "—";
         return v.openCycle ? signed(v.openCycle.unrealizedQuote) : "—";
       },
       tone: (v) => {
@@ -165,7 +165,7 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       priority: 2,
       cell: (v) => {
         const m = real(v);
-        return m ? `${signed(m.realized ?? 0)}${realTag}` : signed(v.realizedQuote);
+        return m ? realMoney(m.realized ?? 0) : signed(v.realizedQuote);
       },
       tone: (v) => pnlToneAttr(real(v)?.realized ?? v.realizedQuote),
     },
@@ -217,7 +217,8 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       columns={columns}
       rows={rows}
       rowKey={(v) => v.id}
-      rowNote={(v) => note(v.id)?.node ?? null}
+      // The control's answer first, then BTC against the bot's side.
+      rowNote={(v) => joinNotes(note(v.id)?.node, fitLine(v))}
       rowTone={(v) => (note(v.id)?.danger ? "danger" : undefined)}
       // The name links to the bot; the row keeps the same controls as its page.
       actions={(v) => <StrategyControls view={v} api={controls} size="xs" showState={false} />}

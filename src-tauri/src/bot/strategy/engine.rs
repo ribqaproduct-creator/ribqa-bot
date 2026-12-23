@@ -15,7 +15,6 @@ use crate::bot::engine::btc_break::BtcRegime;
 use crate::bot::BotManager;
 use crate::exchange::providers::klines::{self, Kline};
 use crate::exchange::ExchangeManager;
-use crate::membership::MembershipManager;
 use crate::store::strategy as db;
 use crate::store::{utc_day_start_ms, StoreManager};
 
@@ -308,7 +307,7 @@ fn read_gates(app: &AppHandle, mgr: &StrategyManager) -> Gates {
     let bots = app.state::<BotManager>();
     Gates {
         portfolio: mgr.portfolio_tripped(),
-        membership_inactive: !app.state::<MembershipManager>().view().active,
+        membership_inactive: !crate::bot::account_gate::account_active(app),
         btc_break: bots.btc_regime() == BtcRegime::Break,
         btc_trend_up: crate::app::market_trend::cached_up(now_ms()),
         max_leverage: app.state::<crate::risk::RiskManager>().limits().max_leverage,
@@ -532,7 +531,8 @@ fn walk_bot(
         return;
     };
     bot.symbol_min = symbol_min;
-    let gate = gates.for_bot(&bot);
+    let live = app.state::<crate::bot::strategy_live::StrategyLiveManager>().mode_of(id);
+    let gate = gates.for_mode(live).for_bot(&bot);
     mgr.set_held(&bot.id, gate);
     let (batch, notes, opened) = walk_bars(&mut bot, &mut cycle, bars, gate, seen_until);
     if opened {
@@ -771,6 +771,7 @@ async fn retry_pending_closes(app: &AppHandle, mgr: &StrategyManager) {
 /// Kill switch / remote kill / UI "close all": never touches a real order.
 pub async fn force_close_all(app: &AppHandle, reason: &str) -> (u32, u32) {
     let mgr = app.state::<StrategyManager>();
+    let _stop = mgr.request_stop(None);
     let _guard = mgr.op_lock.lock().await;
     let reason = match reason {
         "dailyStop" => ExitReason::DailyStop,
@@ -786,6 +787,7 @@ pub async fn force_close_all(app: &AppHandle, reason: &str) -> (u32, u32) {
 /// when the walk puts the bot back.
 pub async fn stop_all(app: &AppHandle) {
     let mgr = app.state::<StrategyManager>();
+    let _stop = mgr.request_stop(None);
     let _guard = mgr.op_lock.lock().await;
     for b in mgr.stop_all() {
         save_bot(app, &b);
@@ -1038,6 +1040,42 @@ mod tests {
             assert_eq!(down.for_bot(&bot), None, "a grid that left long ignores the hidden flag");
             assert!(!bot.cfg.trend_gate_on());
         }
+    }
+
+    /// Paper bots run without an account; a Live bot, and one whose mode is
+    /// not known, open nothing new. An open cycle is walked to its exit.
+    #[test]
+    fn a_missing_account_holds_new_live_cycles_only() {
+        use crate::bot::strategy::driver::tests::{sample_bot, wave};
+        let signed_out = Gates {
+            portfolio: false,
+            membership_inactive: true,
+            btc_break: false,
+            btc_trend_up: Some(true),
+            max_leverage: 5,
+        };
+        let bot = sample_bot();
+        assert_eq!(signed_out.for_mode(Some(false)).for_bot(&bot), None);
+        for live in [Some(true), None] {
+            let gate = signed_out.for_mode(live).for_bot(&bot);
+            assert_eq!(gate, Some("membershipInactive"), "{live:?}");
+            let bars = wave();
+            let (mut idle, mut none) = (sample_bot(), None);
+            let (_, _, opened) = walk_bars(&mut idle, &mut none, &bars[..5], gate, 0);
+            assert!(!opened && none.is_none(), "a signed-out Live bot opened a cycle");
+            let (mut held, mut cyc) = (sample_bot(), None);
+            driver::on_bar(&mut held, &mut cyc, &bars[0], None);
+            assert!(cyc.is_some());
+            let before = held.cycles_done;
+            walk_bars(&mut held, &mut cyc, &bars[1..], gate, 0);
+            assert!(held.cycles_done > before, "the open cycle still reached its exit");
+        }
+        let (mut paper, mut cyc) = (sample_bot(), None);
+        let (_, _, opened) = walk_bars(&mut paper, &mut cyc, &wave()[..5], signed_out.for_mode(Some(false)).for_bot(&bot), 0);
+        assert!(opened, "a signed-out Paper bot opens as usual");
+        // The other gates are not narrowed by the mode.
+        let stopped = Gates { portfolio: true, ..signed_out };
+        assert!(stopped.for_mode(Some(false)).for_bot(&bot).is_some());
     }
 
     #[test]

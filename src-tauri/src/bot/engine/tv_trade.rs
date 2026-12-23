@@ -69,19 +69,28 @@ pub fn normalize_config(
     let live = next.mode == TradeMode::Live || prev.is_some_and(|p| p.mode == TradeMode::Live);
     match tv.passphrase.take() {
         Some(p) if p.trim().is_empty() && live => return Err(super::tv_passphrase::CLEAR_REFUSED_LIVE.to_string()),
-        Some(p) if p.trim().is_empty() => (tv.passphrase_hash, tv.passphrase_sha256, tv.passphrase_salt) = (None, None, None),
+        Some(p) if p.trim().is_empty() => {
+            (tv.passphrase_hash, tv.passphrase_sha256, tv.passphrase_salt) = (None, None, None);
+            tv.passphrase_len_ok = false;
+        }
         Some(p) => {
             if p.chars().count() > 64 {
                 return Err("tvPassphraseTooLong|64".to_string());
             }
+            if p.trim().chars().count() < super::tv_passphrase::MIN_CHARS {
+                return Err(format!("{}|{}", super::tv_passphrase::TOO_SHORT, super::tv_passphrase::MIN_CHARS));
+            }
             tv.passphrase_hash = Some(hash_passphrase(p.trim())?);
             (tv.passphrase_sha256, tv.passphrase_salt) = (None, None);
+            tv.passphrase_len_ok = true;
         }
         None => {
             let old = prev.and_then(|p| p.tv.as_ref());
             tv.passphrase_hash = old.and_then(|o| o.passphrase_hash.clone());
             tv.passphrase_sha256 = old.and_then(|o| o.passphrase_sha256.clone());
             tv.passphrase_salt = old.and_then(|o| o.passphrase_salt.clone());
+            // From the stored bot, never from the form.
+            tv.passphrase_len_ok = old.is_some_and(|o| o.passphrase_len_ok);
         }
     }
     tv.name = tv.name.trim().to_string();
@@ -267,6 +276,38 @@ mod tests {
     /// A random test passphrase, made at run time (no literal secrets).
     fn random_text() -> String {
         format!("{:032x}", rand::random::<u128>())
+    }
+
+    // S2: at least 12 characters for a new or changed passphrase; a bot with
+    // an older one keeps saving and running.
+    #[test]
+    fn a_new_passphrase_needs_twelve_characters_and_an_old_one_is_left_alone() {
+        use super::super::tv_passphrase::hash;
+        let form = |p: Option<&str>| {
+            let mut c = BotConfig::new_default(BotKind::Tradingview, "binance");
+            c.tv.as_mut().unwrap().passphrase = p.map(str::to_string);
+            c
+        };
+        let eleven = &random_text()[..11];
+        for short in [eleven.to_string(), format!("  {eleven}  ")] {
+            assert_eq!(normalize_config(None, form(Some(&short)), &hash).unwrap_err(), "tvPassphraseTooShort|12", "spaces do not count");
+        }
+        let twelve = random_text()[..12].to_string();
+        let saved = normalize_config(None, form(Some(&twelve)), &hash).unwrap();
+        assert!(saved.tv.as_ref().unwrap().passphrase_len_ok);
+        let kept = normalize_config(Some(&saved), form(None), &hash).unwrap();
+        assert!(kept.tv.as_ref().unwrap().passphrase_len_ok, "a save without a new one keeps the mark");
+        // An older bot: its other settings still save, and a form cannot
+        // claim the length was checked.
+        let mut old = saved.clone();
+        old.tv.as_mut().unwrap().passphrase_len_ok = false;
+        let mut claim = form(None);
+        claim.tv.as_mut().unwrap().passphrase_len_ok = true;
+        let resaved = normalize_config(Some(&old), claim, &hash).unwrap();
+        let tv = resaved.tv.as_ref().unwrap();
+        assert!(!tv.passphrase_len_ok && tv.passphrase_hash == old.tv.as_ref().unwrap().passphrase_hash);
+        let cleared = normalize_config(Some(&saved), form(Some("")), &hash).unwrap();
+        assert!(!cleared.tv.as_ref().unwrap().passphrase_len_ok);
     }
 
     #[test]

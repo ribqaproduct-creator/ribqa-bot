@@ -12,6 +12,12 @@
   z-index: 1;
 }
 
+/* Over the stage, which comes later in the page: its language menu opens on
+   top of it. On one level the stage took the clicks. */
+.ae-app > .ae-topbar {
+  z-index: var(--z-header);
+}
+
 /* Stage — hosts the workspace flow (login / gate / vault). */
 .ae-stage {
   flex: 1 1 auto;

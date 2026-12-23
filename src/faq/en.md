@@ -15,7 +15,7 @@ Every page uses the same layout:
 - **Center:** the page's main work: tables, forms, charts.
 - **Right panel:** summaries and status. In a narrow window the right panel hides; the **Summary panel** button in the header opens it.
 - **Header (top):** page title and buttons, the mode label (**Paper** or **Paper + Live**), the **Testnet exchange** badge when the testnet is in use, the **BTC 30 d** chip (see [BTC and its 50-day average](#/faq?s=market-trend)), the alerts bell, the exchange and ribqa.com connection chips, and your account.
-- **Status bar (bottom):** exchange connections and the slowest latency, the ribqa.com connection, the BTC price, the vault (unlocked or locked), membership and the version number.
+- **Status bar (bottom):** exchange connections and the slowest latency, the ribqa.com connection, the BTC price, the vault (unlocked or locked), membership (**Not signed in** without an account) and the version number.
 
 **Is the "Paper" label a button?** No, it only reports. It says **Paper** when every bot trades on paper and **Paper + Live** when at least one bot trades real money. Real money is switched on per bot.
 
@@ -23,7 +23,7 @@ Every page uses the same layout:
 
 **What is the number on the alerts bell?** Unread alerts: budget or position limits full, stop loss hit, trades closed, DCA/Grid cycles closed today, DCA/Grid cycles closed by a stop, a DCA/Grid bot that ended, vault auto-lock, server unreachable, the **Long hold** turning on. Choose which alerts you get under **Settings → Notifications**.
 
-**What are the numbers and dots in the sidebar?** The number next to a bot menu is the count of running bots. The number next to **Positions & orders** counts open positions and open cycles. A dot next to **Risk & safety** means the daily stop tripped, or the **Long hold** is on or has no reading; a **LIVE** chip there means at least one bot trades real money.
+**What are the numbers and dots in the sidebar?** The number next to a bot menu is the count of running bots. The number next to **Positions & orders** counts open positions and open cycles. A dot next to **Risk & safety** means the daily stop tripped, or the **Long hold** is on, or has no reading while a TradingView or Pine bot runs; a **LIVE** chip there means at least one bot trades real money.
 
 **What happens when I close the window?** The window hides and the app keeps running in the tray (the menu bar on macOS), so the bots keep trading. The first time, a notice says so. Click the tray icon or choose **Open ribqa bot** in its menu to bring the window back. To stop the app, choose **Quit** in the tray menu.
 
@@ -31,7 +31,7 @@ Every page uses the same layout:
 
 **How do I change the theme or collapse the sidebar?** The theme button at the bottom of the sidebar cycles Light → Dark → High contrast → System. The arrow next to it collapses the sidebar; {{mod}}+B does the same.
 
-**Why does the lock screen appear?** The vault (the encrypted store of your exchange keys) locks itself after a set time without activity: no mouse, keyboard or scroll input in the window. A vault that holds no key stays unlocked. Bots keep running while it is locked; the lock protects only the interface and the keys. Choose the duration under **Settings → Exchange keys → Auto-lock**: from 5 min to 1 month. While real money holds an open position the vault does not lock itself.
+**Why does the lock screen appear?** The vault (the encrypted store of your exchange keys) locks itself after a set time without activity: no mouse, keyboard or scroll input in the window. A vault that holds no key stays unlocked. Bots keep running while it is locked; the lock protects only the interface and the keys. Choose the duration under **Settings → Exchange keys → Auto-lock after**: from 5 min to 1 month. While real money holds an open position the vault does not lock itself.
 
 **What happens if I open the app a second time?** Only one copy runs. Opening it again brings the open window to the front. The TESTNET build and the release build are separate apps and can run side by side.
 
@@ -41,7 +41,7 @@ The Dashboard shows on one screen what is running, what it made or lost and what
 
 - **Left panel:** **Scope** (paper and live bots running), **Bots** (how many of each type run) and the **Long hold** card.
 - **Center:**
-  - **Getting started** checklist: signed in to ribqa.com, a bot configured, a bot running. A DCA or Grid bot completes the bot steps. With no bot yet, it points to DCA Long Classic, a template that passed its test. Once all are done, **Hide checklist** removes it.
+  - **Getting started** checklist: a bot configured, a bot running. A DCA or Grid bot completes both steps. With no bot yet, it points to DCA Long Classic, a template that passed its test. Once all are done, **Hide checklist** removes it.
   - Summary tiles: **Open P&L now**, **Realized today**, **Net P&L, all time**, **Daily loss used**, **Capital in use**.
   - **Bot performance** table: every bot with its state, what it has open, **Open P&L** (what closing it all now would book), **Realized** (closed trades or cycles, after fees), **Total** (the two together: whether the bot is up or down) and its **Record**. Start and stop any bot from here.
   - **Open positions**: the open paper positions at their last price, worst first, with the **Stop → target** bar.
@@ -77,8 +77,9 @@ The **BTC 30 d** chip in the top bar and the **BTC and its 50-day average** pane
 - **The chip:** BTC's last daily close against the close 30 days before it, in %. Click it to open All bots.
 - **The panel:** the last daily close, the **50-day average**, the **Distance to the average** (how far the close is above or below it) and the **Change, last 30 days**.
 - **Source:** Binance spot daily BTC/USDT closes, read every 15 minutes.
-- **On the DCA and Grid create forms:** a note says where BTC's daily close sits against its 50-day average. It warns when the bot opens only longs while the close is below the average, or only shorts while it is above. The side switches only after 2 daily closes in a row on the other side.
-- **Long grids:** the form offers **Hold new cycles while BTC's daily close is below its 50-day average**. Open cycles continue.
+- **On DCA and Grid bots:** a note says when the bot gains (market rising or falling), where BTC's last daily close sits against its 50-day average and, for an unchanged template, its test averages in months BTC rose and in months BTC fell. It becomes a warning while BTC is on the other side of the average from the bot. You see it on the templates, on the create forms and on every bot you can start; on a running bot only while it is a warning. It never blocks or delays Start. Without BTC data the note says so and Start works as usual.
+- **The test averages:** December 2024 to October 2026, 11 months BTC rose and 12 it fell, by the last daily close of the month against the last one before it. Every month counts equally. A month's side is known only after it ends. Changed settings get no averages.
+- **Long grids:** the form offers **Hold new cycles while BTC's daily close is below its 50-day average**. Open cycles continue. This option follows the average only after 2 daily closes in a row on the other side.
 
 **Why don't the bots act on these numbers by themselves?** We tested exactly that on two years of data before building anything (8 Oct 2026, rules written before the run). For DCA, starting no new deals while BTC closed below its 50-day average cut the worst bot's drawdown by 5 to 7 points, and cut the return by about a third in the test period. For the signal bots, longs opened above the average and shorts opened below it lost less than the rest, but they still lost money in 2 of 3 periods. Neither result was strong enough to let the app trade on it. The app shows the numbers and you decide.
 
@@ -88,8 +89,8 @@ The **BTC 30 d** chip in the top bar and the **BTC and its 50-day average** pane
 
 A DCA bot buys in steps as the price falls during a cycle (safety orders), lowering its average cost, and sells the whole position at the take profit. The full explanation is in the [Guide](#/guide?s=dca).
 
-- **List:** name, symbol, market, state in words, budget, total P&L, realized, drawdown, cycles. Each row has the bot's controls: **Start** (a bot that never ran) or **Resume**, **Pause new entries** while it runs, and **Stop and close position** when a cycle is open or **Delete** when nothing is. A Live bot not armed this session shows **Arm and start** or **Arm and resume**.
-- **Header buttons:** **DCA presets**, **Export CSV** and **New DCA bot**.
+- **List:** name, symbol, market, state in words, budget, total P&L, realized, drawdown, cycles. Each row has the bot's controls: **Start** (a bot that never ran) or **Resume**, **Stop** while it runs (**Pause new entries** once a cycle is open), and **Stop and close position** when a cycle is open or **Delete** when nothing is. A Live bot not armed this session shows **Arm and start** or **Arm and resume**.
+- **Header buttons:** **DCA templates**, **Export CSV** and **New DCA bot**.
 - **Right panel:** the bots' summary and **Strategy budget and breaker**: declared balance, strategy budget cap, **Reserved by bots**, **Free under the cap**, max leverage and the portfolio breaker.
 
 ![A DCA bot's page: overview, open cycle and budget panel](shot:dca-detail)
@@ -97,7 +98,7 @@ A DCA bot buys in steps as the price falls during a cycle (safety orders), lower
 Click a bot's name to open its page:
 
 - **Tabs:** **Overview**, **Cycles**, **Orders**, **Fills**, **Settings**, **Log**. A bot on real money also gets **Real vs paper**.
-- **Buttons:** at the top of the page, the same controls as the row: **Start** or **Resume**, **Pause new entries**, **Stop and close position** or **Delete**. The bot's state is written next to them, and the result of each click appears on the line below. **Clone** is in the page header.
+- **Buttons:** at the top of the page, the same controls as the row: **Start** or **Resume**, **Stop** or **Pause new entries**, **Stop and close position** or **Delete**. The bot's state is written next to them, and the result of each click appears on the line below. **Clone** is in the page header.
 - **Right panel:** the bot's state, the **Real money** panel and the strategy budget.
 
 **What do the bot states mean?**
@@ -114,7 +115,7 @@ Click a bot's name to open its page:
 
 **What is the difference between Pause new entries, Stop and close position, and Delete?**
 
-- **Pause new entries:** no new cycles. An open cycle keeps being managed until its take profit or stop.
+- **Pause new entries:** no new cycles. With no cycle open the button reads **Stop**. An open cycle keeps being managed until its take profit or stop.
 - **Stop and close position:** the open cycle closes at market right away (fees and slippage included) and the bot stops. One click; the line under the buttons shows where it closed and the net result. On a Live bot the real position on the exchange is closed and its stop cancelled.
 - **Delete:** one click removes the bot from the desk, with **Undo** for 12 seconds before anything is sent. Its cycles and fills stay in the CSV export. A Live bot shows **Back to paper and delete** instead.
 
@@ -164,7 +165,7 @@ The list, the bot page, the buttons, the states, the budget cap and the delete r
 
 ![New bot: the bot types](shot:bot-new)
 
-The page where you choose a bot type. Four cards: **DCA bot**, **Grid bot**, **TradingView bot** and **Pine bot**. Each card says how that type trades, what it **Suits**, **Your bots** of that type (how many, how many running) and, for DCA and Grid, how many of its **Presets** passed their checks. DCA and Grid cards have **From a template** and **Blank**; the TradingView and Pine cards open their own pages. The **Paper and real money** panel above the cards says how a bot moves from paper to real money. The N key opens this page too.
+The page where you choose a bot type. Four cards: **DCA bot**, **Grid bot**, **TradingView bot** and **Pine bot**. Each card says how that type trades, what it **Suits**, **Your bots** of that type (how many, how many running) and, for DCA and Grid, how many of its **Templates** passed their checks. DCA and Grid cards have **From a template** and **Blank**; the TradingView and Pine cards open their own pages. The **Paper and real money** panel above the cards says how a bot moves from paper to real money. The N key opens this page too.
 
 ![The DCA bot form](shot:dca-new)
 
@@ -187,7 +188,7 @@ A blank **New DCA bot** form starts from the DCA Long Classic ladder, with the d
 
 **Why is my stop loss refused?** A DCA stop loss must sit beyond the last safety order and before the liquidation price of every order in the ladder; a stop past liquidation would never fire. When you switch the stop loss on, the form proposes a value that fits.
 
-## Presets {#presets}
+## Templates {#presets}
 
 ![Presets list](shot:presets)
 
@@ -201,15 +202,15 @@ The page opens with the count of each verdict for the type shown, the date of th
 
 ![A preset's results page](shot:preset)
 
-Click a template to see its settings, results per data window and the test method. **Use preset** creates a Paper bot from it and starts it in one click; a line above the list names the bot and its budget, with a link to it and **Undo**. **Customize** opens the form with the template instead; **Backtest** opens it on the Backtest page.
+Click a template to see its settings, results per data window and the test method. **Start on paper** creates a Paper bot from it and starts it in one click; a line above the list names the bot and its budget, with a link to it and **Undo**. **Customize** opens the form with the template instead; **Backtest** opens it on the Backtest page.
 
-**Can I use a template that says "Did not pass"?** Yes, on paper. **Use preset** starts it like any other, and the line under the list says that it did not pass its historical checks. Try it in a backtest first.
+**Can I use a template that says "Did not pass"?** Yes, on paper. **Start on paper** starts it like any other, and the line under the list says that it did not pass its historical checks. Try it in a backtest first.
 
-**What if I change a template's settings?** Name and budget are free. If you change any other setting, the template's results no longer describe your bot; the form says so and the bot is saved without the preset link. The pair matters too. The banner names the pairs the template was tested on. BTC-only templates need BTCUSDT; on any other pair the link is dropped. For templates tested on a ranked list (for example the top 5 by volume, or the altcoin template's pairs ranked 6 to 15), the banner says your pair is not checked against that list.
+**What if I change a template's settings?** Name and budget are free. If you change any other setting, the template's results no longer describe your bot; the form says so and the bot is saved without the template link. The pair matters too. The banner names the pairs the template was tested on. BTC-only templates need BTCUSDT; on any other pair the link is dropped. For templates tested on a ranked list (for example the top 5 by volume, or the altcoin template's pairs ranked 6 to 15), the banner says your pair is not checked against that list.
 
 **What is the "Ghost since 8 Oct" column?** Since 8 Oct 2026 the server runs all 13 templates forward, every 6 hours, with the same simulator and settings as their test: a new 1000 USDT bot per pair each month, 1x, the month's coin list, fees, slippage and funding included, open cycles valued at the last close. Nobody's money is in them; they show how each template does after its test ended. The column is the total return since the start, not per month; the test column is per bot-month. For the first 30 days the column shows the day count (for example **3/30 d**) and nothing is ranked: a few weeks mostly show what the market did. The template's own page shows the numbers from day one, with that note.
 
-**What does "Tested with the previous stop rule" mean?** The template results were produced with each template's old stop. Since 0.4.0 every DCA and Grid template uses the leverage stop, and a bot pauses after a stop-loss. The tests have not been rerun with that stop yet, so the label sits next to every template figure: on this page, on New bot, in the bot form and on Before you trade.
+**What does "Tested with the previous stop rule" mean?** The template results were produced with each template's old stop. Since 0.4.0 every DCA and Grid template uses the leverage stop, and a bot pauses after a stop-loss. The label sits next to every figure from those tests: on this page, on New bot, in the bot form and on Before you trade. The averages for months BTC rose and fell carry no label, because they come from a newer run with the current stop.
 
 **Do these results show future profit?** No. They are a simulation on past prices with the costs shown; not a trading record and not a forecast.
 
@@ -336,11 +337,11 @@ The sections are listed on the left, each with its current state (language and t
 
 **Which Binance key should I add?** A key with trade permission only, **withdrawals off** and futures permission on. The app verifies the key's permissions with Binance when you add it and refuses keys that can withdraw. The key and secret are kept only on this computer, in the encrypted vault; they are never sent to a server.
 
-**Which exchanges can place real orders?** Binance futures only, for now. Binance orders were run end to end on the Binance test network. The app knows 15 venues. Eight have an order path, and each one goes live only after its own test-network run passes: Binance has, while Bybit, OKX, Bitget, Gate, BingX, WOO X and Deribit have not yet, so switching real money on for them is refused. Their keys still work for the account view and for closing positions on the **Exchange** tab. Deribit has no per-position isolated margin, so it stays off for new entries even after its run. The other seven (KuCoin Futures, HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid) give price data and paper trading only, and take no key. Hyperliquid has no order path in this release because the signing library its orders need has an open security advisory. The **Venues** table under **Exchange keys** shows where each one stands. MEXC is price data only: it opens futures orders by API only to approved institutional accounts. Bot decisions use Binance prices on every exchange. The "Exchanges" count in the status bar is the exchanges whose prices are read.
+**Which exchanges can place real orders?** Binance futures only, for now. Binance orders were run end to end on the Binance test network. The app knows 14 venues. Seven have an order path, and each one goes live only after its own test-network runs pass: Binance has, while Bybit, OKX, Bitget, Gate, BingX and Deribit have not yet, so switching real money on for them is refused. Their keys still work for the account view and for closing positions on the **Exchange** tab. Deribit has no per-position isolated margin, so it stays off for new entries even after its run. The other seven (HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid, WOO X) give price data and paper trading only, and take no key. Hyperliquid's orders are being tested on its test network and are not in this build. WOO X is not planned for real orders in this release. Kraken Futures has no test network to run the check on. The **Venues** table under **Exchange keys** shows where each one stands. MEXC is price data only: it opens futures orders by API only to approved institutional accounts. Bot decisions use Binance prices on every exchange. The "Exchanges" count in the status bar is the exchanges whose prices are read.
 
 **What is the vault, and what if I forget its password?** The vault is the encrypted store of your keys on this computer. There is no password recovery: if you forget it, **Reset vault** deletes the vault and every key in it, and you add your keys again. While real money holds an open position the vault cannot be locked or reset and keys cannot be changed: **Remove** then lists the Live bots that hold it, with a link to each. Otherwise **Remove** takes one click, with **Undo** for 12 seconds.
 
-**How do I change the auto-lock time?** In **Auto-lock** on the **Exchange keys** tab: 5 min, 15 min, 30 min, 1 h, 4 h, 8 h, 12 h, 24 h, 1 week or 1 month. The time counts from your last activity in the window. A vault that holds no key stays unlocked. Long durations mean the keys stay open as long as the computer stays on.
+**How do I change the auto-lock time?** In **Auto-lock after** on the **Exchange keys** tab: 5 min, 15 min, 30 min, 1 h, 4 h, 8 h, 12 h, 24 h, 1 week or 1 month. The time counts from your last activity in the window. A vault that holds no key stays unlocked. Long durations mean the keys stay open as long as the computer stays on.
 
 ![Devices tab: phone pairing](shot:settings-devices)
 
@@ -352,18 +353,18 @@ The sections are listed on the left, each with its current state (language and t
 
 ## Account {#account}
 
-![Account page: ribqa.com membership](shot:account)
+![Account page: the ribqa.com account](shot:account)
 
-Your ribqa.com membership. At the top: your name and email, the membership state and plan, **Refresh** and **Sign out**.
+Your ribqa.com account. Signed out, the page says what works without one and has **Sign in** and **Create a free account**. Signed in, at the top: your name and email, the membership state and plan, **Refresh** and **Sign out**.
 
 - **Membership:** plan, subscription status, valid until (**No end date** during the open beta) and **Last checked**: when the app last read the membership from ribqa.com (at sign-in, at launch and on **Refresh**).
-- **What the membership covers:** DCA and Grid bots with their 13 templates, backtests on ribqa.com candle history, the market checks before an entry (funding and order book depth), and the TradingView and Pine bots. Without an active membership no bot opens a trade.
+- **What needs an account:** Live bots, backtests on ribqa.com candle history, the market checks before an entry (funding and order book depth), TradingView alerts, notices from the ribqa.com Telegram bot, and linking a phone. Paper DCA, Grid and Pine bots run without one.
 - **Sign-in on this computer:** the service, where the sign-in is kept ({{keychain}}) and that the TESTNET build signs in separately.
 - **Manage on ribqa.com:** profile and password, billing and API keys open on the website.
-- **Right panel:** membership, plan, whether bots may trade, the ribqa.com connection and the number of exchange keys.
+- **Right panel:** membership, plan, whether Live bots may open trades, the ribqa.com connection and the number of exchange keys.
 
-**Sign out** asks first. Bots, positions, history and exchange keys stay on this computer.
+**Sign out** asks first. Paper bots keep running, and Live bots open nothing new until you sign in again; their open trades stay managed. Bots, positions, history and exchange keys stay on this computer.
 
-**What does the app need to work?** Three things: signed in to ribqa.com, an active membership and an unlocked vault. If one is missing the app shows the matching screen: sign-in, membership or vault unlock.
+**Do I need an account?** Not for paper. Set a vault password at first launch and you can create and run paper DCA, Grid and Pine bots. At the Cautious and Calm risk levels, Pine bots and New trade need funding and order book data that ribqa.com sends only to signed-in users, so they open nothing until you sign in; the page says so. Real money always needs a signed-in, active ribqa.com account. **Sign in** is in the header, on the Account page and next to each feature that needs it.
 
 **I also use the TESTNET build. Why does it ask me to sign in?** Each build keeps its own sign-in and its own vault entry in {{keychain}}, so signing in, signing out or resetting the vault in one build does not touch the other. Sign in once in the TESTNET build. Its vault moves to the build's own entry the first time you unlock it there.

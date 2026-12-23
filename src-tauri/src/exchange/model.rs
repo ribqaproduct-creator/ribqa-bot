@@ -26,9 +26,9 @@ pub struct ExchangeInfo {
     pub supports_futures: bool,
     /// Spot prices are read (false: perpetuals only, e.g. Hyperliquid).
     pub supports_spot: bool,
-    /// One of the 15 venues (`venue/caps.rs`): an order venue's
+    /// One of the 14 venues (`venue/caps.rs`): an order venue's
     /// capabilities and live state, or a price-data / paper venue. None for
-    /// exchanges outside the 15 (MEXC, CoinDCX, Bitso).
+    /// exchanges outside the 14 (MEXC, CoinDCX, Bitso).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub venue: Option<super::venue::caps::VenueView>,
 }
@@ -46,8 +46,6 @@ pub enum SymbolStyle {
     UnderscoreLower,
     /// btcusdt (HTX spot).
     PlainLower,
-    /// XBTUSDTM (KuCoin Futures: BTC is XBT).
-    KucoinPerp,
     /// PERP_BTC_USDT / SPOT_BTC_USDT (WOO X).
     WooPerp,
     WooSpot,

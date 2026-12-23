@@ -14,6 +14,7 @@ import { liveWordKey, ordersOnTestnet, pineTermsChanged, signalStartAction } fro
 import { PositionsTable } from "@/pages/Positions/PositionsTable";
 import { ModePanel } from "@/pages/Bots/signal/ModePanel";
 import { DeskBotControls } from "@/pages/Bots/signal/DeskBotControls";
+import { MarketDataSignIn } from "@/components/Membership/SignInLine/SignInLine";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { setControlMessage } from "@/lib/botControl";
 import { pineBotRow } from "@/pages/Bots/botRows";
@@ -176,6 +177,7 @@ export function PineBotPage() {
       </div>
       <ModePanel config={cfg} chosen={chosen} onChoose={setChosen} busy={desk.busy} live={live.control} />
       {live.dialog}
+      <MarketDataSignIn />
       {blockedWhy ? (
         <p className="ae-banner" data-tone="warn" role="status" data-testid="pine-blocked">
           {blockedWhy}

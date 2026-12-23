@@ -16,7 +16,7 @@ const ipc = vi.hoisted(() => ({ preview: vi.fn(), open: vi.fn() }));
 vi.mock("@/lib/ipc/bot/bot", async (orig) => ({ ...(await orig<object>()), botPreviewTrade: ipc.preview, botOpenTrade: ipc.open }));
 // The Live confirmation reads the desk for where orders go (production Binance here).
 vi.mock("@/app/DeskProvider", () => ({
-  useDeskContext: () => ({ desk: { status: { binanceIsProduction: true, venueSandbox: false } }, catalog: { exchanges: null } }),
+  useDeskContext: () => ({ membership: { view: { authenticated: true, active: true, state: "active", cancelAtPeriodEnd: false } }, risk: { state: null }, desk: { status: { binanceIsProduction: true, venueSandbox: false } }, catalog: { exchanges: null } }),
 }));
 vi.mock("@/lib/ipc/exchange/exchange", async (orig) => ({
   ...(await orig<object>()),

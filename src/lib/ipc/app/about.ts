@@ -22,6 +22,8 @@ export type HelpLink =
   | "webAccount"
   | "webBilling"
   | "webApiKeys"
+  | "register"
+  | "forgotPassword"
   | "chart"
   | "terms"
   | "privacy"

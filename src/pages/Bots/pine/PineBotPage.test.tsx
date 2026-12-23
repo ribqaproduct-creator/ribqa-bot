@@ -38,6 +38,7 @@ const ctx = vi.hoisted(() => ({
 }));
 vi.mock("@/app/DeskProvider", () => ({
   useDeskContext: () => ({
+    membership: { view: { authenticated: true, active: true, state: "active", cancelAtPeriodEnd: false } },
     desk: {
       loaded: true,
       busy: false,

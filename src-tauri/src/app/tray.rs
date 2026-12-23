@@ -154,6 +154,25 @@ fn running_bots(app: &AppHandle) -> Vec<RunningBot> {
     out
 }
 
+/// How many bots run now, for the unlock screen. Counts only: a locked
+/// screen shows no bot names.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunningCounts {
+    pub paper: usize,
+    pub live: usize,
+}
+
+fn count_by_mode(bots: &[RunningBot]) -> RunningCounts {
+    let live = bots.iter().filter(|b| b.live).count();
+    RunningCounts { paper: bots.len() - live, live }
+}
+
+#[tauri::command]
+pub fn app_running_counts(app: AppHandle) -> RunningCounts {
+    count_by_mode(&running_bots(&app))
+}
+
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -307,6 +326,13 @@ mod tests {
         assert_eq!(tray_tooltip(Some("ribqa bot")), "ribqa bot");
         assert_eq!(tray_tooltip(None), "ribqa bot");
         assert_eq!(tray_tooltip(Some("  ")), "ribqa bot");
+    }
+
+    #[test]
+    fn running_bots_are_counted_by_mode() {
+        let bot = |live| RunningBot { kind: "dca".into(), name: None, live };
+        assert_eq!(count_by_mode(&[]), RunningCounts { paper: 0, live: 0 });
+        assert_eq!(count_by_mode(&[bot(false), bot(true), bot(false)]), RunningCounts { paper: 2, live: 1 });
     }
 
     #[test]

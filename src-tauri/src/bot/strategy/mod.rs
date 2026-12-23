@@ -103,12 +103,36 @@ struct Inner {
     pending_close: HashMap<BotId, ExitReason>,
 }
 
+/// A stop command from the moment it is given until it is done. It is taken
+/// before `op_lock`, so a mirror pass that holds the lock sends no further
+/// opening order while the command waits. Counted: a command that ends never
+/// takes away another one's request.
+#[must_use]
+pub(crate) struct StopRequest<'a> {
+    mgr: &'a StrategyManager,
+    key: BotId,
+}
+
+impl Drop for StopRequest<'_> {
+    fn drop(&mut self) {
+        let mut r = self.mgr.stop_requests.lock().expect("stop requests mutex");
+        if let Some(n) = r.get_mut(&self.key) {
+            *n -= 1;
+            if *n == 0 {
+                r.remove(&self.key);
+            }
+        }
+    }
+}
+
 /// Tauri-managed state of every strategy bot.
 pub struct StrategyManager {
     inner: Mutex<Inner>,
     /// Serialises the engine tick with the commands that move cycles
     /// (close, close all), so a close can never race a bar walk.
     pub(crate) op_lock: tokio::sync::Mutex<()>,
+    /// Stop commands not finished yet, counted per bot ("" = every bot).
+    stop_requests: Mutex<HashMap<BotId, u32>>,
     pub(crate) client: reqwest::Client,
 }
 
@@ -175,6 +199,9 @@ pub struct StrategyBotView {
     pub stop_pause: Option<model::StopPause>,
     pub created_at: u64,
     pub preset_id: Option<String>,
+    /// The bot is `preset_id` in today's unchanged form, so the template's
+    /// test figures describe it.
+    pub preset_unchanged: bool,
     /// Last closed-bar price the MTM uses, and its close time.
     pub mark_price: Option<f64>,
     pub mark_ts: Option<u64>,
@@ -189,11 +216,25 @@ impl StrategyManager {
         Self {
             inner: Mutex::new(Inner::default()),
             op_lock: tokio::sync::Mutex::new(()),
+            stop_requests: Mutex::new(HashMap::new()),
             client: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(8))
                 .build()
                 .unwrap_or_default(),
         }
+    }
+
+    /// Announces a stop of one bot (None = all). Hold it until the stopped
+    /// state is written.
+    pub(crate) fn request_stop(&self, id: Option<&str>) -> StopRequest<'_> {
+        let key = id.unwrap_or_default().to_string();
+        *self.stop_requests.lock().expect("stop requests mutex").entry(key.clone()).or_insert(0) += 1;
+        StopRequest { mgr: self, key }
+    }
+
+    pub(crate) fn stop_requested(&self, id: &str) -> bool {
+        let r = self.stop_requests.lock().expect("stop requests mutex");
+        r.contains_key(id) || r.contains_key("")
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
@@ -758,6 +799,7 @@ impl StrategyManager {
             stop_pause: b.stop_pause.filter(|_| run_state == BotRunState::Stopped),
             created_at: b.created_at,
             preset_id: b.cfg.preset_id.clone(),
+            preset_unchanged: presets::is_current_template(&b.cfg),
             mark_price: mark.map(|f| f.last_close),
             mark_ts: mark.map(|f| f.last_close_ms),
             open_cycle,

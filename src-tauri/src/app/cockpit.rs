@@ -76,10 +76,11 @@ pub async fn cockpit_server(
         });
     }
 
-    // 2. Signed in?
+    // 2. Signed in? Without an account the server's own answer is the
+    // result: paper needs nothing more.
     let Some(token) = token else {
         return Ok(PingResult {
-            ok: false,
+            ok: true,
             latency_ms: Some(started.elapsed().as_millis() as u32),
             detail: "cockpitNotSignedIn".into(),
         });

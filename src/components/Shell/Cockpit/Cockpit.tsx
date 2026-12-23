@@ -27,6 +27,8 @@ export interface CockpitReadings {
 interface CockpitProps {
   /** Connected exchange to probe; null shows "Exchange · no key". */
   exchangeId: string | null;
+  /** The vault is locked: whether it holds a key is unknown, so the pill says "locked", never "no key". */
+  locked?: boolean;
   readings?: CockpitReadings;
 }
 
@@ -44,7 +46,7 @@ const LEVEL_STATE: Record<HealthLevel, ConnectionState> = { ok: "ok", warn: "war
  * tooltip. A click re-runs the check: for the server, /health, the sign-in
  * and the account read.
  */
-export function Cockpit({ exchangeId, readings }: CockpitProps) {
+export function Cockpit({ exchangeId, locked = false, readings }: CockpitProps) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { exchanges } = useExchangeCatalog(t("common.exchangeListFailed"));
@@ -105,7 +107,7 @@ export function Cockpit({ exchangeId, readings }: CockpitProps) {
         : xBase;
   const xLatency = (ex.result?.ok ? ex.result.latencyMs : undefined) ?? xr?.latencyMs ?? null;
   const xMetric = !exchangeId
-    ? t("cockpit.noKey")
+    ? t(locked ? "cockpit.locked" : "cockpit.noKey")
     : ex.state === "checking"
       ? t("cockpit.checking")
       : xFailed
@@ -114,7 +116,7 @@ export function Cockpit({ exchangeId, readings }: CockpitProps) {
           ? formatLatency(xLatency, locale)
           : undefined;
   const xRows: Fact[] = !exchangeId
-    ? [{ label: t("cockpit.exchangeKey"), value: t("cockpit.none") }]
+    ? [{ label: t("cockpit.exchangeKey"), value: t(locked ? "cockpit.vaultLocked" : "cockpit.none") }]
     : [
         ...(xr?.latencyMs != null ? [{ label: t("statusbar.latency"), value: formatLatency(xr.latencyMs, locale) }] : []),
         ...checkRow(ex),

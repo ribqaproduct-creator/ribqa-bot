@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip, LiveChip, PaperChip } from "@/components/ui/Chip/Chip";
+import { MarketDataSignIn } from "@/components/Membership/SignInLine/SignInLine";
 import { LiveConfirmDialog, ModePicker } from "@/components/LiveMode/LiveMode";
 import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
 import { TextField } from "@/components/ui/TextField/TextField";
@@ -420,6 +421,7 @@ export function NewTradePreview({ ctl, status, onClose }: { ctl: NewTradeControl
           {t("positions.newTrade.close")}
         </Button>
       </div>
+      <MarketDataSignIn />
       {trade.state === "incomplete" ? (
         <p className="ae-subtle">{t("positions.newTrade.incomplete")}</p>
       ) : trade.state === "loading" ? (

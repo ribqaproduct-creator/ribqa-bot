@@ -15,7 +15,7 @@ Her sayfa aynı düzeni kullanır:
 - **Orta alan:** sayfanın asıl işi; tablolar, formlar, grafikler.
 - **Sağ panel:** özetler ve durum bilgisi. Dar pencerede sağ panel gizlenir; başlıktaki **Özet paneli** düğmesiyle açılır.
 - **Başlık çubuğu (üstte):** sayfa adı ve düğmeleri, mod etiketi (**Simülasyon** ya da **Simülasyon + Canlı**), testnet kullanılıyorsa **Testnet borsa** rozeti, **BTC 30 gün** etiketi (bkz. [BTC ve 50 günlük ortalaması](#/faq?s=market-trend)), uyarı zili, borsa ve ribqa.com bağlantı etiketleri, hesabınız.
-- **Durum çubuğu (altta):** borsa bağlantıları ve en yüksek gecikme, ribqa.com bağlantısı, BTC fiyatı, kasanın durumu (açık ya da kilitli), üyelik durumu ve sürüm numarası.
+- **Durum çubuğu (altta):** borsa bağlantıları ve en yüksek gecikme, ribqa.com bağlantısı, BTC fiyatı, kasanın durumu (açık ya da kilitli), üyelik durumu (hesap yoksa **Giriş yapılmadı**) ve sürüm numarası.
 
 **"Simülasyon" etiketi bir düğme mi?** Hayır, yalnızca bilgi gösterir. Bütün botlar simülasyonda çalışıyorsa **Simülasyon**, en az bir bot gerçek parayla işlem yapıyorsa **Simülasyon + Canlı** yazar. Gerçek para her bot için ayrı ayrı açılır.
 
@@ -23,7 +23,7 @@ Her sayfa aynı düzeni kullanır:
 
 **Uyarı zilindeki sayı ne?** Okunmamış uyarılar: bütçe ya da pozisyon sınırının dolması, zarar durdurma, kapanan işlemler, bugün kapanan DCA/Grid döngüleri, stopla kapanan DCA/Grid döngüleri, sona eren bir DCA/Grid botu, kasanın otomatik kilitlenmesi, sunucuya ulaşılamaması, **Long bekletme**'nin açılması. Hangi uyarıları göreceğinizi **Ayarlar → Bildirimler** sekmesinden seçersiniz.
 
-**Kenar çubuğundaki sayılar ve noktalar ne?** Bot menülerinin yanındaki sayı çalışan bot sayısıdır. **Pozisyonlar ve emirler** yanındaki sayı açık pozisyon ve açık döngü sayısıdır. **Risk ve güvenlik** yanında nokta varsa günlük stop tetiklenmiştir ya da **Long bekletme** açıktır veya okunamamıştır; **Canlı** etiketi varsa en az bir bot gerçek parayla çalışıyordur.
+**Kenar çubuğundaki sayılar ve noktalar ne?** Bot menülerinin yanındaki sayı çalışan bot sayısıdır. **Pozisyonlar ve emirler** yanındaki sayı açık pozisyon ve açık döngü sayısıdır. **Risk ve güvenlik** yanında nokta varsa günlük stop tetiklenmiştir ya da **Long bekletme** açıktır ya da bir TradingView veya Pine botu çalışırken okunamamıştır; **Canlı** etiketi varsa en az bir bot gerçek parayla çalışıyordur.
 
 **Pencereyi kapatınca ne olur?** Pencere gizlenir ve uygulama tepside (macOS'ta menü çubuğunda) çalışmaya devam eder; botlar işlem yapmayı sürdürür. İlk seferde bunu söyleyen bir bildirim çıkar. Pencereyi geri getirmek için tepsi simgesine tıklayın ya da menüsünden **ribqa bot'u aç**'ı seçin. Uygulamayı durdurmak için tepsi menüsünden **Çık**'ı seçin.
 
@@ -31,7 +31,7 @@ Her sayfa aynı düzeni kullanır:
 
 **Temayı nasıl değiştiririm, kenar çubuğunu nasıl daraltırım?** Kenar çubuğunun en altındaki tema düğmesi Açık → Koyu → Yüksek kontrast → Sistem sırasıyla değişir. Yanındaki ok kenar çubuğunu daraltır; klavyeden {{mod}}+B de aynı işi yapar.
 
-**Neden kilit ekranı geliyor?** Kasa (borsa anahtarlarınızın şifreli kaydı), pencerede belirli bir süre hiçbir işlem yapılmazsa kendini kilitler: fare, klavye ya da kaydırma hareketi olmaması. İçinde anahtar olmayan kasa kilitlenmez. Botlar kilitliyken de çalışmaya devam eder; kilit yalnızca arayüzü ve anahtarları korur. Süreyi **Ayarlar → Borsa anahtarları → Otomatik kilit** alanından seçersiniz: 5 dk ile 1 ay arasında. Gerçek para açık bir pozisyonu tutarken kasa otomatik kilitlenmez.
+**Neden kilit ekranı geliyor?** Kasa (borsa anahtarlarınızın şifreli kaydı), pencerede belirli bir süre hiçbir işlem yapılmazsa kendini kilitler: fare, klavye ya da kaydırma hareketi olmaması. İçinde anahtar olmayan kasa kilitlenmez. Botlar kilitliyken de çalışmaya devam eder; kilit yalnızca arayüzü ve anahtarları korur. Süreyi **Ayarlar → Borsa anahtarları → Otomatik kilit süresi** alanından seçersiniz: 5 dk ile 1 ay arasında. Gerçek para açık bir pozisyonu tutarken kasa otomatik kilitlenmez.
 
 **Uygulamayı ikinci kez açarsam ne olur?** Aynı anda yalnızca bir kopya çalışır. Uygulamayı yeniden açmak, açık olan pencereyi öne getirir. TESTNET sürümü ile normal sürüm ayrı uygulamalardır ve yan yana çalışabilir.
 
@@ -41,7 +41,7 @@ Pano, neyin çalıştığını, ne kazandırıp ne kaybettirdiğini ve neyin dik
 
 - **Sol panel:** **Kapsam** (simülasyonda ve canlıda çalışan bot sayısı), **Botlar** (her türden kaç bot çalışıyor) ve **Long bekletme** kartı.
 - **Orta alan:**
-  - **Başlarken** listesi: ribqa.com'a giriş, bir botun ayarlanması ve çalışması. Bot adımlarını bir DCA ya da Grid botu tamamlar. Henüz bot yoksa liste, testini geçen DCA Long Classic şablonunu önerir. Hepsi tamamlanınca **Listeyi gizle** ile kaldırılır.
+  - **Başlarken** listesi: bir botun ayarlanması ve çalışması. İki adımı da bir DCA ya da Grid botu tamamlar. Henüz bot yoksa liste, testini geçen DCA Long Classic şablonunu önerir. Hepsi tamamlanınca **Listeyi gizle** ile kaldırılır.
   - Özet kutuları: **Anlık açık K/Z**, **Bugün gerçekleşen**, **Net K/Z, tüm zamanlar**, **Kullanılan günlük zarar**, **Kullanılan sermaye**.
   - **Bot performansı** tablosu: her bot durumuyla, açık olanları, **Açık K/Z** (hepsi şimdi kapansa yazılacak sonuç), **Gerçekleşen** (kapanan işlemler ya da döngüler, ücretler sonrası), **Toplam** (ikisi birlikte: bot artıda mı ekside mi) ve **Kayıt**. Her botu buradan başlatıp durdurabilirsiniz.
   - **Açık pozisyonlar**: açık simülasyon pozisyonları son fiyatlarıyla, en kötüsü önce, **Stop → hedef** çubuğuyla.
@@ -77,8 +77,9 @@ Her türden botu (TradingView, Pine, DCA, Grid) tek tabloda gösterir.
 - **Etiket:** BTC'nin son günlük kapanışı, 30 gün önceki kapanışa göre, % olarak. Tıklayınca Tüm botlar açılır.
 - **Panel:** son günlük kapanış (**BTC günlük kapanış**), **50 günlük ortalama**, **Ortalamaya uzaklık** (kapanışın ortalamanın ne kadar üstünde ya da altında olduğu) ve **Değişim, son 30 gün**.
 - **Kaynak:** Binance spot günlük BTC/USDT kapanışları, 15 dakikada bir okunur.
-- **DCA ve Grid oluşturma formlarında:** bir not, BTC'nin günlük kapanışının 50 günlük ortalamaya göre nerede olduğunu yazar. Bot yalnızca long açıyorsa ve kapanış ortalamanın altındaysa, ya da yalnızca short açıyorsa ve kapanış ortalamanın üstündeyse uyarır. Taraf ancak öbür tarafta üst üste 2 günlük kapanıştan sonra değişir.
-- **Long grid:** form **BTC'nin günlük kapanışı 50 günlük ortalamasının altındayken yeni döngü açma** seçeneğini sunar. Açık döngüler devam eder.
+- **DCA ve Grid botlarında:** bir not, botun ne zaman kazandığını (piyasa yükselirken ya da düşerken), BTC'nin son günlük kapanışının 50 günlük ortalamaya göre nerede olduğunu ve değiştirilmemiş şablonlarda BTC'nin yükseldiği ve düştüğü aylardaki test ortalamalarını yazar. BTC, ortalamanın botun ters tarafındayken not uyarıya döner. Notu şablonlarda, oluşturma formlarında ve başlatabileceğiniz her botta görürsünüz; çalışan botta yalnız uyarı varken çıkar. Başlat düğmesini engellemez ve geciktirmez. BTC verisi yoksa not bunu söyler, Başlat her zamanki gibi çalışır.
+- **Test ortalamaları:** Aralık 2024 ile Ekim 2026 arası; ayın son günlük kapanışı bir önceki ayınkiyle karşılaştırıldığında BTC 11 ayda yükseldi, 12 ayda düştü. Her ay eşit sayılır. Bir ayın hangi tarafta olduğu ancak ay bitince belli olur. Ayarları değiştirilmiş botlarda ortalama gösterilmez.
+- **Long grid:** form **BTC'nin günlük kapanışı 50 günlük ortalamasının altındayken yeni döngü açma** seçeneğini sunar. Açık döngüler devam eder. Bu seçenek taraf değişimini ancak öbür tarafta üst üste 2 günlük kapanıştan sonra dikkate alır.
 
 **Botlar bu rakamlara göre neden kendiliğinden davranmıyor?** Bir şey kurmadan önce tam olarak bunu iki yıllık veriyle test ettik (8 Ekim 2026, kurallar çalıştırmadan önce yazıldı). DCA'da BTC 50 günlük ortalamasının altında kapanırken yeni döngü başlatmamak en kötü botun düşüşünü 5 ila 7 puan azalttı, ama test döneminde getiriyi yaklaşık üçte bir düşürdü. Sinyal botlarında ortalamanın üstünde açılan long'lar ve altında açılan short'lar diğerlerinden daha az kaybetti, ama üç dönemin ikisinde yine de zarar etti. İki sonuç da uygulamanın buna göre işlem yapmasına yetecek kadar güçlü değildi. Uygulama rakamları gösterir, kararı siz verirsiniz.
 
@@ -88,8 +89,8 @@ Her türden botu (TradingView, Pine, DCA, Grid) tek tabloda gösterir.
 
 DCA botu bir döngü boyunca fiyat düştükçe kademeli alım yapar (güvenlik emirleri), ortalama maliyeti düşürür ve kâr al seviyesinde bütün pozisyonu satar. Ayrıntılı anlatım [Rehber](#/guide?s=dca) sayfasında.
 
-- **Liste:** ad, sembol, piyasa, yazıyla durum, bütçe, toplam K/Z, gerçekleşen kâr, düşüş, döngü sayısı. Her satırda botun düğmeleri vardır: **Başlat** (hiç çalışmamış bot) ya da **Sürdür**, çalışırken **Yeni girişleri duraklat**, açık döngü varsa **Durdur ve pozisyonu kapat**, yoksa **Sil**. Bu oturumda kurulmamış bir Canlı bot **Kur ve başlat** ya da **Kur ve sürdür** gösterir.
-- **Başlıktaki düğmeler:** **DCA hazır ayarları**, **CSV dışa aktar** ve **Yeni DCA botu**.
+- **Liste:** ad, sembol, piyasa, yazıyla durum, bütçe, toplam K/Z, gerçekleşen kâr, düşüş, döngü sayısı. Her satırda botun düğmeleri vardır: **Başlat** (hiç çalışmamış bot) ya da **Sürdür**, çalışırken **Durdur** (döngü açıkken **Yeni girişleri duraklat**), açık döngü varsa **Durdur ve pozisyonu kapat**, yoksa **Sil**. Bu oturumda kurulmamış bir Canlı bot **Kur ve başlat** ya da **Kur ve sürdür** gösterir.
+- **Başlıktaki düğmeler:** **DCA şablonları**, **CSV dışa aktar** ve **Yeni DCA botu**.
 - **Sağ panel:** botların özeti ve **Strateji bütçesi ve kesici**: beyan edilen bakiye, strateji bütçe sınırı, **Botların ayırdığı**, **Sınır altında boş**, en yüksek kaldıraç ve portföy kesicisi.
 
 ![DCA botunun sayfası: genel bakış, açık döngü ve bütçe paneli](shot:dca-detail)
@@ -97,7 +98,7 @@ DCA botu bir döngü boyunca fiyat düştükçe kademeli alım yapar (güvenlik 
 Bot adına tıklayınca botun sayfası açılır:
 
 - **Sekmeler:** **Genel bakış**, **Döngüler**, **Emirler**, **Dolumlar**, **Ayarlar**, **Kayıt**. Bot gerçek paraya alındıysa **Gerçek ve simülasyon** sekmesi de eklenir.
-- **Düğmeler:** sayfanın üstünde, satırdakiyle aynı düğmeler: **Başlat** ya da **Sürdür**, **Yeni girişleri duraklat**, **Durdur ve pozisyonu kapat** ya da **Sil**. Botun durumu yanlarında yazıyla görünür, her tıklamanın sonucu alttaki satırda çıkar. **Kopyala** sayfa başlığındadır.
+- **Düğmeler:** sayfanın üstünde, satırdakiyle aynı düğmeler: **Başlat** ya da **Sürdür**, **Durdur** ya da **Yeni girişleri duraklat**, **Durdur ve pozisyonu kapat** ya da **Sil**. Botun durumu yanlarında yazıyla görünür, her tıklamanın sonucu alttaki satırda çıkar. **Kopyala** sayfa başlığındadır.
 - **Sağ panel:** botun durumu, **Gerçek para** paneli ve strateji bütçesi.
 
 **Bot durumları ne anlama gelir?**
@@ -114,7 +115,7 @@ Bot adına tıklayınca botun sayfası açılır:
 
 **Yeni girişleri duraklat, Durdur ve pozisyonu kapat, Sil arasındaki fark ne?**
 
-- **Yeni girişleri duraklat:** yeni döngü açılmaz. Açık döngü kâr al ya da stop seviyesine kadar yönetilmeye devam eder.
+- **Yeni girişleri duraklat:** yeni döngü açılmaz. Açık döngü yokken düğmede **Durdur** yazar. Açık döngü kâr al ya da stop seviyesine kadar yönetilmeye devam eder.
 - **Durdur ve pozisyonu kapat:** açık döngü hemen piyasa fiyatından kapanır (komisyon ve kayma dahil) ve bot durur. Tek tık; düğmelerin altındaki satır nereden kapandığını ve net sonucu gösterir. Canlı botta borsadaki gerçek pozisyon kapanır ve stopu iptal edilir.
 - **Sil:** tek tıkla botu listeden kaldırır; bir şey gönderilmeden önce 12 saniye **Geri al** vardır. Döngüleri ve dolumları CSV dışa aktarımında kalır. Canlı bot onun yerine **Kâğıda dön ve sil** gösterir.
 
@@ -164,7 +165,7 @@ Liste, bot sayfası, düğmeler, durumlar, bütçe sınırı ve silme kuralları
 
 ![Yeni bot: bot türleri](shot:bot-new)
 
-Bot türünü seçtiğiniz sayfa. Dört kart vardır: **DCA botu**, **Grid botu**, **TradingView botu** ve **Pine botu**. Her kart o türün nasıl işlem yaptığını, neye **Uygun** olduğunu, o türdeki **Botlarınız**ı (kaç tane, kaçı çalışıyor) ve DCA ile Grid için **Hazır ayarlar**ından kaçının kontrolleri geçtiğini gösterir. DCA ve Grid kartlarında **Şablondan başla** ve **Boş başla** düğmeleri vardır; TradingView ve Pine kartları kendi sayfalarını açar. Kartların üstündeki **Simülasyon ve gerçek para** paneli bir botun simülasyondan gerçek paraya nasıl geçtiğini anlatır. Klavyede N tuşu da bu sayfayı açar.
+Bot türünü seçtiğiniz sayfa. Dört kart vardır: **DCA botu**, **Grid botu**, **TradingView botu** ve **Pine botu**. Her kart o türün nasıl işlem yaptığını, neye **Uygun** olduğunu, o türdeki **Botlarınız**ı (kaç tane, kaçı çalışıyor) ve DCA ile Grid için **Şablonlar**ından kaçının kontrolleri geçtiğini gösterir. DCA ve Grid kartlarında **Şablondan başla** ve **Boş başla** düğmeleri vardır; TradingView ve Pine kartları kendi sayfalarını açar. Kartların üstündeki **Simülasyon ve gerçek para** paneli bir botun simülasyondan gerçek paraya nasıl geçtiğini anlatır. Klavyede N tuşu da bu sayfayı açar.
 
 ![DCA botu oluşturma formu](shot:dca-new)
 
@@ -187,7 +188,7 @@ Boş bir **Yeni DCA botu** formu, DCA Long Classic merdiveniyle açılır; bot d
 
 **Zarar durdur neden reddediliyor?** DCA'da zarar durdur, son güvenlik emrinin ötesinde ve merdivendeki her emrin likidasyon fiyatından önce olmalıdır; likidasyonun ötesindeki bir stop hiç tetiklenmez. Zarar durduru açtığınızda form uygun bir değer önerir.
 
-## Hazır ayarlar {#presets}
+## Şablonlar {#presets}
 
 ![Hazır ayarlar listesi](shot:presets)
 
@@ -201,15 +202,15 @@ Sayfa, gösterilen tür için her kararın sayısı, sonraki yeniden okumanın t
 
 ![Bir hazır ayarın sonuç sayfası](shot:preset)
 
-Bir şablona tıklayınca ayarları, veri dönemlerine göre sonuçları ve test yöntemi açılır. **Hazır ayarı kullan** şablondan bir simülasyon botu oluşturur ve tek tıkla başlatır; listenin üstündeki satır botu ve bütçesini yazar, bota bağlantı ve **Geri al** verir. **Özelleştir** şablonu formda açar; **Test et** şablonu geriye dönük test sayfasında açar.
+Bir şablona tıklayınca ayarları, veri dönemlerine göre sonuçları ve test yöntemi açılır. **Simülasyonda başlat** şablondan bir simülasyon botu oluşturur ve tek tıkla başlatır; listenin üstündeki satır botu ve bütçesini yazar, bota bağlantı ve **Geri al** verir. **Özelleştir** şablonu formda açar; **Test et** şablonu geriye dönük test sayfasında açar.
 
-**"Geçemedi" yazan bir şablonu kullanabilir miyim?** Evet, simülasyonda. **Hazır ayarı kullan** onu diğerleri gibi başlatır ve listenin altındaki satır geçmiş testlerini geçmediğini yazar. Önce geriye dönük testte denemeniz önerilir.
+**"Geçemedi" yazan bir şablonu kullanabilir miyim?** Evet, simülasyonda. **Simülasyonda başlat** onu diğerleri gibi başlatır ve listenin altındaki satır geçmiş testlerini geçmediğini yazar. Önce geriye dönük testte denemeniz önerilir.
 
 **Şablonun ayarlarını değiştirirsem ne olur?** Ad ve bütçe serbesttir. Başka bir ayarı değiştirirseniz şablonun test sonuçları artık sizin botunuzu anlatmaz; form bunu bir uyarıyla bildirir ve bot şablon bağlantısı olmadan kaydedilir. Parite de önemlidir. Uyarı satırı, şablonun hangi paritelerde test edildiğini yazar. Yalnızca BTC şablonları BTCUSDT ister; başka paritede bağlantı düşer. Sıralı bir listede test edilen şablonlarda (örneğin hacme göre ilk 5 ya da altcoin şablonunun 6-15. sıradaki pariteleri) uyarı, paritenizin bu listede olup olmadığının denetlenmediğini söyler.
 
 **"8 Ekim tarihinden beri gölge" sütunu nedir?** 8 Ekim 2026'dan beri sunucu 13 şablonun hepsini, testlerindeki simülatör ve ayarlarla 6 saatte bir ileriye doğru çalıştırıyor: her ay parite başına yeni bir 1000 USDT bot, 1x, ayın coin listesi; ücret, kayma ve fonlama dahil; açık döngüler son kapanıştan değerlenir. İçlerinde kimsenin parası yok; her şablonun testi bittikten sonra nasıl gittiğini gösterir. Sütun, başlangıçtan beri toplam getiridir, aylık değildir; test sütunu ise bot-ay başınadır. İlk 30 gün sütunda gün sayısı görünür (örneğin **3/30 g**) ve hiçbir şey sıralanmaz: birkaç hafta çoğunlukla piyasanın ne yaptığını gösterir. Şablonun kendi sayfası rakamları ilk günden, bu notla gösterir.
 
-**"Önceki stop kuralıyla test edildi" ne demek?** Şablon sonuçları her şablonun eski stopuyla üretildi. 0.4.0'dan beri her DCA ve Grid şablonu kaldıraç stopunu kullanıyor ve bot bir zarar durdurdan sonra duraklıyor. Testler bu stopla henüz yeniden çalıştırılmadı; bu yüzden etiket her şablon rakamının yanında durur: bu sayfada, Yeni bot'ta, bot formunda ve İşlemden önce sayfasında.
+**"Önceki stop kuralıyla test edildi" ne demek?** Şablon sonuçları her şablonun eski stopuyla üretildi. 0.4.0'dan beri her DCA ve Grid şablonu kaldıraç stopunu kullanıyor ve bot bir zarar durdurdan sonra duraklıyor. Etiket o testlerden gelen her rakamın yanında durur: bu sayfada, Yeni bot'ta, bot formunda ve İşlemden önce sayfasında. BTC'nin yükseldiği ve düştüğü ayların ortalamalarında etiket yoktur, çünkü onlar şu anki stopla yapılan daha yeni bir testten gelir.
 
 **Bu sonuçlar gelecekteki kârı gösterir mi?** Hayır. Geçmiş fiyatlar üzerinde, gösterilen masraflarla yapılmış bir simülasyondur; bir işlem kaydı ya da tahmin değildir.
 
@@ -336,11 +337,11 @@ Bölümler solda, her birinin güncel durumuyla listelenir (dil ve tema, göster
 
 **Hangi Binance anahtarını eklemeliyim?** Yalnızca işlem (trade) yetkisi olan, **çekim yetkisi kapalı** ve Futures izni açık bir anahtar. Uygulama anahtarı eklerken Binance'e sorarak yetkilerini doğrular; çekim yetkisi açık anahtarları kabul etmez. Anahtar ve gizli anahtar yalnızca bu bilgisayarda, şifreli kasada tutulur; hiçbir sunucuya gönderilmez.
 
-**Hangi borsalarda gerçek emir verilebilir?** Şimdilik yalnızca Binance vadeli işlemleri. Binance emirleri Binance test ağında uçtan uca denendi. Uygulama 15 borsa tanıyor. Sekizinde emir yolu var ve her biri ancak kendi test ağı denemesini geçince canlıya geçer: Binance geçti; Bybit, OKX, Bitget, Gate, BingX, WOO X ve Deribit henüz geçmedi, bu yüzden onlar için gerçek parayı açma isteği reddedilir. Anahtarları yine de hesap görünümü ve **Borsa** sekmesinden pozisyon kapatmak için çalışır. Deribit'te pozisyon başına izole teminat olmadığı için denemeden sonra da yeni girişlere kapalı kalır. Diğer yedisi (KuCoin Futures, HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid) yalnızca fiyat verisi ve simülasyon sunar, anahtar almaz. Hyperliquid'in emirleri için gereken imza kütüphanesinde açık bir güvenlik bildirimi olduğundan bu sürümde emir yolu yok. Her borsanın durumu **Borsa anahtarları** altındaki **Borsalar** tablosunda görünür. MEXC yalnızca fiyat verisidir: vadeli emirleri API ile yalnızca onaylı kurumsal hesaplara açıyor. Bot kararları her borsada Binance fiyatlarıyla verilir. Durum çubuğundaki "Borsalar" sayısı fiyat verisi okunan borsaları gösterir.
+**Hangi borsalarda gerçek emir verilebilir?** Şimdilik yalnızca Binance vadeli işlemleri. Binance emirleri Binance test ağında uçtan uca denendi. Uygulama 14 borsa tanıyor. Yedisinde emir yolu var ve her biri ancak kendi test ağı denemelerini geçince canlıya geçer: Binance geçti; Bybit, OKX, Bitget, Gate, BingX ve Deribit henüz geçmedi, bu yüzden onlar için gerçek parayı açma isteği reddedilir. Anahtarları yine de hesap görünümü ve **Borsa** sekmesinden pozisyon kapatmak için çalışır. Deribit'te pozisyon başına izole teminat olmadığı için denemeden sonra da yeni girişlere kapalı kalır. Diğer yedisi (HTX, Phemex, CoinEx, Kraken Futures, Bitfinex, Hyperliquid, WOO X) yalnızca fiyat verisi ve simülasyon sunar, anahtar almaz. Hyperliquid emirleri kendi test ağında deneniyor ve bu sürümde yer almıyor. WOO X bu sürümde gerçek emir için planlanmadı. Kraken Futures'ta denemenin yapılacağı bir test ağı yok. Her borsanın durumu **Borsa anahtarları** altındaki **Borsalar** tablosunda görünür. MEXC yalnızca fiyat verisidir: vadeli emirleri API ile yalnızca onaylı kurumsal hesaplara açıyor. Bot kararları her borsada Binance fiyatlarıyla verilir. Durum çubuğundaki "Borsalar" sayısı fiyat verisi okunan borsaları gösterir.
 
 **Kasa nedir, parolasını unutursam ne olur?** Kasa, anahtarlarınızın bu bilgisayardaki şifreli kaydıdır. Parola kurtarma yoktur: parolayı unutursanız **Kasayı sıfırla** ile kasa ve içindeki bütün anahtarlar silinir ve anahtarlarınızı yeniden eklersiniz. Gerçek para açık bir pozisyonu tutarken kasa kilitlenemez, sıfırlanamaz ve anahtarlar değiştirilemez: **Kaldır** o zaman bunu tutan Canlı botları her birine bağlantıyla listeler. Aksi halde **Kaldır** tek tıktır ve 12 saniye **Geri al** vardır.
 
-**Otomatik kilit süresini nasıl değiştiririm?** **Borsa anahtarları** sekmesindeki **Otomatik kilit** alanından: 5 dk, 15 dk, 30 dk, 1 sa, 4 sa, 8 sa, 12 sa, 24 sa, 1 hafta ya da 1 ay. Süre, penceredeki son işleminizden itibaren sayılır. İçinde anahtar olmayan kasa kilitlenmez. Uzun süreler, bilgisayar açık kaldığı sürece anahtarların da açık kalması demektir.
+**Otomatik kilit süresini nasıl değiştiririm?** **Borsa anahtarları** sekmesindeki **Otomatik kilit süresi** alanından: 5 dk, 15 dk, 30 dk, 1 sa, 4 sa, 8 sa, 12 sa, 24 sa, 1 hafta ya da 1 ay. Süre, penceredeki son işleminizden itibaren sayılır. İçinde anahtar olmayan kasa kilitlenmez. Uzun süreler, bilgisayar açık kaldığı sürece anahtarların da açık kalması demektir.
 
 ![Cihazlar sekmesi: telefon eşleştirme](shot:settings-devices)
 
@@ -352,18 +353,18 @@ Bölümler solda, her birinin güncel durumuyla listelenir (dil ve tema, göster
 
 ## Hesap {#account}
 
-![Hesap sayfası: ribqa.com üyeliği](shot:account)
+![Hesap sayfası: ribqa.com hesabı](shot:account)
 
-ribqa.com üyeliğiniz. Üstte: adınız ve e-postanız, üyelik durumu ve plan, **Yenile** ve **Çıkış yap**.
+ribqa.com hesabınız. Giriş yapmadıysanız sayfa hesapsız nelerin çalıştığını yazar; **Giriş yap** ve **Ücretsiz hesap aç** düğmeleri buradadır. Giriş yaptıysanız üstte: adınız ve e-postanız, üyelik durumu ve plan, **Yenile** ve **Çıkış yap**.
 
 - **Üyelik:** plan, abonelik durumu, geçerlilik tarihi (açık betada **Bitiş tarihi yok**) ve **Son denetim**: uygulamanın üyeliği ribqa.com'dan en son ne zaman okuduğu (girişte, açılışta ve **Yenile**'ye basınca).
-- **Üyelik neleri kapsar:** 13 şablonuyla DCA ve Grid botları, ribqa.com mum geçmişi üzerinde backtest, girişten önceki piyasa kontrolleri (fonlama ve emir defteri derinliği) ve TradingView ile Pine botları. Aktif üyelik olmadan hiçbir bot işlem açmaz.
+- **Hesap gerektirenler:** canlı botlar, ribqa.com mum geçmişi üzerinde geriye dönük test, girişten önceki piyasa kontrolleri (fonlama ve emir defteri derinliği), TradingView alarmları, ribqa.com Telegram botunun bildirimleri ve telefon bağlama. Simülasyondaki DCA, Grid ve Pine botları hesapsız çalışır.
 - **Bu bilgisayardaki oturum:** servis, girişin saklandığı yer ({{keychain}}) ve TESTNET derlemesinin ayrı giriş yaptığı.
 - **ribqa.com'da yönet:** profil ve parola, ödeme ve API anahtarları web sitesinde açılır.
-- **Sağ panel:** üyelik, plan, botların işlem açıp açamayacağı, ribqa.com bağlantısı ve borsa anahtarı sayısı.
+- **Sağ panel:** üyelik, plan, canlı botların işlem açıp açamayacağı, ribqa.com bağlantısı ve borsa anahtarı sayısı.
 
-**Çıkış yap** önce onay ister. Botlar, pozisyonlar, geçmiş ve borsa anahtarları bu bilgisayarda kalır.
+**Çıkış yap** önce onay ister. Simülasyon botları çalışmaya devam eder. Canlı botlar yeniden giriş yapana kadar yeni işlem açmaz, açık işlemleri yönetilmeye devam eder. Botlar, pozisyonlar, geçmiş ve borsa anahtarları bu bilgisayarda kalır.
 
-**Uygulamayı kullanmak için neler gerekiyor?** Üç şey: ribqa.com'a giriş yapmış olmak, üyeliğin aktif olması ve kasanın açık olması. Biri eksikse uygulama ilgili ekranı gösterir: giriş, üyelik ya da kasa kilidi.
+**Hesap açmam gerekiyor mu?** Simülasyon için gerekmez. İlk açılışta kasa parolanızı belirleyin; ardından simülasyonda DCA, Grid ve Pine botları kurup çalıştırabilirsiniz. Temkinli ve Sakin risk seviyelerinde Pine botu ve Yeni işlem, ribqa.com'un yalnızca giriş yapanlara gönderdiği fonlama ve emir defteri verisine ihtiyaç duyar; giriş yapana kadar işlem açmaz ve sayfa bunu yazar. Gerçek para için her zaman giriş yapılmış, aktif bir ribqa.com hesabı gerekir. **Giriş yap** düğmesi üst çubukta, Hesap sayfasında ve hesap isteyen her özelliğin yanında bulunur.
 
 **TESTNET sürümünü de kullanıyorum. Neden orada giriş yapmamı istiyor?** Her sürüm kendi oturumunu ve kendi kasa kaydını {{keychain}}'nde tutar; bu yüzden bir sürümde giriş, çıkış ya da kasa sıfırlama diğerini etkilemez. TESTNET sürümünde bir kez giriş yapın. Kasası, orada ilk kez kilidini açtığınızda sürümün kendi kaydına taşınır.

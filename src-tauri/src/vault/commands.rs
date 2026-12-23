@@ -36,6 +36,9 @@ pub struct AddCredentialInput {
     /// Absent = HMAC (what every UI before 0.3.15 sent).
     #[serde(default)]
     pub key_type: KeyType,
+    /// OKX: the account's region from the key form (`venue::okx::region`).
+    #[serde(default)]
+    pub region: Option<String>,
     // The UI's declared permission is not read: the vault stores only what
     // Binance itself reports (serde ignores the field the UI still sends).
 }
@@ -248,6 +251,7 @@ pub async fn vault_add_credential(
         key_type: input.key_type,
         exchange_created_at: None,
         ip_restricted: None,
+        region: okx_region(&input)?,
     };
     let cred = verified(&exchange, cred).await?;
     let ed25519 = cred.key_type == KeyType::Ed25519;
@@ -283,6 +287,7 @@ pub async fn vault_replace_credential(
         key_type: input.key_type,
         exchange_created_at: None,
         ip_restricted: None,
+        region: okx_region(&input)?,
     };
     let cred = verified(&exchange, cred).await?;
     let ed25519 = cred.key_type == KeyType::Ed25519;
@@ -385,7 +390,7 @@ pub fn vault_reveal_credential(
     match out {
         Err(code) if code == super::REVEAL_LOCKOUT => {
             if refuse_while_live(&app).is_ok() {
-                vault.lock();
+                vault.lock_after_wrong_passwords();
                 let status = vault.status(&vault_path(&app)?);
                 let _ = app.emit(super::watchdog::AUTO_LOCKED_EVENT, status);
             }
@@ -398,7 +403,8 @@ pub fn vault_reveal_credential(
 /// Auto-lock choices offered in Settings: minutes, then 4/8/12/24 hours,
 /// a week and a month (30 days): a desk left running for days should not ask
 /// for the password every half hour.
-pub const IDLE_MINUTE_CHOICES: [u64; 10] = [5, 15, 30, 60, 240, 480, 720, 1_440, 10_080, 43_200];
+/// 0 = never: only the user's own choice can say it, never the environment.
+pub const IDLE_MINUTE_CHOICES: [u64; 11] = [5, 15, 30, 60, 240, 480, 720, 1_440, 10_080, 43_200, 0];
 
 /// Meta key holding the user's auto-lock choice (overrides the env default).
 pub const IDLE_MINUTES_META: &str = "vault_idle_minutes";
@@ -462,6 +468,18 @@ impl Checked {
     }
 }
 
+/// The region an OKX key is stored with; EEA, US/AU and OKX TR accounts and a
+/// missing choice are refused before OKX is asked anything. None elsewhere.
+fn okx_region(input: &AddCredentialInput) -> Result<Option<String>, String> {
+    if input.exchange_id != "okx" {
+        return Ok(None);
+    }
+    if let Some(code) = crate::exchange::venue::okx::region::add_refusal(input.region.as_deref()) {
+        return Err(code);
+    }
+    Ok(input.region.clone())
+}
+
 /// Runs the permission check on `cred` and returns it carrying the verified
 /// facts, or the refusal code. Nothing unverified is ever stored.
 async fn verified(exchange: &ExchangeManager, mut cred: ExchangeCredential) -> Result<ExchangeCredential, String> {
@@ -497,6 +515,27 @@ async fn check_key(exchange: &ExchangeManager, cred: &ExchangeCredential) -> Res
     if crate::exchange::venue::ccxt::is_rsa_secret(&cred.api_secret) {
         return Err(Checked::Refused("keyRsaUnsupported".to_string()));
     }
+    if cred.exchange_id == "hyperliquid" {
+        // Read-only: the API wallet's address comes from the key; it must be
+        // an approved agent of the given account, never its main key.
+        return match exchange.hl_key_check(cred).await {
+            Ok(f) => judge_hl(&f).map_err(Checked::Refused),
+            Err(e @ BinanceKeyCheckError::InvalidCredentials { .. }) => Err(Checked::Unavailable(format!("keyRejected|{}", e.detail()))),
+            Err(_) => Err(Checked::Unavailable("keyCheckUnavailable".to_string())),
+        };
+    }
+    if cred.exchange_id == "okx" {
+        // Read-only, on the host orders go to: account config (mode, KYC,
+        // permissions, IP list), that host's instruments, a balance read.
+        return match exchange.okx_key_check(cred).await {
+            Ok(f) => judge_okx(&f).map_err(Checked::Refused),
+            // The key is not on this site at all: most often a key of another
+            // OKX site, not a typo.
+            Err(e @ BinanceKeyCheckError::InvalidCredentials { code: OKX_KEY_UNKNOWN, .. }) => Err(Checked::Unavailable(format!("okxKeyUnknown|{}", e.detail()))),
+            Err(e @ BinanceKeyCheckError::InvalidCredentials { .. }) => Err(Checked::Unavailable(format!("keyRejected|{}", e.detail()))),
+            Err(_) => Err(Checked::Unavailable("keyCheckUnavailable".to_string())),
+        };
+    }
     match exchange.venue_key_permissions(cred).await {
         Ok(p) => judge_venue(p).map_err(Checked::Refused),
         Err(e @ BinanceKeyCheckError::InvalidCredentials { .. }) => Err(Checked::Unavailable(format!("keyRejected|{}", e.detail()))),
@@ -509,6 +548,33 @@ fn judge_venue(p: crate::exchange::venue::keycheck::KeyPerms) -> Result<KeyFacts
     refuse(p.withdraw, p.transfer)?;
     if !p.trade {
         return Err("keyNoFutures".to_string());
+    }
+    Ok(KeyFacts { permission: CredentialPermission::TradeOnly, ip_restricted: None, exchange_created_at: None })
+}
+
+/// OKX: "API key doesn't exist" on the host asked.
+const OKX_KEY_UNKNOWN: i64 = 50119;
+
+/// OKX's answer, judged: withdraw refused, trade required (as every venue),
+/// then the account preflight (Futures mode, net mode, KYC level 2). The
+/// IP list is kept for the warnings: a key without one expires after 14
+/// days unused (OKX).
+fn judge_okx(f: &crate::exchange::venue::okx::KeyFacts) -> Result<KeyFacts, String> {
+    let mut facts = judge_venue(f.perms)?;
+    if let Some(code) = f.refusal {
+        return Err(code.to_string());
+    }
+    facts.ip_restricted = Some(f.ip_restricted);
+    Ok(facts)
+}
+
+/// Hyperliquid's answer, judged: any refusal (malformed, the main
+/// wallet's key, not an approved or an expired API wallet, a wallet that is
+/// not a plain user account) keeps the key out. An API wallet trades for the
+/// account; it is stored as trade-only.
+fn judge_hl(f: &crate::exchange::venue::hyperliquid::KeyFacts) -> Result<KeyFacts, String> {
+    if let Some(code) = f.refusal {
+        return Err(code.to_string());
     }
     Ok(KeyFacts { permission: CredentialPermission::TradeOnly, ip_restricted: None, exchange_created_at: None })
 }
@@ -580,6 +646,46 @@ mod tests {
     }
 
     #[test]
+    fn an_okx_key_is_judged_on_permissions_then_the_account() {
+        use crate::exchange::venue::keycheck::KeyPerms;
+        use crate::exchange::venue::okx::KeyFacts as Okx;
+        let f = |withdraw, refusal, ip| Okx { perms: KeyPerms { trade: true, withdraw, transfer: false }, ip_restricted: ip, refusal };
+        assert_eq!(judge_okx(&f(true, None, false)).unwrap_err(), "keyWithdrawEnabled");
+        assert_eq!(judge_okx(&f(false, Some("okxNeedsNetMode"), true)).unwrap_err(), "okxNeedsNetMode");
+        let ok = judge_okx(&f(false, None, false)).unwrap();
+        assert_eq!((ok.permission, ok.ip_restricted), (CredentialPermission::TradeOnly, Some(false)));
+        assert_eq!(judge_okx(&f(false, None, true)).unwrap().ip_restricted, Some(true));
+    }
+
+    #[test]
+    fn a_hyperliquid_key_is_kept_out_on_any_refusal() {
+        use crate::exchange::venue::hyperliquid::{KeyFacts as Hl, AGENT_NOT_APPROVED, MAIN_WALLET_KEY};
+        for code in [MAIN_WALLET_KEY, AGENT_NOT_APPROVED] {
+            assert_eq!(judge_hl(&Hl { agent: "0xa".into(), refusal: Some(code) }).unwrap_err(), code);
+        }
+        let ok = judge_hl(&Hl { agent: "0xa".into(), refusal: None }).unwrap();
+        assert_eq!(ok.permission, CredentialPermission::TradeOnly);
+    }
+
+    #[test]
+    fn an_okx_key_needs_a_region_the_live_path_serves() {
+        let input = |exchange: &str, region: Option<&str>| AddCredentialInput {
+            exchange_id: exchange.into(),
+            label: "main".into(),
+            api_key: "k".into(),
+            api_secret: "s".into(),
+            passphrase: Some("p".into()),
+            key_type: KeyType::default(),
+            region: region.map(str::to_string),
+        };
+        assert_eq!(okx_region(&input("okx", Some("global"))), Ok(Some("global".into())));
+        assert_eq!(okx_region(&input("okx", Some("global_tr"))), Ok(Some("global_tr".into())));
+        assert_eq!(okx_region(&input("okx", Some("eea"))), Err("okxRegionRefused|eea".into()));
+        assert_eq!(okx_region(&input("okx", None)), Err("okxRegionMissing".into()));
+        assert_eq!(okx_region(&input("binance", Some("eea"))), Ok(None), "only OKX keys carry one");
+    }
+
+    #[test]
     fn a_venue_key_is_judged_withdraw_then_transfer_then_trade() {
         use crate::exchange::venue::keycheck::KeyPerms;
         let p = |trade, withdraw, transfer| KeyPerms { trade, withdraw, transfer };
@@ -607,6 +713,7 @@ mod tests {
             api_secret: "pasted".into(),
             passphrase: None,
             key_type,
+            region: None,
         };
         assert_eq!(secret_for(&vault, &input("binance", KeyType::Hmac)).unwrap(), "pasted");
         assert_eq!(secret_for(&vault, &input("binance", KeyType::Ed25519)).unwrap_err(), "ed25519NoPendingKey");

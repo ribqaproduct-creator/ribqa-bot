@@ -245,7 +245,8 @@ export function Sidebar({ mode, onToggle, onClose }: SidebarProps) {
           id="account"
           to="/account"
           label={t("nav.account")}
-          initial={(ctx.membership.view.email ?? "?").slice(0, 1).toUpperCase()}
+          icon="account"
+          initial={(ctx.membership.view.email ?? ctx.membership.view.displayName ?? "").slice(0, 1).toUpperCase() || undefined}
           active={active === "account"}
           rail={rail}
           tabIndex={tabFor("account")}
@@ -401,7 +402,10 @@ function useBadges(): Partial<Record<NavItemId, Badge>> {
 
   const riskDots: Badge["dots"] = [];
   if (s.killSwitchTripped) riskDots.push({ tone: "danger", label: t("nav.badge.killSwitch") });
-  if (s.btcRegime !== "normal") riskDots.push({ tone: "warn", label: t("nav.badge.regime") });
+  // No reading holds only TradingView, Pine and New trade entries (Rust
+  // `btc_break::entry_block`; DCA and Grid wait on "break" alone), so before
+  // the first read the dot shows only while one of those bots runs.
+  if (s.btcRegime === "break" || (s.btcRegime !== "normal" && running > 0)) riskDots.push({ tone: "warn", label: t("nav.badge.regime") });
 
   // Bot items: running of total, one rule for All bots, DCA and Grid.
   const strategyTotal = (kind: "dca" | "grid") => strategy.bots?.filter((b) => b.kind === kind).length ?? 0;
@@ -423,9 +427,9 @@ function useBadges(): Partial<Record<NavItemId, Badge>> {
       countLabel: t("nav.badge.open", { count: openCount }),
       chips: realOpen ? [{ tone: "real", label: "R", title: t("nav.badge.real") }] : undefined,
     },
-    // A missing key matters only where a key can trade: the paper build needs none.
+    // A missing key matters only to a Live bot: paper bots need none.
     settings:
-      s.liveTradingEnabled && vault.credentials.length === 0
+      anyLive && vault.status.state === "unlocked" && vault.credentials.length === 0
         ? { dots: [{ tone: "warn", label: t("nav.badge.noKey") }] }
         : undefined,
     risk: {

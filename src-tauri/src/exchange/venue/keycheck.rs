@@ -8,10 +8,10 @@
 //! Sources (22 Oct 2026, official API docs):
 //! - Bitget  GET /api/v2/spot/account/info: `authorities` codes, `coow` +
 //!   `cpow` futures order/position write, `wwow` withdraw, `wtow` transfer.
-//! - Gate    GET /api/v4/account/main_keys: per key `perms` [{name,
-//!   read_only}]. The answer shape is not fully documented; the parser only
-//!   accepts a row for this key and refuses any writable `wallet` or
-//!   `withdraw*` perm.
+//! - Gate    GET /api/v4/account/main_keys: one `AccountKeyInfo` for the
+//!   calling key (SDK docs, 15 Dec 2026), `perms` [{name, read_only}]; a
+//!   list is read too (`gate`). A writable `wallet` (withdrawals and
+//!   transfers live there), `sub_accounts` or `withdraw*` perm is refused.
 //! - BingX   GET /openApi/v1/account/apiPermissions: `enableFutures`,
 //!   `enableWithdrawals`, `enableInternalTransfer`,
 //!   `permitsUniversalTransfer` (Binance's shape).
@@ -77,19 +77,50 @@ pub fn bitget(r: &Value) -> Option<KeyPerms> {
     Some(KeyPerms { trade: has("coow") && has("cpow"), withdraw: has("wwow"), transfer: has("wtow") })
 }
 
+/// Gate `GET /api/v4/account/main_keys`. The SDK documents the answer as
+/// ONE `AccountKeyInfo` (state, mode, name, perms [{name, read_only}],
+/// ip_whitelist, key: {mode}): the calling key's own row,
+/// https://github.com/gate/gateapi-python/blob/master/docs/AccountKeyInfo.md .
+/// Also read: a list (top level or under `data`), where only a row naming
+/// this key counts, or a single row. Perm names (AccountKeyInfoPerms) have
+/// no "withdraw": withdrawals and transfers sit under `wallet`, so a
+/// writable `wallet`, `sub_accounts` or any `withdraw*` perm is refused. A
+/// perm whose `read_only` is missing counts as writable. A locked or frozen
+/// key (state 2 / 3) cannot trade.
 pub fn gate(r: &Value, api_key: &str) -> Option<KeyPerms> {
-    // A list of keys (top level or under `data`); only this key's row counts.
-    let rows = arr(r).or_else(|| arr(get(r, "data")))?;
-    let row = rows.iter().find(|row| ["key", "api_key", "apiKey"].iter().any(|k| text(get(row, k)).as_deref() == Some(api_key)))?;
+    let row = match arr(r).or_else(|| arr(get(r, "data"))) {
+        Some(rows) => {
+            let named = rows.iter().find(|row| ["key", "api_key", "apiKey"].iter().any(|k| text(get(row, k)).as_deref() == Some(api_key)));
+            match (named, rows) {
+                (Some(row), _) => row,
+                // One row that names no key string: this key's own.
+                (None, [only]) if ["api_key", "apiKey"].iter().all(|k| matches!(get(only, k), Value::Null)) && text(get(only, "key")).is_none() => only,
+                _ => return None,
+            }
+        }
+        None if !matches!(get(r, "perms"), Value::Null) => r,
+        None => get(r, "data"),
+    };
     let perms = arr(get(row, "perms"))?;
     let writable = |pred: &dyn Fn(&str) -> bool| {
-        perms.iter().any(|p| text(get(p, "name")).is_some_and(|n| pred(&n.to_ascii_lowercase())) && truthy(get(p, "read_only")) == Some(false))
+        perms.iter().any(|p| text(get(p, "name")).is_some_and(|n| pred(&n.to_ascii_lowercase())) && truthy(get(p, "read_only")) != Some(true))
     };
+    let usable = matches!(num_of(get(row, "state")), None | Some(1));
+    let wallet = writable(&|n| n == "wallet");
     Some(KeyPerms {
-        trade: writable(&|n| n == "futures"),
-        withdraw: writable(&|n| n.contains("withdraw")),
-        transfer: writable(&|n| n == "wallet"),
+        trade: usable && writable(&|n| n == "futures"),
+        withdraw: wallet || writable(&|n| n.contains("withdraw")),
+        transfer: wallet || writable(&|n| n == "sub_accounts"),
     })
+}
+
+fn num_of(v: &Value) -> Option<i64> {
+    match v {
+        Value::Int(i) => Some(*i),
+        Value::Float(f) => Some(*f as i64),
+        Value::Str(s) => s.trim().parse().ok(),
+        _ => None,
+    }
 }
 
 pub fn bingx(r: &Value) -> Option<KeyPerms> {
@@ -170,6 +201,32 @@ mod tests {
         assert_eq!(gate(&r, "absent"), None);
         let wd = v(serde_json::json!({"data": [{"key": "k", "perms": [{"name": "futures", "read_only": false}, {"name": "withdraw", "read_only": false}]}]}));
         assert!(gate(&wd, "k").unwrap().withdraw);
+    }
+
+    /// The documented shape: one AccountKeyInfo object for the calling key.
+    #[test]
+    fn gate_reads_the_documented_single_key_answer() {
+        let one = |perms: serde_json::Value, state: i64| {
+            v(serde_json::json!({"state": state, "mode": 1, "name": "bot", "perms": perms, "ip_whitelist": ["1.2.3.4"], "key": {"mode": 1}}))
+        };
+        let trade = serde_json::json!([{"name": "futures", "read_only": false}, {"name": "wallet", "read_only": true}]);
+        assert_eq!(gate(&one(trade.clone(), 1), "k"), Some(KeyPerms { trade: true, withdraw: false, transfer: false }));
+        assert!(!gate(&one(trade, 2), "k").unwrap().trade, "locked key");
+        let wallet = gate(&one(serde_json::json!([{"name": "futures", "read_only": false}, {"name": "wallet", "read_only": false}]), 1), "k").unwrap();
+        assert!(wallet.withdraw && wallet.transfer, "writable wallet can move funds");
+        let no_flag = gate(&one(serde_json::json!([{"name": "futures"}, {"name": "wallet"}]), 1), "k").unwrap();
+        assert!(no_flag.withdraw, "read_only missing counts as writable");
+        assert!(gate(&one(serde_json::json!([{"name": "futures", "read_only": false}, {"name": "sub_accounts", "read_only": false}]), 1), "k").unwrap().transfer);
+        assert!(!gate(&one(serde_json::json!([{"name": "futures", "read_only": true}]), 1), "k").unwrap().trade, "read-only futures");
+        // Under `data`, and a one-row list without key strings.
+        let data = v(serde_json::json!({"data": {"perms": [{"name": "futures", "read_only": false}]}}));
+        assert!(gate(&data, "k").unwrap().trade);
+        let list = v(serde_json::json!([{"perms": [{"name": "futures", "read_only": false}], "key": {"mode": 1}}]));
+        assert!(gate(&list, "k").unwrap().trade);
+        // Two rows that name no key: cannot tell which is ours.
+        let two = v(serde_json::json!([{"perms": []}, {"perms": []}]));
+        assert_eq!(gate(&two, "k"), None);
+        assert_eq!(gate(&v(serde_json::json!({"label": "INVALID_KEY"})), "k"), None);
     }
 
     #[test]

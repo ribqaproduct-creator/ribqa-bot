@@ -363,6 +363,13 @@ fn order_sending_calls_live_only_behind_the_live_gates() {
         // DCA / Grid real-money mirror: gated by LIVE_TRADING_ENABLED and a
         // per-bot typed LIVE (strategy_set_live), like the signal path.
         "bot/strategy_live.rs",
+        // The venue dry run (0.4.1): TESTNET build only (`commands::refusal`),
+        // and only once the venue's client resolves to its test network
+        // (`run` checks `testnet_endpoint_check` before the first call). It
+        // sends through the same ExchangeManager calls the mirror uses.
+        "bot/venue_dryrun/mod.rs",
+        // Its per-venue fakes (no exchange behind them).
+        "bot/venue_dryrun/tests.rs",
         "exchange/live_orders.rs",
         "exchange/mod.rs",
         // The manual Close / Close all and the confirmed flatten (user-
@@ -371,6 +378,14 @@ fn order_sending_calls_live_only_behind_the_live_gates() {
         // The order router and the Bybit / OKX venues behind it.
         "exchange/orders.rs",
         "exchange/venue/ccxt.rs",
+        // The native OKX client behind the router, and its scripted tests
+        // (a fake wire; nothing leaves the process).
+        "exchange/venue/okx/mod.rs",
+        "exchange/venue/okx/tests.rs",
+        // The native Hyperliquid client (TESTNET build or sandbox only,
+        // `caps::TESTNET_ONLY`) and its scripted tests.
+        "exchange/venue/hyperliquid/mod.rs",
+        "exchange/venue/hyperliquid/tests.rs",
     ];
     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         for e in std::fs::read_dir(dir).expect("src readable").flatten() {

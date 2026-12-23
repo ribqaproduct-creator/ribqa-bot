@@ -100,10 +100,11 @@ fn live_passphrase_notice(app: &AppHandle) {
 }
 
 /// The note for a stored TradingView bot after an upgrade (pure): a Live
-/// bot without a passphrase is not armed and is told to set one.
+/// bot without a passphrase, or with one from before its length was checked
+/// (S2), is not armed and is told to set one.
 pub fn live_passphrase_upgrade_note(cfg: &BotConfig) -> Option<&'static str> {
     (cfg.kind == BotKind::Tradingview && cfg.mode == TradeMode::Live && !cfg.live)
-        .then(|| tv_passphrase::live_passphrase_refusal(cfg.tv.as_ref()))
+        .then(|| tv_passphrase::arm_passphrase_refusal(cfg.tv.as_ref()))
         .flatten()
 }
 
@@ -615,11 +616,12 @@ async fn open_entry(app: &AppHandle, ev: &Event, a: &Alert, cfg: &BotConfig, dir
     let size = a.size_usdt.unwrap_or(tv.max_size_usdt);
     let leverage = crate::bot::engine::precheck::effective_leverage(cfg, &app.state::<RiskManager>().limits());
     let book = bots.positions_snapshot();
-    let mine: Vec<&OpenPosition> = book.iter().filter(|p| p.bot_kind == BotKind::Tradingview).collect();
-    // A flip's closed leg has left the book already: the book is the usage.
+    // A flip's closed leg has left the book already. Entries sent and not
+    // settled yet count too (F15).
+    let (open, margin_usdt) = crate::bot::engine::inflight::usage_of(app, BotKind::Tradingview);
     let usage = Usage {
-        open: mine.len(),
-        margin_usdt: mine.iter().map(|p| p.capital).sum::<f64>(),
+        open,
+        margin_usdt,
         opens_today: app.state::<TvManager>().lock().stored.opens_on(now_ms()),
     };
     guard::limit_refusal(cfg, &tv, &a.symbol, size, leverage, usage)?;
@@ -900,6 +902,8 @@ mod tests {
         assert_eq!(tv_passphrase::live_passphrase_refusal(restored.tv.as_ref()), Some("tvLiveNeedsPassphrase"), "and cannot be armed");
         let mut with = restored.clone();
         with.tv.as_mut().unwrap().passphrase_hash = Some(tv_passphrase::hash("a-test-only-text").unwrap());
+        assert_eq!(live_passphrase_upgrade_note(&with), Some(tv_passphrase::LIVE_RENEW), "saved before the length rule");
+        with.tv.as_mut().unwrap().passphrase_len_ok = true;
         assert_eq!(live_passphrase_upgrade_note(&with), None);
         let paper = BotConfig { mode: TradeMode::Paper, ..restored };
         assert_eq!(live_passphrase_upgrade_note(&paper), None, "paper: a warning on its page only");

@@ -12,11 +12,11 @@ import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { StatusChip, type StatusKind } from "@/components/ui/StatusChip/StatusChip";
 import { localeForLanguage } from "@/i18n";
 import { openHelpLink, type HelpLink } from "@/lib/ipc/app/about";
+import { openSignIn } from "@/lib/signIn";
 import type { MembershipView } from "@/lib/ipc/membership/membership";
 import { NO_VALUE } from "@/lib/format";
 import { serverLabelKey, serverTone } from "@/lib/ipc/health/serverStatus";
 import { SERVER_NAME } from "@/components/Shell/Cockpit/Cockpit";
-import { usePresets } from "@/pages/Presets/presetUi";
 import { HelpPanel } from "@/pages/Settings/SettingsSummary";
 import "./AccountPage.css";
 
@@ -48,7 +48,8 @@ export function billingName(t: TFunction, status: string | undefined): string {
   return KNOWN_BILLING.includes(status) ? t(`accountPage.billing.${status}`) : status;
 }
 
-const COVERS = ["dcaGrid", "positionBots", "backtest", "market"] as const;
+/** What the server or real money needs the account for; everything else works without one. */
+const COVERS = ["live", "backtest", "market", "tvAlerts", "telegram", "phone"] as const;
 const WEB_LINKS: { link: HelpLink; key: string }[] = [
   { link: "webAccount", key: "accountPage.webAccount" },
   { link: "webBilling", key: "accountPage.webBilling" },
@@ -56,7 +57,8 @@ const WEB_LINKS: { link: HelpLink; key: string }[] = [
 ];
 
 /**
- * #/account: the ribqa.com membership this app runs on. Every value comes
+ * #/account: the ribqa.com account. Signed out it says what works without one
+ * and what needs one; signed in it shows the membership. Every value comes
  * from the membership the Rust core read from the server (when it read it is
  * shown); sign-out asks first and says what stops.
  */
@@ -66,8 +68,6 @@ export function AccountPage() {
   const { membership, endpoints, health, vault } = useDeskContext();
   const v = membership.view;
   const [confirmOut, setConfirmOut] = useState(false);
-  // The template count comes from the build's own preset list, never a fixed number.
-  const { presets } = usePresets();
   const name = v.displayName ?? v.email ?? t("nav.account");
   const initial = (name.trim()[0] ?? "?").toUpperCase();
 
@@ -85,9 +85,14 @@ export function AccountPage() {
       <Panel title={t("accountPage.glanceTitle")}>
         <FactList
           rows={[
-            { label: t("accountPage.membership"), value: t(`membership.state.${v.state}`), tone: v.active ? undefined : "warn" },
-            { label: t("accountPage.plan"), value: tierName(t, v.tier) },
-            { label: t("accountPage.canTrade"), value: t(v.active ? "accountPage.yes" : "accountPage.no"), tone: v.active ? undefined : "danger" },
+            ...(v.authenticated
+              ? [
+                  { label: t("accountPage.membership"), value: t(`membership.state.${v.state}`), tone: v.active ? undefined : ("warn" as const) },
+                  { label: t("accountPage.plan"), value: tierName(t, v.tier) },
+                ]
+              : [{ label: t("nav.account"), value: t("membership.signedOut") }]),
+            { label: t("accountPage.paperBots"), value: t("accountPage.yes") },
+            { label: t("accountPage.liveBots"), value: t(v.active ? "accountPage.yes" : "accountPage.no"), tone: v.authenticated && !v.active ? "warn" : undefined },
             {
               label: SERVER_NAME,
               value: t(serverLabelKey(health)),
@@ -100,6 +105,47 @@ export function AccountPage() {
       <HelpPanel />
     </>
   );
+
+  const covers = (
+    <Panel title={t("accountPage.coversTitle")}>
+      <ul className="ae-setlist" data-mark="yes">
+        {COVERS.map((k) => (
+          <li key={k}>{t(`accountPage.covers.${k}`)}</li>
+        ))}
+      </ul>
+      <p className="ae-subtle">{t("accountPage.coversGate")}</p>
+    </Panel>
+  );
+
+  if (!v.authenticated) {
+    return (
+      <PageShell title={t("nav.account")} right={right}>
+        <div className="ae-acctpage">
+          <section className="ae-acct" aria-labelledby="ae-acct-name">
+            <span className="ae-acct__avatar" aria-hidden="true">
+              <Icon name="account" size={22} />
+            </span>
+            <div className="ae-acct__body">
+              <h2 id="ae-acct-name" className="ae-acct__name">
+                {t("membership.signedOut")}
+              </h2>
+              <p className="ae-subtle">{t("accountPage.signedOutLine")}</p>
+            </div>
+            <div className="ae-acct__actions">
+              <Button size="sm" onClick={openSignIn}>
+                {t("membership.signIn")}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void openHelpLink("register").catch(() => undefined)}>
+                {t("membership.createAccount")}
+                <Icon name="external" size={12} />
+              </Button>
+            </div>
+          </section>
+          {covers}
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell title={t("nav.account")} right={right}>
@@ -119,6 +165,7 @@ export function AccountPage() {
             </div>
             {v.email && v.email !== name ? <p className="ae-acct__email tabular">{v.email}</p> : null}
             <p className="ae-subtle">{t("accountPage.signedInHere")}</p>
+            {!v.active ? <p>{t(v.state === "unknown" ? "accountPage.unknownLine" : "accountPage.inactiveLine")}</p> : null}
           </div>
           <div className="ae-acct__actions">
             <Button variant="secondary" size="sm" disabled={membership.busy} onClick={() => void membership.refresh()}>
@@ -151,20 +198,7 @@ export function AccountPage() {
             </p>
           </Panel>
 
-          <Panel title={t("accountPage.coversTitle")}>
-            <ul className="ae-setlist" data-mark="yes">
-              {COVERS.map((k) => (
-                <li key={k}>
-                  {k !== "dcaGrid"
-                    ? t(`accountPage.covers.${k}`)
-                    : presets
-                      ? t("accountPage.covers.dcaGrid", { n: presets.length })
-                      : t("accountPage.covers.dcaGridPending")}
-                </li>
-              ))}
-            </ul>
-            <p className="ae-subtle">{t("accountPage.coversGate")}</p>
-          </Panel>
+          {covers}
         </div>
 
         <div className="ae-setgrid">
@@ -197,7 +231,7 @@ export function AccountPage() {
       <ConfirmDialog
         open={confirmOut}
         title={t("accountPage.signOutConfirmTitle")}
-        body={t("accountPage.signOutNote")}
+        body={t("accountPage.signOutBody")}
         confirmLabel={t("membership.signOut")}
         busy={membership.busy}
         onCancel={() => setConfirmOut(false)}

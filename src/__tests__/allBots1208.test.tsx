@@ -156,9 +156,9 @@ describe("All bots page: bulk bar and Hide retired bots", () => {
     expect(typeLabels()).toEqual(["TradingView", "Pine", "DCA", "Grid"]);
   });
 
-  it("a running bot offers Pause new entries and still Delete (paused at the click, restarted on Undo)", async () => {
+  it("a running bot with nothing open offers Stop and still Delete (stopped at the click, restarted on Undo)", async () => {
     await render({ ...ownerStatus, tradingviewRunning: true });
     const tv = [...host!.querySelectorAll("tr")].find((r) => r.textContent?.includes("deneme"))!;
-    expect([...tv.querySelectorAll("[data-control]")].map((b) => b.textContent)).toEqual(["Pause new entries", "Back to paper and delete"]);
+    expect([...tv.querySelectorAll("[data-control]")].map((b) => b.textContent)).toEqual(["Stop", "Back to paper and delete"]);
   });
 });

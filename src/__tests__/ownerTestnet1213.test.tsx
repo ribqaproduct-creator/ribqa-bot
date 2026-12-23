@@ -2,7 +2,7 @@
 /**
  * Owner's 0.4.0 TESTNET findings, 13 Dec 2026: the destructive control sits
  * apart from the primary, the State filter counts what the rows show, the
- * Symbol column stays, and one paused state has one wording.
+ * pair stays, and one paused state has one wording.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -149,8 +149,8 @@ describe("2. the State filter counts what the rows show", () => {
   });
 });
 
-describe("3. the Symbol column always shows; a long name truncates with its full text in a title", () => {
-  it("DCA and Grid rows keep Symbol and title the name", async () => {
+describe("3. the pair always shows, under the name (22 Dec 2026); a long name truncates with its full text in a title", () => {
+  it("DCA and Grid rows keep the pair and the result, and title the name", async () => {
     const long = { ...SAMPLE_STRATEGY_BOTS[0], name: "A very long DCA bot name that would push the symbol out of the table" };
     const ctx: DeskContextValue = {
       ...SAMPLE_DESK_CONTEXT,
@@ -162,10 +162,10 @@ describe("3. the Symbol column always shows; a long name truncates with its full
       </DeskContextProvider>,
     );
     const heads = [...host!.querySelectorAll("th")].map((th) => th.textContent);
-    expect(heads).toContain("Symbol");
+    expect(heads).toContain("Total (closed + open)");
     const link = host!.querySelector(`a.ae-namecell__name[title="${long.name}"]`);
     expect(link).not.toBeNull();
-    expect(host!.textContent).toContain(long.symbol);
+    expect(host!.querySelector("[data-testid=bot-pair]")!.textContent).toContain(long.symbol);
   });
 });
 

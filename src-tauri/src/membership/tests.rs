@@ -250,16 +250,68 @@ fn a_refused_launch_refresh_deletes_the_saved_session() {
     assert!(load_persisted_session().is_none());
 }
 
+/// A 2FA account the way Sentinel answers it: the password gives a challenge,
+/// `123456` signs in, any other code is wrong, an unknown challenge has ended.
+fn two_factor_server() -> String {
+    serve(Arc::new(|_m, path, _b, body| {
+        if path.starts_with("/api/v1/billing/status") {
+            return (200, ACTIVE.into());
+        }
+        if path == "/api/v1/auth/login" {
+            return (200, r#"{"two_factor_required":true,"challenge":"chal-1","expires_in":300}"#.into());
+        }
+        if path != "/api/v1/auth/login/2fa" || !body.contains("chal-1") || body.contains("ended") {
+            return (401, r#"{"error":"Sign-in expired. Enter your password again"}"#.into());
+        }
+        if !body.contains("123456") {
+            return (401, r#"{"error":"Invalid code"}"#.into());
+        }
+        (200, r#"{"access_token":"a","refresh_token":"r","expires_in":7200,
+            "user":{"id":"1","email":"e","tier":"aleph","role":"user","display_name":""}}"#.into())
+    }))
+}
+
 #[test]
-fn a_two_factor_challenge_is_named_not_reported_as_garbage() {
-    let body = r#"{"two_factor_required":true,"challenge":"c","expires_in":300}"#;
-    assert_eq!(
-        super::client::parse_login_body(body).unwrap_err(),
-        super::client::TWO_FACTOR_UNSUPPORTED
-    );
+fn a_two_factor_account_signs_in_with_password_then_code() {
+    let m = MembershipManager::with_base(two_factor_server());
+    let step = tauri::async_runtime::block_on(m.login("e", "p")).unwrap();
+    assert!(step.two_factor_pending && !step.authenticated && !step.active);
+    assert!(m.access_token().is_none(), "the password alone must not open a session");
+    let wrong = tauri::async_runtime::block_on(m.login_code("000000")).unwrap_err();
+    assert_eq!(wrong, super::client::TWO_FACTOR_WRONG_CODE);
+    assert!(m.view().two_factor_pending, "a wrong code can be retried");
+    let done = tauri::async_runtime::block_on(m.login_code(" 123456 ")).unwrap();
+    assert!(done.authenticated && done.active && !done.two_factor_pending);
+    assert_eq!(load_persisted_session().map(|p| p.refresh_token).as_deref(), Some("r"));
+}
+
+#[test]
+fn an_ended_challenge_goes_back_to_the_password() {
+    let m = MembershipManager::with_base(two_factor_server());
+    let none = tauri::async_runtime::block_on(m.login_code("123456")).unwrap_err();
+    assert_eq!(none, super::client::TWO_FACTOR_EXPIRED);
+    tauri::async_runtime::block_on(m.login("e", "p")).unwrap();
+    let ended = tauri::async_runtime::block_on(m.login_code("ended")).unwrap_err();
+    assert_eq!(ended, super::client::TWO_FACTOR_EXPIRED);
+    assert!(!m.view().two_factor_pending);
+}
+
+#[test]
+fn a_code_step_without_network_keeps_the_challenge() {
+    let m = MembershipManager::with_base("http://127.0.0.1:9".into());
+    m.set_pending(Some("chal-1".into()));
+    let e = tauri::async_runtime::block_on(m.login_code("123456")).unwrap_err();
+    assert_eq!(e, "sentinelUnreachable");
+    assert!(m.view().two_factor_pending);
+}
+
+#[test]
+fn a_challenge_without_its_token_is_not_a_code_step() {
+    use super::client::{parse_login_body, LoginStep};
+    assert!(parse_login_body(r#"{"two_factor_required":true}"#).is_err());
     let ok = r#"{"access_token":"a","refresh_token":"r","expires_in":7200,
         "user":{"id":"1","email":"e","tier":"aleph","role":"user","display_name":""}}"#;
-    assert_eq!(super::client::parse_login_body(ok).unwrap().expires_in, Some(7200));
+    assert!(matches!(parse_login_body(ok), Ok(LoginStep::Done(r)) if r.expires_in == Some(7200)));
 }
 
 #[test]
@@ -360,4 +412,63 @@ fn free_access_opens_the_desk_whatever_the_tier_says() {
     // A paid plan keeps its own rule.
     let paid = parse(ACTIVE);
     assert!(matches!(health_from_billing(&paid), MembershipHealth::Active));
+}
+
+#[test]
+fn a_session_the_server_ended_says_so_until_the_next_sign_in_or_out() {
+    let refuse = || serve(Arc::new(|_m, _p, _b, _body| (401, r#"{"error":"expired"}"#.into())));
+    // While the app runs.
+    let m = signed_in(refuse(), "dead-access", "dead-refresh", None);
+    let _ = tauri::async_runtime::block_on(m.refresh_status());
+    let v = m.view();
+    assert!(v.session_ended && !v.authenticated && !v.active);
+    m.logout();
+    assert!(!m.view().session_ended);
+    // At launch.
+    let m = MembershipManager::with_base(refuse());
+    persist_session(&PersistedSession::from_session("revoked".into(), &user()));
+    assert!(tauri::async_runtime::block_on(m.restore()).session_ended);
+    // Signing out by hand is not an ended session.
+    let m = signed_in(refuse(), "a", "r", None);
+    m.logout();
+    assert!(!m.view().session_ended && !m.view().resume_pending);
+}
+
+#[test]
+fn an_offline_launch_resumes_the_session_once_the_server_answers() {
+    let m = MembershipManager::with_base("http://127.0.0.1:9".into());
+    persist_session(&PersistedSession::from_session("old-refresh".into(), &user()));
+    let v = tauri::async_runtime::block_on(m.restore());
+    assert!(v.resume_pending && !v.session_ended && !v.authenticated && !v.active);
+    m.state.lock().unwrap().base_url = rotating_server(Arc::new(AtomicUsize::new(0)));
+    let v = tauri::async_runtime::block_on(m.restore());
+    assert!(v.authenticated && v.active && !v.resume_pending);
+}
+
+#[test]
+fn a_launch_without_an_account_sends_nothing() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = calls.clone();
+    let base = serve(Arc::new(move |_m, _p, _b, _body| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        (200, "{}".into())
+    }));
+    let m = MembershipManager::with_base(base);
+    let v = tauri::async_runtime::block_on(async {
+        let v = m.restore().await;
+        let _ = m.refresh_status().await;
+        assert!(m.fresh_access_token().await.is_none());
+        assert!(!m.refresh_after_unauthorized("x").await);
+        v
+    });
+    assert!(!v.authenticated && !v.session_ended && !v.resume_pending);
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn back_from_the_code_step_drops_the_challenge() {
+    let m = MembershipManager::with_base(two_factor_server());
+    tauri::async_runtime::block_on(m.login("e", "p")).unwrap();
+    assert!(!m.cancel_code().two_factor_pending);
+    assert!(!m.view().two_factor_pending);
 }

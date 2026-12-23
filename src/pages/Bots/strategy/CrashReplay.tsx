@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { useDeskContext } from "@/app/DeskProvider";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
 import { Panel } from "@/components/ui/Panel/Panel";
@@ -71,6 +73,7 @@ export function CrashReplayPanel({ cfg, onUseBudget }: { cfg: StrategyConfig | n
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { entry, run } = useCrashReplay(cfg);
+  const signedIn = useDeskContext().membership.view.authenticated;
   const running = entry?.status === "running";
   const dto = entry?.status === "done" ? entry.dto : null;
   const noStop = cfg ? !hasProtectiveLevel(cfg) : false;
@@ -145,16 +148,19 @@ export function CrashReplayPanel({ cfg, onUseBudget }: { cfg: StrategyConfig | n
     <Panel
       title={t("backtest.crash.title")}
       aside={
-        <Button size="xs" variant="secondary" disabled={!cfg || running} aria-busy={running || undefined} onClick={run}>
-          {running ? t("backtest.crash.running") : dto ? t("backtest.crash.again") : t("backtest.crash.run")}
-        </Button>
+        signedIn ? (
+          <Button size="xs" variant="secondary" disabled={!cfg || running} aria-busy={running || undefined} onClick={run}>
+            {running ? t("backtest.crash.running") : dto ? t("backtest.crash.again") : t("backtest.crash.run")}
+          </Button>
+        ) : null
       }
     >
       <p className="ae-field__hint">
         {t("backtest.crash.rule", { n: dto?.windowsAsked ?? 5, before: (dto?.beforeMs ?? 3 * DAY) / DAY, after: (dto?.afterMs ?? 4 * DAY) / DAY })}
       </p>
+      {!signedIn ? <SignInLine>{t("membership.needs.candles")}</SignInLine> : null}
       <div aria-live="polite">
-        {entry?.status === "error" ? (
+        {entry?.status === "error" && !signedIn ? null : entry?.status === "error" ? (
           <p className="ae-error">{backtestErrorText(t, entry.error)}</p>
         ) : dto ? (
           <>
@@ -203,6 +209,9 @@ export function CrashReplayLine({ cfg }: { cfg: StrategyConfig | null }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { entry, run } = useCrashReplay(cfg);
+  const signedIn = useDeskContext().membership.view.authenticated;
+  // Informational, so signed out it is left out: the account line above asks once.
+  if (!signedIn) return null;
   return (
     <li data-info aria-live="polite">
       <span className="ae-reqlist__icon" aria-hidden="true" />

@@ -519,7 +519,7 @@ pub async fn open(app: &AppHandle, req: &TradeRequest) -> Result<OpenPosition, S
         bots.ensure_loop(app.clone());
         // The daily stop or "Stop all live" can land while the order was on
         // the wire; their close-all ran on a book without this position.
-        if bots.kill_switch_tripped() || !bots.config_for(req.kind).is_some_and(|c| c.live) {
+        if super::user_entry::must_not_hold_now(&bots, req.kind) {
             book::close_now(app, &pos.signal_id, req.kind, "stopped").await;
         }
         return Ok(pos);
@@ -551,6 +551,11 @@ async fn open_real(app: &AppHandle, req: &TradeRequest, mut pos: OpenPosition) -
     let client_id = crate::exchange::providers::binance_requests::entry_client_id(&sig.id);
     let record = super::inflight::InflightEntry::new(&pos, client_id, None, now);
     let guard = super::inflight::begin(app, &record).map_err(str::to_string)?;
+    // Asked again now that the record exists (F9, as `user_entry::open`).
+    if super::user_entry::must_not_hold_now(&bots, req.kind) {
+        guard.finish(&bots);
+        return Err(if bots.kill_switch_tripped() { "botDailyLossTripped" } else { "liveArmRequired" }.to_string());
+    }
     let open = match super::live::open_live_with(app, &tcfg, &sig, pos.entry, pos.notional_usdt, leverage, TakeProfitTarget::Tp1, None).await {
         Ok(o) => o,
         Err(r) => {

@@ -6,8 +6,8 @@
  *
  * Each shot renders the REAL app shell on one route, fed by the sample desk
  * context in shot.mock.ts instead of DeskProvider. No login form is shown and
- * no credential is typed: the membership and vault gates are simply not
- * mounted. Every screen carries a "Sample data" label so a screenshot is never
+ * no credential is typed: the vault gate is simply not mounted (`sign-in`
+ * shows the empty form). Every screen carries a "Sample data" label so a screenshot is never
  * mistaken for a real account or a track record.
  *
  *   ?shot=dashboard | before-you-trade | assistant | bots | bot-new | bot-detail | dca | grid |
@@ -15,7 +15,8 @@
  *         dca-live-detail | grid-detail | dca-settings | presets | preset | backtest |
  *         backtest-report | guide | faq | positions | positions-exchange |
  *         history | accounts (settings, exchange keys tab) | risk | settings | settings-page |
- *         settings-devices | settings-about | account | not-found
+ *         settings-devices | settings-about | account | first-launch | sign-in |
+ *         account-signed-out | backtest-signed-out | pine-signed-out | not-found
  *
  * The ribqa.com/edge screenshots (14 pages, light and dark) come from
  * scripts/edge-shots.py, which maps each site slug onto one of these shots.
@@ -24,10 +25,12 @@
  * pnl → history, settings → a DCA bot's settings tab.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppShell } from "@/app/AppShell/AppShell";
-import { DeskContextProvider } from "@/app/DeskProvider";
+import { DeskContextProvider, type DeskContextValue } from "@/app/DeskProvider";
+import { SignInDialog } from "@/components/Membership/SignInDialog/SignInDialog";
+import { openSignIn } from "@/lib/signIn";
 import { setBrowserAppInfo } from "@/lib/ipc/app/about";
 import { setSampleExchange } from "@/lib/ipc/exchange/exchange.mock";
 import { setSampleRobustness } from "@/lib/ipc/strategy/backtest.mock";
@@ -39,10 +42,12 @@ import {
   SAMPLE_CRASH_REPLAY,
   SAMPLE_DESK_CONTEXT,
   SAMPLE_EXCHANGE_ACCOUNT,
+  SAMPLE_FIRST_LAUNCH_CONTEXT,
   SAMPLE_HISTORY,
   SAMPLE_LIVE_STATUS,
   SAMPLE_MULTI_START,
   SAMPLE_OPEN_ORDERS,
+  SAMPLE_SIGNED_OUT_CONTEXT,
 } from "./shot.mock";
 import "./ShotHarness.css";
 
@@ -81,6 +86,12 @@ const SHOT_ROUTES = {
   "settings-devices": "/settings?tab=devices",
   "settings-about": "/settings?tab=about",
   account: "/account",
+  // No ribqa.com account (22 Dec 2026). "sign-in" opens the dialog over the desk.
+  "first-launch": "/dashboard",
+  "sign-in": "/dashboard",
+  "account-signed-out": "/account",
+  "backtest-signed-out": "/backtest",
+  "pine-signed-out": "/bots/pine",
   "not-found": "/no-such-page",
   // Older shot names, kept so existing screenshot scripts still resolve.
   desk: "/bots",
@@ -107,6 +118,16 @@ setSampleExchange(SAMPLE_EXCHANGE_ACCOUNT, SAMPLE_OPEN_ORDERS);
 setSampleLiveStatus(SAMPLE_LIVE_STATUS);
 setSampleRobustness(SAMPLE_MULTI_START, SAMPLE_CRASH_REPLAY);
 
+/** The desk each shot reads; the full sample desk unless listed. */
+const SHOT_CONTEXTS: Partial<Record<ShotName, DeskContextValue>> = {
+  "dca-budgetcap": SAMPLE_BUDGETCAP_CONTEXT,
+  "first-launch": SAMPLE_FIRST_LAUNCH_CONTEXT,
+  "sign-in": SAMPLE_FIRST_LAUNCH_CONTEXT,
+  "account-signed-out": SAMPLE_SIGNED_OUT_CONTEXT,
+  "backtest-signed-out": SAMPLE_SIGNED_OUT_CONTEXT,
+  "pine-signed-out": SAMPLE_FIRST_LAUNCH_CONTEXT,
+};
+
 export function ShotHarness({ shot }: { shot: ShotName }) {
   const { i18n } = useTranslation();
   const lang = (i18n.resolvedLanguage ?? "en").split("-")[0];
@@ -115,11 +136,18 @@ export function ShotHarness({ shot }: { shot: ShotName }) {
     window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}#${SHOT_ROUTES[shot]}`);
     return null;
   });
+  // A new install has no history.
+  useState(() => (SHOT_CONTEXTS[shot] === SAMPLE_FIRST_LAUNCH_CONTEXT ? setSampleTrades([]) : null));
+  const ctx = SHOT_CONTEXTS[shot] ?? SAMPLE_DESK_CONTEXT;
+  useEffect(() => {
+    if (shot === "sign-in") openSignIn();
+  }, [shot]);
   return (
     <>
       <div className="ae-shot" data-shot={shot}>
-        <DeskContextProvider value={shot === "dca-budgetcap" ? SAMPLE_BUDGETCAP_CONTEXT : SAMPLE_DESK_CONTEXT}>
+        <DeskContextProvider value={ctx}>
           <AppShell />
+          <SignInDialog membership={ctx.membership} />
         </DeskContextProvider>
       </div>
       <p className="ae-shot__label">{SAMPLE_LABEL[lang] ?? SAMPLE_LABEL.en}</p>

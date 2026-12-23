@@ -189,22 +189,43 @@ pub const CAPITAL_MODEL: &str = "botPerSymbolMonth";
 /// last close instead of running on.
 pub const CAPITAL_MODEL_MONTH_END: &str = "botPerSymbolMonthEnd";
 
+/// Templates no longer offered for new bots. DCA Long Stop ends up as DCA
+/// Long Classic under rule L: the 20% stop keeps 5 safety orders of either
+/// ladder (`dca_long_stop_runs_as_dca_long_classic`). It stays in `all()`
+/// for bots made from it, the published statuses and the lab.
+const REPLACED: &[(&str, &str)] = &[("dca_long_stop", "dca_long_classic")];
+
+/// The template to use instead of `id` for a new bot; None when `id` is
+/// offered itself.
+pub fn replaced_by(id: &str) -> Option<&'static str> {
+    REPLACED.iter().find(|(old, _)| *old == id).map(|(_, new)| *new)
+}
+
 /// Whether `cfg` still describes the historical simulation of the preset it
 /// names: the settings the simulation fixed (orders, exits, market, side,
 /// leverage, protections, start and restart) and, for a single-pair
 /// universe, the pair. Name and budget are free (results are % of budget).
 /// The form's `matchesPreset` is the same rule.
 pub fn keeps_provenance(cfg: &StrategyConfig) -> bool {
-    let Some(id) = cfg.preset_id.as_deref() else {
-        return false;
-    };
-    let Some(p) = all().into_iter().find(|p| p.id == id) else {
+    // The results were simulated with the stops before rule L (12 Dec 2026),
+    // so a bot made from the template before then still matches it.
+    same_setup(cfg, |p| p.config.params == cfg.params || legacy_params(p.id, &p.config.params) == cfg.params)
+}
+
+/// Whether `cfg` is the template it names in today's form (rule L). The
+/// rising and falling month averages were measured on that form, so a bot
+/// from before rule L keeps its provenance but gets no such figures.
+pub fn is_current_template(cfg: &StrategyConfig) -> bool {
+    same_setup(cfg, |p| p.config.params == cfg.params)
+}
+
+/// Everything but the params, which `params` decides on.
+fn same_setup(cfg: &StrategyConfig, params: impl Fn(&Preset) -> bool) -> bool {
+    let Some(p) = cfg.preset_id.as_deref().and_then(|id| all().into_iter().find(|p| p.id == id)) else {
         return false;
     };
     let a = &p.config;
-    // The results were simulated with the stops before rule L (12 Dec 2026),
-    // so a bot made from the template before then still matches it.
-    (a.params == cfg.params || legacy_params(id, &a.params) == cfg.params)
+    params(&p)
         && a.market == cfg.market
         && a.side == cfg.side
         && a.leverage == cfg.leverage
@@ -1696,5 +1717,57 @@ mod tests {
         let start = text.find("export function matchesPreset").expect("matchesPreset");
         let end = start + text[start..].find("\n}\n").expect("fn end");
         assert!(text[start..end].contains("a.portfolioBreaker === cfg.portfolioBreaker"));
+    }
+
+    /// Why DCA Long Stop is no longer offered: with the template's own stop
+    /// rule the two resolve to the same bot at every leverage, on the same
+    /// pairs. They differ only in the safety orders the stop drops anyway.
+    #[test]
+    fn dca_long_stop_runs_as_dca_long_classic() {
+        use crate::bot::strategy::stop_rule::effective;
+        let (a, b) = (dca_long_classic(), dca_long_stop());
+        assert_ne!(a.config.params, b.config.params, "8 and 6 safety orders before the stop");
+        assert_eq!(
+            serde_json::to_value(&a.universe).unwrap(),
+            serde_json::to_value(&b.universe).unwrap(),
+            "same pair list"
+        );
+        for leverage in 1..=20 {
+            let run = |p: &Preset| {
+                let cfg = StrategyConfig {
+                    leverage,
+                    symbol: "BTCUSDT".into(),
+                    name: "x".into(),
+                    preset_id: None,
+                    ..p.config.clone()
+                };
+                effective(&cfg).into_owned()
+            };
+            assert_eq!(run(&a), run(&b), "{leverage}x");
+        }
+        let StrategyParams::Dca(p) = effective(&a.config).params.clone() else { panic!() };
+        assert_eq!((p.max_so, p.sl_pct.map(f64::round)), (5, Some(20.0)));
+    }
+
+    #[test]
+    fn only_dca_long_stop_is_replaced() {
+        let gone: Vec<_> = all().iter().filter_map(|p| Some((p.id, replaced_by(p.id)?))).collect();
+        assert_eq!(gone, [("dca_long_stop", "dca_long_classic")]);
+    }
+
+    #[test]
+    fn only_todays_unchanged_form_counts_as_the_current_template() {
+        for p in all() {
+            let mut cfg = StrategyConfig { symbol: "BTCUSDT".into(), budget: 321.0, name: "Mine".into(), ..p.config.clone() };
+            assert!(is_current_template(&cfg), "{}", p.id);
+            cfg.params = legacy_params(p.id, &p.config.params);
+            assert!(keeps_provenance(&cfg) && !is_current_template(&cfg), "{} before rule L", p.id);
+        }
+        let mut edited = dca_long_classic().config;
+        edited.leverage = 2;
+        assert!(!is_current_template(&edited));
+        edited.leverage = 1;
+        edited.preset_id = None;
+        assert!(!is_current_template(&edited), "a custom bot is no template");
     }
 }

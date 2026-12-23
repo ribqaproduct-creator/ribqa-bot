@@ -18,12 +18,12 @@ interface AccountPanelProps {
   exchangeId: string | null;
 }
 
-/** USDT amounts (balances, PnL): always 2 decimals. Prices use formatPrice. */
+/** Margin-coin amounts (balances, PnL): always 2 decimals. Prices use formatPrice. */
 const usd = (n: number) =>
   n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
- * The connected exchange's USDT-M futures account: wallet balance, available
+ * The connected exchange's futures account (in its margin coin): wallet balance, available
  * margin, unrealized PnL, and open positions. Mostly a read-only view, plus the
  * ONE manual write the app allows — a per-position close and an all-positions
  * kill switch. Those place REAL, reduce-only market orders (user-initiated,
@@ -42,6 +42,8 @@ export function AccountPanel({ exchangeId }: AccountPanelProps) {
   // but marked: they must never pass for current balances.
   const stale = account !== null && error !== null;
   const now = useClock();
+  // The venue's margin coin (USDC on Hyperliquid and Deribit), never assumed USDT.
+  const coin = exchanges?.find((x) => x.id === exchangeId)?.venue?.margin ?? "USDT";
   // Real closes act on what the snapshot shows: an old snapshot disables them.
   const tooOld = updatedAt === null || now - updatedAt > STALE_MS;
 
@@ -78,11 +80,11 @@ export function AccountPanel({ exchangeId }: AccountPanelProps) {
             </p>
           ) : null}
           <div className="ae-acctpanel__stats" data-stale={stale}>
-            <Stat label={t("account.walletBalance")} value={`${usd(account.totalWalletBalance)} USDT`} />
-            <Stat label={t("account.available")} value={`${usd(account.availableBalance)} USDT`} />
+            <Stat label={t("account.walletBalance")} value={`${usd(account.totalWalletBalance)} ${coin}`} />
+            <Stat label={t("account.available")} value={`${usd(account.availableBalance)} ${coin}`} />
             <Stat
               label={t("account.unrealizedPnl")}
-              value={`${account.totalUnrealizedPnl >= 0 ? "+" : ""}${usd(account.totalUnrealizedPnl)} USDT`}
+              value={`${account.totalUnrealizedPnl >= 0 ? "+" : ""}${usd(account.totalUnrealizedPnl)} ${coin}`}
               tone={account.totalUnrealizedPnl >= 0 ? "up" : "down"}
             />
           </div>

@@ -6,8 +6,8 @@ This guide is for someone who has never used a DCA or Grid bot. You do not need 
 
 ## Start in 5 minutes {#start}
 
-1. Open [Presets](#/presets) in the sidebar.
-2. Pick a template whose "Verdict" column says **Passed checks** and press **Use preset**.
+1. Open [Templates](#/presets) in the sidebar.
+2. Pick a template whose "Verdict" column says **Under review** and press **Customize**.
 3. Pick a large, liquid coin as the **Pair** (BTCUSDT, ETHUSDT).
 4. Enter a **Budget**. It is simulated, so no real money is needed.
 5. Check that the **Summary** panel on the right says "Budget check: Fits" and that the budget is at least the **Minimum budget** row.
@@ -106,7 +106,7 @@ A Grid loses when **price leaves the range**:
 
 ## Which bot for which market {#which-bot}
 
-Nobody knows the market's direction for sure. This table is a starting point, not advice. Each template's real test result is in the "Verdict" column on [Presets](#/presets).
+Nobody knows the market's direction for sure. This table is a starting point, not advice. Each template's real test result is in the "Verdict" column on [Templates](#/presets).
 
 | Market | Bot | Why | Watch out |
 |---|---|---|---|
@@ -125,7 +125,7 @@ General rules:
 
 ## Templates and their test results {#templates}
 
-Every template on [Presets](#/presets) was tested on 2 years of Binance futures data with the same simulator. Fees, slippage and the worst order of moves inside each candle are included. Every figure is per bot-month: a new 1000 USDT bot per pair each month, with a cycle still open at month end left to run on until it closes. It is not one bot kept running for months. Results are split into three periods:
+Every template on [Templates](#/presets) was tested on 2 years of Binance futures data with the same simulator. Fees, slippage and the worst order of moves inside each candle are included. Every figure is per bot-month: a new 1000 USDT bot per pair each month, with a cycle still open at month end left to run on until it closes. It is not one bot kept running for months. Results are split into three periods:
 
 - **Training (TRAIN):** October 2024 to June 2025.
 - **Validation (VALID):** July 2025 to January 2026.
@@ -288,7 +288,8 @@ The [Backtest](#/backtest) page runs a setting on past prices with the same engi
 |---|---|
 | Start | Shown instead of Resume for a bot that never ran |
 | Resume | Lets a paused or stopped bot open new cycles again |
-| Pause | Stops new cycles, leaves the open one alone |
+| Stop | Stops a bot that has no open cycle |
+| Pause new entries | Stops new cycles, leaves the open one alone |
 | Stop and close position | Closes the open cycle at market right away |
 | Clone | Opens a new bot form with the same settings |
 | Delete | Removes a stopped, flat bot from the list; its history is kept |
@@ -308,6 +309,7 @@ Every bot is **Paper** or **Live**, chosen in the **Mode** panel of its creation
 3. The bot's market must be **Futures**.
 4. A protective level: the leverage stop (on by default), a stop loss for DCA, a stop-out for Grid, or a drawdown stop for either. The exchange stop rests at that level.
 5. No open paper cycle, and no position on the symbol in your Binance account.
+6. You are signed in to ribqa.com with an active account. Paper bots do not need this.
 
 **How it works**
 

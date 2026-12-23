@@ -311,6 +311,12 @@ export function preview(cfg: StrategyConfig): Promise<PreviewDto> {
   });
 }
 
+/** Dev stand-in for presets::is_current_template. */
+function isTemplateForm(cfg: StrategyConfig): boolean {
+  const p = TEMPLATES.find((x) => x.id === cfg.presetId);
+  return !!p && JSON.stringify([p.config.params, p.config.side, p.config.leverage]) === JSON.stringify([cfg.params, cfg.side, cfg.leverage]);
+}
+
 function makeView(id: string, cfg: StrategyConfig): StrategyBotView {
   return {
     id,
@@ -336,6 +342,7 @@ function makeView(id: string, cfg: StrategyConfig): StrategyBotView {
     deadReason: null,
     createdAt: Date.now(),
     presetId: cfg.presetId,
+    presetUnchanged: isTemplateForm(cfg),
     markPrice: null,
     markTs: null,
     openCycle: null,
@@ -630,6 +637,7 @@ function template(t: Tmpl): Preset {
     // the mock does not run Rust's stop rule: no plan, but the results are labelled
     stopPlan: null,
     historyStopRule: "previous",
+    replacedBy: t.id === "dca_long_stop" ? "dca_long_classic" : null,
   };
 }
 

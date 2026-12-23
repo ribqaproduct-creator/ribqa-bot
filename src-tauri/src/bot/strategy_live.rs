@@ -35,8 +35,12 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
 use crate::exchange::model::BinanceKeyCheckError as XErr;
+use crate::exchange::providers::binance_fills::UserTrade;
+use crate::exchange::providers::binance_parse::{algo_fired, OrderFill, OrderState};
+use crate::exchange::providers::binance_requests::Side;
 use crate::exchange::providers::binance_rules::{close_parts, quantize_qty, quantize_price, LotStep};
 use crate::exchange::ExchangeManager;
+use crate::exchange::venue::caps::StopMove;
 use crate::store::StoreManager;
 use crate::vault::VaultManager;
 
@@ -137,6 +141,54 @@ pub struct LiveState {
     /// When Binance last refused an opening order as below its minimum.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_reject_ms: Option<u64>,
+    /// `pending_check` stands for the close of the whole position: reading
+    /// flat is then the answer, not an outside close.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pending_close: bool,
+    /// When the step behind `pending_check` was first sent (ms).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub pending_ms: u64,
+    /// An opening order without a confirmed answer: looked up by its client
+    /// id before anything else is opened.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_sent: Option<OpenSent>,
+    /// A stop that was sent and whose answer was lost: it may rest on the
+    /// exchange. Looked up by its client id until it is found or ruled out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_sent: Option<StopSent>,
+    /// The stop the current one replaced: it may be the one that fired.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prev_stop: Option<PrevStop>,
+    /// Since when the position is gone while the stop's status, which says
+    /// who closed it, cannot be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_unread_since: Option<u64>,
+}
+
+/// A stop placement that was sent and not answered.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StopSent {
+    pub client_id: String,
+    pub sent_ms: u64,
+    pub trigger: f64,
+}
+
+/// A replaced stop: its algo id and trigger.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PrevStop {
+    pub id: i64,
+    pub px: f64,
+}
+
+/// An opening order that was sent and not answered.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenSent {
+    pub client_id: String,
+    pub sent_ms: u64,
+    pub long: bool,
 }
 
 /// The halt and note of a live DCA / Grid bot whose real exposure began at
@@ -157,6 +209,27 @@ pub fn has_real_exposure(st: &LiveState) -> bool {
         || !st.stale_stops.is_empty()
         || st.pending_check
         || st.unprotected
+        || st.stop_sent.is_some()
+}
+
+/// Whether the mirror still has work for this bot, Live or not: a position,
+/// a stop it has to cancel, or an order whose outcome is open.
+pub(crate) fn needs_mirror(st: &LiveState) -> bool {
+    st.enabled || has_real_exposure(st)
+}
+
+/// Pure: why a bot cannot leave Live, or be switched on over an older Live
+/// state. `open_cycle` = a simulated cycle the mirror still follows.
+pub fn unsettled_refusal(st: &LiveState, open_cycle: bool) -> Option<&'static str> {
+    if st.synced_qty != 0.0 || st.last_real_qty != 0.0 || open_cycle {
+        // The mirror is what closes it.
+        Some("liveCloseFirst")
+    } else if has_real_exposure(st) {
+        // An order without an answer, or a stop not confirmed as cancelled.
+        Some("liveOffPending")
+    } else {
+        None
+    }
 }
 
 /// Held by a vault reset (`reset_at` ms, 0 = none): already halted for it,
@@ -190,6 +263,12 @@ pub fn book_closed_state(cur: LiveState) -> LiveState {
         stale_stops: Vec::new(),
         reduce_only_seq: None,
         min_reject_ms: None,
+        pending_close: false,
+        pending_ms: 0,
+        open_sent: None,
+        stop_sent: None,
+        prev_stop: None,
+        exit_unread_since: None,
         ..cur
     }
 }
@@ -203,7 +282,7 @@ fn default_venue() -> String {
 }
 
 impl LiveState {
-    fn venue(&self) -> &str {
+    pub(crate) fn venue(&self) -> &str {
         if self.venue.is_empty() {
             "binance"
         } else {
@@ -317,6 +396,32 @@ pub struct StrategyLiveManager {
     /// Live bots armed THIS session (the typed LIVE): only these may start
     /// new cycles. Memory only, so a restart always asks again.
     armed: Mutex<std::collections::HashSet<String>>,
+    /// Which bots' stored mode is unread: everything before `restore` ran,
+    /// then only what it could not read (`mode_of`).
+    unread: Mutex<Unread>,
+}
+
+/// Bots whose stored Paper / Live mode is not known.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) enum Unread {
+    /// `restore` has not run: no bot can be told apart.
+    #[default]
+    All,
+    /// These ids could not be read; every other bot is known.
+    Ids(std::collections::HashSet<String>),
+}
+
+/// Whether a bot is on real money (pure): Some(true) = switched to Live or
+/// still tied to a real position, Some(false) = Paper, None = its stored
+/// mode could not be read. `st` = its state, if it ever had one.
+pub(crate) fn mode_from(st: Option<&LiveState>, unread: &Unread, id: &str) -> Option<bool> {
+    if let Some(s) = st {
+        return Some(s.enabled || has_real_exposure(s));
+    }
+    match unread {
+        Unread::All => None,
+        Unread::Ids(ids) => (!ids.contains(id)).then_some(false),
+    }
 }
 
 impl StrategyLiveManager {
@@ -330,6 +435,12 @@ impl StrategyLiveManager {
 
     fn put(&self, id: &str, st: LiveState) {
         self.states.lock().expect("live mutex").insert(id.to_string(), st);
+    }
+
+    /// `mode_from` for bot `id`: None counts as Live wherever it is asked.
+    pub fn mode_of(&self, id: &str) -> Option<bool> {
+        let unread = self.unread.lock().expect("live mutex").clone();
+        mode_from(self.get(id).as_ref(), &unread, id)
     }
 
     pub fn is_armed(&self, id: &str) -> bool {
@@ -367,7 +478,7 @@ impl StrategyLiveManager {
             .lock()
             .expect("live mutex")
             .values()
-            .any(|s| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+            .any(needs_mirror)
     }
 
     /// (symbol, algo id) of every exchange stop the mirror holds: the
@@ -377,7 +488,12 @@ impl StrategyLiveManager {
             .lock()
             .expect("live mutex")
             .values()
-            .filter_map(|s| Some((s.symbol.clone()?, s.stop_algo_id?)))
+            .filter_map(|s| Some((s.symbol.clone()?, s)))
+            .flat_map(|(symbol, s)| {
+                // Also those being replaced or cancelled: they can still fire.
+                let ids = s.stop_algo_id.into_iter().chain(s.prev_stop.as_ref().map(|p| p.id)).chain(s.stale_stops.iter().copied());
+                ids.map(move |id| (symbol.clone(), id)).collect::<Vec<_>>()
+            })
             .collect()
     }
 
@@ -399,7 +515,7 @@ pub fn owns_symbol(app: &AppHandle, symbol: &str) -> bool {
     app.state::<StrategyLiveManager>()
         .snapshot()
         .iter()
-        .filter(|(_, s)| s.enabled || s.synced_qty != 0.0)
+        .filter(|(_, s)| needs_mirror(s))
         .any(|(id, _)| smgr.bot(id).is_some_and(|b| b.cfg.symbol == symbol))
 }
 
@@ -496,6 +612,14 @@ pub fn restore(app: &AppHandle) {
         }
     }
     let mgr = app.state::<StrategyLiveManager>();
+    // With nothing readable, every bot saved so far has an unknown mode; a
+    // bot made after this is known to be Paper.
+    let unread: std::collections::HashSet<String> = if stored.whole_unreadable {
+        app.state::<StrategyManager>().bots().into_iter().map(|b| b.id).collect()
+    } else {
+        stored.unreadable.iter().cloned().collect()
+    };
+    *mgr.unread.lock().expect("live mutex") = Unread::Ids(unread);
     for (id, mut st) in stored.states {
         // While the app was closed the mirror could not act, but the
         // simulation replays those bars on the first pass. Count the downtime
@@ -543,6 +667,23 @@ fn record_fill(app: &AppHandle, bot_id: &str, seq: u32, client_id: Option<&str>,
         .map(|_| ())
         .map_err(|e| e.to_string())
     });
+}
+
+/// The recorded fills of one cycle: their signed sum, and whether the order
+/// `client_id` is among them. None when the store cannot be read.
+fn cycle_net(app: &AppHandle, bot_id: &str, seq: u32, client_id: &str) -> Option<(f64, bool)> {
+    let d = dir(app)?;
+    app.state::<StoreManager>()
+        .strategy(&d, |c| {
+            ensure_table(c)?;
+            c.query_row(
+                "SELECT COALESCE(SUM(signed_qty), 0.0), COALESCE(MAX(client_id = ?3), 0) FROM strategy_live_fills WHERE bot_id = ?1 AND seq = ?2",
+                rusqlite::params![bot_id, seq, client_id],
+                |r| Ok((r.get(0)?, r.get::<_, i64>(1)? != 0)),
+            )
+            .map_err(|e| e.to_string())
+        })
+        .ok()
 }
 
 /// (realized gross over flat cycles, fee estimate, fill count, per-cycle results).
@@ -803,6 +944,14 @@ pub fn client_id(bot_id: &str, seq: u32, n: u32) -> String {
     format!("as{short}-{seq}-{n}")
 }
 
+/// The client id of a stop placement: `client_id` with the time in place of
+/// the counter, so it never repeats (at most 35 characters, letters, digits
+/// and dashes: Binance's clientAlgoId form).
+pub fn stop_client_id(bot_id: &str, seq: u32, now_ms: u64) -> String {
+    let base = client_id(bot_id, seq, 0);
+    format!("{}{now_ms}", base.strip_suffix('0').unwrap_or(&base))
+}
+
 /// The order the mirror sends this tick, decided purely.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Step {
@@ -878,6 +1027,17 @@ pub fn filter_step(step: Step, first_order: bool, opens_ok: bool, backoff: bool)
 /// Binance refused an opening order as below the symbol's minimum (-4164
 /// MIN_NOTIONAL; -1013 a filter failure): a size problem, not a broken
 /// order path. It waits like `Step::Wait` and is not counted as a failure.
+/// The account-setup refusal in `e` (`ccxt::CODE_ACCOUNT_SETUP`), as the
+/// note key the user reads (`strategy.notes.*`); only keys the UI knows.
+pub(crate) fn account_setup_key(e: &XErr) -> Option<&'static str> {
+    match e {
+        XErr::Rejected { code: crate::exchange::venue::ccxt::CODE_ACCOUNT_SETUP, msg } => {
+            crate::exchange::venue::ccxt::ACCOUNT_SETUP_KEYS.iter().copied().find(|k| *k == msg)
+        }
+        _ => None,
+    }
+}
+
 pub fn is_min_size_rejection(e: &XErr) -> bool {
     matches!(e, XErr::Rejected { code: -4164 | -1013, .. })
 }
@@ -945,18 +1105,24 @@ pub async fn sync_all(app: &AppHandle) {
     let ids: Vec<String> = lmgr
         .snapshot()
         .into_iter()
-        .filter(|(_, s)| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+        .filter(|(_, s)| needs_mirror(s))
         .map(|(id, _)| id)
         .collect();
     if ids.is_empty() {
         return;
     }
     let smgr = app.state::<StrategyManager>();
-    let _guard = smgr.op_lock.lock().await;
     let vault = app.state::<VaultManager>();
     let reset_at = super::engine::reconcile::vault_reset_at(app);
     let mut locked = false;
     for id in ids {
+        // One bot at a time: a Stop or Close waits for the bot in hand, not
+        // for every Live bot (the lock is fair, so it goes next). What the
+        // command changed is read again here.
+        let _guard = smgr.op_lock.lock().await;
+        if !lmgr.get(&id).is_some_and(|st| needs_mirror(&st)) {
+            continue;
+        }
         // Before the key is even looked up: a held bot gets no exchange call.
         if lmgr.get(&id).is_some_and(|st| held_by_key_reset(&st, reset_at)) {
             hold_for_key_reset(app, &lmgr, &smgr, &id);
@@ -1069,32 +1235,89 @@ const BLIND_GRACE_MS: u64 = 120_000;
 /// Consecutive order rejections after which the mirror stops retrying.
 const MAX_ORDER_FAILURES: u32 = 3;
 
+/// Tries for a stop on a position that has none, and the pause between them
+/// (as on the signal path, `engine::live::place_stop`).
+const STOP_TRIES: u32 = 3;
+const STOP_RETRY_PAUSE: std::time::Duration = std::time::Duration::from_millis(1_000);
+/// How long an exit waits for the status of the bot's stop.
+const EXIT_UNREAD_MS: u64 = 600_000;
+
 /// Outcome of keeping the exchange stop in line.
-enum StopOutcome {
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum StopOutcome {
     Ok,
     /// A real position has no stop on the exchange and none could be placed.
     Unprotected,
+    /// The move of the stop was sent and not confirmed (lost reply). The old
+    /// stop stays and is not cancelled; the next pass settles it (the venue
+    /// adopts the stop that landed, never sends a second one).
+    Unconfirmed,
+    /// The bot's own stop fired after the position was read: the caller
+    /// reads the position again before anything is placed or closed.
+    Fired,
 }
 
 /// The three exchange calls `keep_stop` makes: the live client in the app
 /// (`LiveStops`), a recording fake in the tests.
 /// `place_stop` and `stop_status` also return the trigger the exchange
 /// holds (None when its answer carries none): the stop price shown is the
-/// exchange's, not the app's.
-trait StopVenue {
+/// exchange's, not the app's. The venue dry run (`bot::venue_dryrun`) drives
+/// the same `keep_stop` through this trait.
+pub(crate) trait StopVenue {
+    /// How the venue moves a stop (`caps::StopMove`).
+    fn stop_move(&self) -> StopMove;
+    /// Bybit: one stop slot per position (`caps::one_stop_slot`).
+    fn one_stop_slot(&self) -> bool;
     async fn place_stop(&self, long: bool, trigger: f64) -> Result<(i64, Option<f64>), XErr>;
     async fn cancel_stop(&self, algo: i64) -> Result<(), XErr>;
     async fn stop_status(&self, algo: i64) -> Result<(String, Option<f64>), XErr>;
+    /// `StopMove::InPlace` venues: one call that moves stop `algo` to
+    /// `trigger` (Bybit trading-stop, OKX amend-algos) and reads it back;
+    /// the id the stop now carries and its level.
+    async fn move_stop(&self, algo: i64, trigger: f64) -> Result<(i64, Option<f64>), XErr>;
+    /// The id a new stop is sent under, where the venue can look a stop up
+    /// by it (Binance). None: the venue settles a lost answer itself.
+    fn stop_client_id(&self, _now: u64) -> Option<String> {
+        None
+    }
+    async fn place_stop_as(&self, long: bool, trigger: f64, _client_id: &str) -> Result<(i64, Option<f64>), XErr> {
+        self.place_stop(long, trigger).await
+    }
+    /// The stop sent under `client_id`: algo id, status, trigger.
+    async fn find_stop(&self, _client_id: &str) -> Result<(i64, String, Option<f64>), XErr> {
+        Err(XErr::Unknown)
+    }
+    /// Saves the state before a stop is sent, so a crash cannot lose its id.
+    fn save_intent(&self, _st: &LiveState) {}
+    /// Between two tries of the same placement.
+    async fn pause(&self) {}
+    /// The time now; `pass` = when the pass started.
+    fn clock(&self, pass: u64) -> u64 {
+        pass
+    }
 }
 
 /// The live exchange behind `StopVenue` for one bot's symbol.
 struct LiveStops<'a> {
+    app: &'a AppHandle,
+    bot_id: &'a str,
+    seq: u32,
     exchange: &'a ExchangeManager,
     cred: &'a crate::vault::model::ExchangeCredential,
     symbol: &'a str,
 }
 
 impl StopVenue for LiveStops<'_> {
+    fn stop_move(&self) -> StopMove {
+        venue_stop_move(&self.cred.exchange_id)
+    }
+    fn one_stop_slot(&self) -> bool {
+        crate::exchange::venue::caps::one_stop_slot(&self.cred.exchange_id)
+    }
+    async fn move_stop(&self, algo: i64, trigger: f64) -> Result<(i64, Option<f64>), XErr> {
+        // `move_stop` fails unless the level reads back at `trigger`.
+        self.exchange.move_stop(self.cred, self.symbol, algo, trigger).await.map(|id| (id, Some(trigger)))
+    }
     async fn place_stop(&self, long: bool, trigger: f64) -> Result<(i64, Option<f64>), XErr> {
         self.exchange.place_stop_read(self.cred, self.symbol, long, trigger).await
     }
@@ -1104,6 +1327,31 @@ impl StopVenue for LiveStops<'_> {
     async fn stop_status(&self, algo: i64) -> Result<(String, Option<f64>), XErr> {
         self.exchange.algo_read(self.cred, self.symbol, algo).await
     }
+    async fn place_stop_as(&self, long: bool, trigger: f64, client_id: &str) -> Result<(i64, Option<f64>), XErr> {
+        self.exchange.place_stop_own(self.cred, self.symbol, long, trigger, client_id).await
+    }
+    async fn find_stop(&self, client_id: &str) -> Result<(i64, String, Option<f64>), XErr> {
+        self.exchange.stop_by_client_id(self.cred, self.symbol, client_id).await
+    }
+    fn stop_client_id(&self, now: u64) -> Option<String> {
+        (self.cred.exchange_id == "binance").then(|| stop_client_id(self.bot_id, self.seq, now))
+    }
+    fn save_intent(&self, st: &LiveState) {
+        self.app.state::<StrategyLiveManager>().put(self.bot_id, st.clone());
+        save(self.app);
+    }
+    async fn pause(&self) {
+        tokio::time::sleep(STOP_RETRY_PAUSE).await;
+    }
+    fn clock(&self, _pass: u64) -> u64 {
+        now_ms()
+    }
+}
+
+/// How `exchange_id` moves a stop; Binance (and anything unknown) places
+/// beside and cancels.
+pub(crate) fn venue_stop_move(exchange_id: &str) -> StopMove {
+    crate::exchange::venue::caps::caps(exchange_id).map_or(StopMove::StopBeside, |c| c.stop_move)
 }
 
 /// Pure: an algo status under which the stop no longer protects anything:
@@ -1111,7 +1359,8 @@ impl StopVenue for LiveStops<'_> {
 /// already fired. Binance's docs show NEW and CANCELED and do not list the
 /// rest; TRIGGERING (firing now) is not counted as gone.
 pub fn stop_gone(status: &str) -> bool {
-    matches!(status, "CANCELED" | "CANCELLED" | "EXPIRED" | "REJECTED" | "FINISHED" | "TRIGGERED")
+    // FAILED: OKX's `order_failed`, the stop fired and its close failed.
+    matches!(status, "CANCELED" | "CANCELLED" | "EXPIRED" | "REJECTED" | "FINISHED" | "TRIGGERED" | "FAILED")
 }
 
 /// Pure: an error that says the order does not exist (any more): -2011
@@ -1135,6 +1384,275 @@ async fn cancel_or_gone<V: StopVenue>(v: &V, algo: i64) -> bool {
     }
 }
 
+/// How long an order Binance does not know (-2013) may still turn up: a
+/// request older than its recvWindow (10 s) is refused, plus a margin.
+const LATE_ORDER_MS: u64 = 20_000;
+/// An order lookup that keeps failing is given up after this long; the
+/// account then holds the only answer.
+const LOOKUP_GIVE_UP_MS: u64 = 600_000;
+
+/// What became of an opening order whose answer was lost.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum OpenFate {
+    /// No such order is waiting.
+    NoOrder,
+    Filled(OrderFill),
+    /// It did not execute and will not any more.
+    NotFilled,
+    /// Not decided: nothing new may be opened.
+    Unsettled,
+}
+
+/// Pure: reads the lookup of an opening order sent `age_ms` ago.
+pub fn open_fate(res: Result<OrderState, XErr>, age_ms: u64) -> OpenFate {
+    match res {
+        Ok(OrderState { fill: Some(f), .. }) => OpenFate::Filled(f),
+        Ok(s) if matches!(s.status.as_str(), "CANCELED" | "EXPIRED" | "EXPIRED_IN_MATCH" | "REJECTED") => OpenFate::NotFilled,
+        Err(e) if gone_error(&e) && age_ms >= LATE_ORDER_MS => OpenFate::NotFilled,
+        _ if age_ms >= LOOKUP_GIVE_UP_MS => OpenFate::NotFilled,
+        _ => OpenFate::Unsettled,
+    }
+}
+
+/// Pure: while an order's answer was missing, the position the mirror held
+/// (`held`) left the account: the bot's stop, a liquidation or a manual
+/// close took it. Adopting the zero would make the mirror buy it all back.
+/// A pending close of the whole position is the one order that ends flat.
+pub fn left_while_pending(held: f64, closing: bool, real: f64, tol: f64, fate: &OpenFate) -> bool {
+    real.abs() < tol && !closing && (held.abs() >= tol || matches!(fate, OpenFate::Filled(_)))
+}
+
+/// Pure: the part of the real position no recorded fill explains, or None.
+pub fn unbooked(net: f64, real: f64, tol: f64) -> Option<f64> {
+    let diff = real - net;
+    (diff.abs() >= tol).then_some(diff)
+}
+
+/// Pure: the average price of the trades on one side.
+fn side_price(trades: &[UserTrade], buy: bool) -> Option<f64> {
+    let side = if buy { Side::Buy } else { Side::Sell };
+    let (q, v) = trades.iter().filter(|t| t.side == side).fold((0.0, 0.0), |(q, v), t| (q + t.qty, v + t.qty * t.price));
+    (q > 0.0).then(|| v / q)
+}
+
+/// Records the difference between the real position and the cycle's fills
+/// after an order without an answer, at the account's own trade price (or
+/// `price` when the trades cannot be read).
+#[allow(clippy::too_many_arguments)]
+async fn book_difference(app: &AppHandle, id: &str, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &LiveState, price: f64, tol: f64) {
+    let real = st.synced_qty;
+    let Some(diff) = cycle_net(app, id, st.seq, "").and_then(|(net, _)| unbooked(net, real, tol)) else { return };
+    let exchange = app.state::<ExchangeManager>();
+    let mut px = None;
+    if st.pending_ms > 0 {
+        let since = st.pending_ms.saturating_sub(5_000); // the clocks may differ
+        px = exchange.user_trades(cred, symbol, since).await.ok().and_then(|t| side_price(&t, diff > 0.0));
+    }
+    let kind = if real.abs() < tol {
+        "close"
+    } else if (diff > 0.0) == (real > 0.0) {
+        "open"
+    } else {
+        "reduce"
+    };
+    record_fill(app, id, st.seq, None, 0, kind, diff, px.unwrap_or(price));
+}
+
+/// Settles an order whose outcome was not read. The exchange holds the
+/// answer: an opening order is looked up by its client id, anything else is
+/// read from the position (`st.last_real_qty`, read this pass). Leaves
+/// `pending_check` set while the opening order is undecided. False when the
+/// account could not be read again: the pass ends.
+#[allow(clippy::too_many_arguments)]
+async fn settle_pending(app: &AppHandle, id: &str, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &mut LiveState, price: f64, tol: f64, now: u64) -> bool {
+    let exchange = app.state::<ExchangeManager>();
+    let mut fate = OpenFate::NoOrder;
+    let mut filled = 0.0;
+    if let Some(o) = st.open_sent.clone() {
+        fate = open_fate(exchange.order_by_client_id(cred, symbol, &o.client_id).await, now.saturating_sub(o.sent_ms));
+        if let OpenFate::Filled(fill) = fate {
+            // The position was read before this answer: read it again.
+            let Some((q, e, u)) = real_position(&exchange, cred, symbol).await else { return false };
+            (st.last_real_qty, st.last_entry_price, st.last_unrealized) = (q, e, u);
+            filled = if o.long { fill.executed_qty } else { -fill.executed_qty };
+            if !cycle_net(app, id, st.seq, &o.client_id).is_some_and(|(_, booked)| booked) {
+                record_fill(app, id, st.seq, Some(&o.client_id), fill.order_id, "open", filled, fill.avg_price);
+            }
+        }
+        if fate != OpenFate::Unsettled {
+            st.open_sent = None;
+        }
+    }
+    st.pending_check = st.open_sent.is_some();
+    if left_while_pending(st.synced_qty, st.pending_close, st.last_real_qty, tol, &fate) {
+        // Keep what was held: the pass books the exit below.
+        let net = cycle_net(app, id, st.seq, "").map(|(n, _)| n).filter(|n| n.abs() >= tol);
+        st.synced_qty = net.unwrap_or(st.synced_qty + filled);
+    } else {
+        st.synced_qty = st.last_real_qty;
+        if !st.pending_check {
+            book_difference(app, id, cred, symbol, st, price, tol).await;
+        }
+    }
+    if !st.pending_check {
+        st.pending_close = false;
+    }
+    true
+}
+
+/// What one placement ended in.
+#[derive(Debug, PartialEq)]
+enum Placed {
+    /// Rests on the exchange (answered, or found after a lost answer).
+    At((i64, Option<f64>)),
+    /// The exchange refused it.
+    Refused,
+    /// Sent, and it could not be found out whether it rests.
+    Lost,
+    /// Nothing was sent (hold, network, key refused).
+    NotSent,
+    /// It was placed and has already fired.
+    Fired,
+}
+
+/// Sends a stop, up to `tries` times. Where the venue takes this app's own id
+/// (Binance) every try uses the same one, also after a lost answer on an
+/// earlier pass: the exchange keeps it unique among open orders, so a resend
+/// can never leave a second stop, and a lost answer is looked up at once.
+/// While the answer is missing the id stays in `st.stop_sent`.
+async fn place_own<V: StopVenue>(v: &V, st: &mut LiveState, long: bool, stop: f64, now: u64, tries: u32) -> Placed {
+    let mut lost = st.stop_sent.is_some();
+    let cid = st.stop_sent.as_ref().map(|s| s.client_id.clone()).or_else(|| v.stop_client_id(v.clock(now)));
+    for attempt in 0..tries {
+        if attempt > 0 {
+            v.pause().await;
+        }
+        let sent = match &cid {
+            Some(c) => {
+                st.stop_sent = Some(StopSent { client_id: c.clone(), sent_ms: v.clock(now), trigger: stop });
+                v.save_intent(st);
+                v.place_stop_as(long, stop, c).await
+            }
+            None => v.place_stop(long, stop).await,
+        };
+        let mut refused = false;
+        match sent {
+            Ok(placed) => {
+                st.stop_sent = None;
+                return Placed::At(placed);
+            }
+            Err(XErr::Unknown) => lost = true,
+            Err(XErr::Rejected { .. }) => refused = true,
+            Err(XErr::InvalidCredentials { .. }) if !lost => {
+                st.stop_sent = None;
+                return Placed::NotSent;
+            }
+            Err(_) => {}
+        }
+        // Refused may mean "this id already rests": look before believing it.
+        if let Some(c) = cid.as_ref().filter(|_| lost) {
+            match v.find_stop(c).await {
+                Ok((id, s, px)) if algo_fired(&s) => {
+                    st.prev_stop = Some(PrevStop { id, px: px.unwrap_or(stop) });
+                    st.stop_sent = None;
+                    return Placed::Fired;
+                }
+                Ok((_, s, _)) if stop_gone(&s) => lost = false,
+                Ok((id, _, px)) => {
+                    st.stop_sent = None;
+                    return Placed::At((id, px));
+                }
+                Err(e) if refused && !gone_error(&e) => return Placed::Lost,
+                Err(_) => {}
+            }
+        }
+        if refused {
+            if !lost {
+                st.stop_sent = None;
+            }
+            return Placed::Refused;
+        }
+    }
+    if lost {
+        return Placed::Lost;
+    }
+    st.stop_sent = None;
+    Placed::NotSent
+}
+
+/// Looks up a stop whose answer was lost on an earlier pass. One that rests
+/// becomes the bot's stop, and the one it was to replace is cancelled with
+/// the other old stops. True: it fired.
+async fn settle_stop<V: StopVenue>(v: &V, st: &mut LiveState, now: u64) -> bool {
+    let Some(sent) = st.stop_sent.clone() else { return false };
+    match v.find_stop(&sent.client_id).await {
+        Ok((id, s, px)) if algo_fired(&s) => {
+            st.stop_sent = None;
+            st.prev_stop = Some(PrevStop { id, px: px.unwrap_or(sent.trigger) });
+            return true;
+        }
+        Ok((_, s, _)) if stop_gone(&s) => st.stop_sent = None,
+        Ok((id, _, px)) => {
+            st.stop_sent = None;
+            if let Some(old) = replace_stop(st, (id, px), sent.trigger, now) {
+                st.stale_stops.push(old);
+            }
+        }
+        // Not known to the exchange, and too old to still arrive.
+        Err(e) if gone_error(&e) && v.clock(now).saturating_sub(sent.sent_ms) >= LATE_ORDER_MS => st.stop_sent = None,
+        Err(_) => {}
+    }
+    false
+}
+
+/// Records a stop that took over from the current one; the id of the old one
+/// when it is another order and has to be cancelled.
+fn replace_stop(st: &mut LiveState, placed: (i64, Option<f64>), sent: f64, now: u64) -> Option<i64> {
+    let old = st.stop_algo_id.filter(|old| *old != placed.0);
+    if let Some(id) = old {
+        st.prev_stop = st.stop_px.map(|px| PrevStop { id, px });
+    }
+    placed_stop(st, placed, sent, now);
+    old
+}
+
+/// Who closed a position that left the account.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Closer {
+    /// The bot's own stop, at this trigger.
+    OwnStop(Option<f64>),
+    Outside,
+    /// A stop's status could not be read: not known yet.
+    Unread,
+}
+
+/// Reads every stop of the bot that may have fired: the current one, the one
+/// it replaced, and one whose placement was never answered. A failed read is
+/// not a "no".
+async fn who_closed<V: StopVenue>(v: &V, st: &LiveState) -> Closer {
+    let mut unread = false;
+    let known = st.stop_algo_id.map(|id| (id, st.stop_px)).into_iter().chain(st.prev_stop.as_ref().map(|p| (p.id, Some(p.px))));
+    for (id, px) in known {
+        match v.stop_status(id).await {
+            Ok((s, _)) if algo_fired(&s) => return Closer::OwnStop(px),
+            Ok(_) | Err(XErr::Rejected { .. } | XErr::InvalidCredentials { .. }) => {}
+            Err(_) => unread = true,
+        }
+    }
+    if let Some(sent) = &st.stop_sent {
+        match v.find_stop(&sent.client_id).await {
+            Ok((_, s, px)) if algo_fired(&s) => return Closer::OwnStop(px.or(Some(sent.trigger))),
+            Ok(_) | Err(XErr::Rejected { .. } | XErr::InvalidCredentials { .. }) => {}
+            Err(_) => unread = true,
+        }
+    }
+    if unread {
+        Closer::Unread
+    } else {
+        Closer::Outside
+    }
+}
+
 /// Keeps one closePosition stop at `stop` for a real position of `real`.
 ///
 /// - Every `STOP_CHECK_MS` the stop is read back. One that is gone (the
@@ -1150,15 +1668,34 @@ async fn cancel_or_gone<V: StopVenue>(v: &V, algo: i64) -> bool {
 ///   placed; one still there stays and is retried next pass.
 /// - A replaced stop whose cancel did not confirm is kept in `stale_stops`
 ///   and cancelled on later passes.
-async fn keep_stop<V: StopVenue>(v: &V, st: &mut LiveState, real: f64, stop: Option<f64>, price: f64, tick: f64, now: u64) -> StopOutcome {
+/// - Bybit and OKX (`StopMove::InPlace`) move the one stop they hold in a
+///   single call (`move_in_place`): no second stop, no cancel, no moment
+///   without a stop. OKX allows one whole-position algo per position, so
+///   the place-beside above was refused there and fell back to cancel-first,
+///   which left the position without a stop between the two calls.
+/// - Bybit (`one_stop_slot`): a superseded stop id is dropped, never
+///   cancelled. A cancel writes "0" into the position's one slot, so it
+///   would delete whatever stop replaced it; which id wrote the slot is not
+///   known after an app restart. The stop itself is read from the position
+///   each minute.
+/// - The current stop is never treated as stale (an OKX amend keeps its id).
+pub(crate) async fn keep_stop<V: StopVenue>(v: &V, st: &mut LiveState, real: f64, stop: Option<f64>, price: f64, tick: f64, now: u64) -> StopOutcome {
+    // A stop whose answer was lost is settled before anything new is sent.
+    if settle_stop(v, st, now).await && real != 0.0 {
+        return StopOutcome::Fired;
+    }
     let mut left = Vec::new();
     for old in std::mem::take(&mut st.stale_stops) {
+        if Some(old) == st.stop_algo_id || v.one_stop_slot() {
+            continue;
+        }
         if !cancel_or_gone(v, old).await {
             left.push(old);
         }
     }
     st.stale_stops = left;
     if real == 0.0 {
+        st.prev_stop = None;
         if let Some(algo) = st.stop_algo_id {
             if cancel_or_gone(v, algo).await {
                 st.stop_algo_id = None;
@@ -1175,6 +1712,12 @@ async fn keep_stop<V: StopVenue>(v: &V, st: &mut LiveState, real: f64, stop: Opt
         if now.saturating_sub(st.stop_checked_ms) >= STOP_CHECK_MS {
             st.stop_checked_ms = now;
             let gone = match v.stop_status(algo).await {
+                // It fired after the position was read: not missing. Read
+                // again next pass, never place another over it.
+                Ok((s, _)) if algo_fired(&s) => {
+                    st.stop_checked_ms = 0;
+                    return if stop_gone(&s) { StopOutcome::Fired } else { StopOutcome::Ok };
+                }
                 Ok((s, px)) => {
                     // The trigger the exchange holds is the stop shown; if it
                     // is not the cycle's level the move below puts it right.
@@ -1207,41 +1750,90 @@ async fn keep_stop<V: StopVenue>(v: &V, st: &mut LiveState, real: f64, stop: Opt
         return if vanished { StopOutcome::Unprotected } else { StopOutcome::Ok };
     }
     let Some(old) = st.stop_algo_id else {
-        return match v.place_stop(long, stop).await {
-            Ok(placed) => {
-                placed_stop(st, placed, stop, now);
-                StopOutcome::Ok
-            }
-            Err(_) => StopOutcome::Unprotected,
-        };
+        return place_bare(v, st, long, stop, now).await;
     };
-    match v.place_stop(long, stop).await {
-        Ok(placed) => {
-            placed_stop(st, placed, stop, now);
-            if !cancel_or_gone(v, old).await {
-                st.stale_stops.push(old);
+    if v.stop_move() == StopMove::InPlace {
+        return move_in_place(v, st, long, old, stop, now).await;
+    }
+    match place_own(v, st, long, stop, now, 1).await {
+        Placed::At(placed) => {
+            // OKX keeps one full-position stop: placing beside it moves the
+            // existing one in place and answers with its id. Never cancel it.
+            if let Some(old) = replace_stop(st, placed, stop, now) {
+                if !cancel_or_gone(v, old).await {
+                    st.stale_stops.push(old);
+                }
             }
             StopOutcome::Ok
         }
-        Err(XErr::Rejected { .. }) => {
+        Placed::Refused => {
             // Refused beside the old stop: cancel first, then place.
             if !cancel_or_gone(v, old).await {
                 return StopOutcome::Ok; // the old stop is still there
             }
+            st.prev_stop = st.stop_px.map(|px| PrevStop { id: old, px });
             st.stop_algo_id = None;
             (st.stop_px, st.stop_confirmed) = (None, false);
-            match v.place_stop(long, stop).await {
-                Ok(placed) => {
-                    placed_stop(st, placed, stop, now);
-                    StopOutcome::Ok
-                }
-                Err(_) => StopOutcome::Unprotected,
-            }
+            place_bare(v, st, long, stop, now).await
         }
-        // Not sent (hold, network) or outcome unknown: the old stop still
-        // protects; the move is tried again next pass.
-        Err(_) => StopOutcome::Ok,
+        // Sent and not confirmed: the old stop still protects; the next
+        // pass settles what landed before anything new is sent.
+        Placed::Lost => StopOutcome::Unconfirmed,
+        // Not sent (hold, network): the move is tried again next pass.
+        Placed::NotSent => StopOutcome::Ok,
+        Placed::Fired => StopOutcome::Fired,
     }
+}
+
+/// Places the stop of a position that has none. A brief network error, a
+/// rate limit or a lost answer is tried again before the position counts as
+/// unprotected (the caller then closes it).
+async fn place_bare<V: StopVenue>(v: &V, st: &mut LiveState, long: bool, stop: f64, now: u64) -> StopOutcome {
+    match place_own(v, st, long, stop, now, STOP_TRIES).await {
+        Placed::At(placed) => {
+            placed_stop(st, placed, stop, now);
+            StopOutcome::Ok
+        }
+        Placed::Fired => StopOutcome::Fired,
+        Placed::Refused | Placed::Lost | Placed::NotSent => StopOutcome::Unprotected,
+    }
+}
+
+/// `keep_stop`'s move on a `StopMove::InPlace` venue: one call, so the
+/// position holds a stop before, during and after it. A failed move is read
+/// back at once: a stop still resting keeps protecting at its old level and
+/// the move is tried again next pass; one that is gone is placed again at
+/// the new level, and if that fails the position is `Unprotected` (the
+/// caller closes it reduce-only).
+async fn move_in_place<V: StopVenue>(v: &V, st: &mut LiveState, long: bool, old: i64, stop: f64, now: u64) -> StopOutcome {
+    let failed = match v.move_stop(old, stop).await {
+        Ok(moved) => {
+            placed_stop(st, moved, stop, now);
+            return StopOutcome::Ok;
+        }
+        Err(e) => e,
+    };
+    st.stop_checked_ms = now;
+    let gone = match v.stop_status(old).await {
+        Ok((s, _)) if algo_fired(&s) => {
+            st.stop_checked_ms = 0;
+            return if stop_gone(&s) { StopOutcome::Fired } else { StopOutcome::Ok };
+        }
+        Ok((s, px)) => {
+            if let Some(px) = px.filter(|_| !stop_gone(&s)) {
+                (st.stop_px, st.stop_confirmed) = (Some(px), true);
+            }
+            stop_gone(&s)
+        }
+        Err(e) => gone_error(&e),
+    };
+    if !gone {
+        // The old stop still protects (or the read failed: the minute check decides).
+        return if failed == XErr::Unknown { StopOutcome::Unconfirmed } else { StopOutcome::Ok };
+    }
+    st.stop_algo_id = None;
+    (st.stop_px, st.stop_confirmed) = (None, false);
+    place_bare(v, st, long, stop, now).await
 }
 
 /// Records a placed stop: its id and the trigger the exchange answered with,
@@ -1253,19 +1845,185 @@ fn placed_stop(st: &mut LiveState, (id, answered): (i64, Option<f64>), sent: f64
     st.stop_checked_ms = now;
 }
 
+/// Cancels the symbol's orders once the account reads flat, so no stop is
+/// left for a later position there. A failed cancel keeps the known ids as
+/// old stops: every pass retries them.
+async fn clear_symbol(app: &AppHandle, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &mut LiveState) {
+    if app.state::<ExchangeManager>().cancel_symbol_orders(cred, symbol).await.is_ok() {
+        st.stale_stops.clear();
+    } else {
+        st.stale_stops.extend(st.stop_algo_id);
+    }
+    st.stop_algo_id = None;
+    (st.stop_px, st.stop_confirmed) = (None, false);
+    st.prev_stop = None;
+}
+
+/// Keeps the exchange stop in line for the pass and acts on the outcome.
+/// Before a position is closed for want of a stop, the account is read
+/// again: the bot's own stop may have fired meanwhile. `bot` is None for a
+/// halted or removed bot.
+#[allow(clippy::too_many_arguments)]
+async fn run_stop(
+    app: &AppHandle,
+    id: &str,
+    cred: &crate::vault::model::ExchangeCredential,
+    symbol: &str,
+    st: &mut LiveState,
+    bot: Option<&super::strategy::model::StrategyBot>,
+    real: f64,
+    stop: Option<f64>,
+    price: f64,
+    (tick, tol): (f64, f64),
+) {
+    let exchange = app.state::<ExchangeManager>();
+    let smgr = app.state::<StrategyManager>();
+    let note = |k: &str| smgr.note(id, symbol, k, None, now_ms());
+    let venue = LiveStops { app, bot_id: id, seq: st.seq, exchange: &exchange, cred, symbol };
+    let level = stop.or(st.stop_px);
+    let mut out = keep_stop(&venue, st, real, stop, price, tick, now_ms()).await;
+    if matches!(out, StopOutcome::Fired | StopOutcome::Unprotected) {
+        let fired = out == StopOutcome::Fired;
+        let mut read = None;
+        for attempt in 0..if fired { STOP_TRIES } else { 1 } {
+            if attempt > 0 {
+                tokio::time::sleep(STOP_RETRY_PAUSE).await;
+            }
+            read = real_position(&exchange, cred, symbol).await;
+            if read.is_some_and(|(q, _, _)| q.abs() < tol) {
+                break;
+            }
+        }
+        match read {
+            Some((q, e, u)) if q.abs() < tol => {
+                (st.last_real_qty, st.last_entry_price, st.last_unrealized) = (q, e, u);
+                match bot {
+                    Some(b) => position_left(app, id, cred, symbol, st, b, price, tol).await,
+                    None => {
+                        st.synced_qty = 0.0;
+                        clear_symbol(app, cred, symbol, st).await;
+                    }
+                }
+                return;
+            }
+            Some((q, _, _)) => {
+                st.synced_qty = q;
+                if fired {
+                    // It fired and a position is still there: that stop is
+                    // spent, the position needs another one.
+                    st.stop_algo_id = None;
+                    (st.stop_px, st.stop_confirmed) = (None, false);
+                    out = keep_stop(&venue, st, q, level, price, tick, now_ms()).await;
+                    if st.stop_algo_id.is_none() && out == StopOutcome::Ok {
+                        out = StopOutcome::Unprotected; // the level is already passed
+                    }
+                }
+            }
+            None if fired => {
+                // Not known whether anything is still held: the next pass
+                // reads the account before it acts.
+                note("liveExchangeCheckFailed");
+                return;
+            }
+            None => {}
+        }
+    }
+    match out {
+        StopOutcome::Unprotected | StopOutcome::Fired => {
+            note("liveProtectiveStopFailed");
+            close_unprotected(app, id, cred, symbol, st, price).await;
+        }
+        StopOutcome::Unconfirmed => note("liveStopUnconfirmed"),
+        StopOutcome::Ok => {}
+    }
+}
+
+/// The real position is gone. The bot's own exchange stop firing is its
+/// normal stop exit: the exchange (live price) reaches it before the
+/// simulation (closed 1m bars). Anything else (liquidation, a manual close)
+/// is not the bot's doing: it stops and the user decides. While the stop's
+/// status cannot be read nothing is booked: the next pass asks again.
+#[allow(clippy::too_many_arguments)]
+async fn position_left(
+    app: &AppHandle,
+    id: &str,
+    cred: &crate::vault::model::ExchangeCredential,
+    symbol: &str,
+    st: &mut LiveState,
+    bot: &super::strategy::model::StrategyBot,
+    price: f64,
+    tol: f64,
+) {
+    let exchange = app.state::<ExchangeManager>();
+    let smgr = app.state::<StrategyManager>();
+    let now = now_ms();
+    let note = |k: &str| smgr.note(id, symbol, k, None, now);
+    let venue = LiveStops { app, bot_id: id, seq: st.seq, exchange: &exchange, cred, symbol };
+    let closer = who_closed(&venue, st).await;
+    if closer == Closer::Unread && now.saturating_sub(*st.exit_unread_since.get_or_insert(now)) < EXIT_UNREAD_MS {
+        note("liveExchangeCheckFailed");
+        return;
+    }
+    st.exit_unread_since = None;
+    let own_stop = matches!(closer, Closer::OwnStop(_));
+    let was_running = super::strategy::driver::is_running(bot.state);
+    let own_exit_filled = own_stop_filled(own_stop, bot, st.seq);
+    let exit_px = if let Closer::OwnStop(px) = closer { px } else { None }.unwrap_or(price);
+    // What the resting stop stood for: a DCA stop loss, a grid stop,
+    // or the drawdown stop (which ends the bot, as on paper).
+    let own_exit = smgr.live_stop_exit(id).unwrap_or(ExitReason::Sl);
+    if st.synced_qty.abs() >= tol {
+        record_fill(app, id, st.seq, None, 0, "external", -st.synced_qty, exit_px);
+    }
+    close_sim(app, &smgr, id, st, if own_stop { own_exit } else { ExitReason::Stop }).await;
+    st.synced_qty = 0.0;
+    clear_symbol(app, cred, symbol, st).await;
+    if own_exit_filled {
+        note("liveStopFilled");
+        // close_one_locked stops the bot; a stop-loss exit then
+        // pauses it, as on paper (`driver::pause_after_stop`, the one
+        // decision for paper, backtest and Live): no new cycle until
+        // the user resumes it. A close still waiting for a price has
+        // no result yet (`force_close` fills it in).
+        if was_running {
+            if let Some(mut b) = smgr.bot(id) {
+                let priced = b.cycles_done > bot.cycles_done;
+                let pnl = priced.then(|| b.realized_quote - bot.realized_quote);
+                if super::strategy::driver::pause_after_stop(&mut b, own_exit, st.seq, now, Some(exit_px), pnl) {
+                    note("pausedAfterStop");
+                } else if own_exit == ExitReason::Ddstop {
+                    note("ddStop");
+                }
+                super::strategy::engine::save_bot(app, &b);
+                smgr.put_bot(b);
+            }
+        }
+    } else {
+        stop_bot(app, id);
+        note("liveClosedOnExchange");
+    }
+}
+
 /// Closes a real position that could not be protected, follows with the
 /// simulated cycle, and halts the bot.
 async fn close_unprotected(app: &AppHandle, id: &str, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &mut LiveState, price: f64) {
     let exchange = app.state::<ExchangeManager>();
     let smgr = app.state::<StrategyManager>();
     let real = st.synced_qty;
-    let _ = exchange.reduce_market_all(cred, symbol, real > 0.0, real.abs()).await;
+    let out = exchange.reduce_market_parts(cred, symbol, real > 0.0, real.abs()).await;
+    let price = out.fill.map_or(price, |f| f.avg_price);
     match real_position(&exchange, cred, symbol).await {
         Some((q, _, _)) => {
-            record_fill(app, id, st.seq, None, 0, "close", q - real, price);
+            if (q - real).abs() > 0.0 {
+                record_fill(app, id, st.seq, None, 0, "close", q - real, price);
+            }
             st.synced_qty = q;
             st.last_real_qty = q;
             st.unprotected = q != 0.0;
+            if q == 0.0 {
+                // A stop that landed without an answer must not stay behind.
+                clear_symbol(app, cred, symbol, st).await;
+            }
         }
         None => st.unprotected = true,
     }
@@ -1345,10 +2103,21 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
 
     // 0. An order whose outcome was never read (a failed read after it, or
     //    the app stopped in between): the exchange holds the answer. Only
-    //    this module trades the symbol, so its position is adopted.
-    if st.pending_check {
-        st.synced_qty = real;
-        st.pending_check = false;
+    //    this module trades the symbol, so its position is adopted, unless
+    //    the position left meanwhile: then step 1 takes it as an exit.
+    if st.pending_check && !settle_pending(app, id, cred, &symbol, &mut st, price, tol, now).await {
+        note("liveExchangeCheckFailed", None);
+        st.blind_since.get_or_insert(now_ms());
+        lmgr.put(id, st);
+        save(app);
+        return;
+    }
+    let real = st.last_real_qty;
+    if !st.enabled {
+        finish_off(app, id, cred, &symbol, &mut st, real, price, (rules.tick, tol)).await;
+        lmgr.put(id, st);
+        save(app);
+        return;
     }
     let target = smgr.live_target(id);
     if st.closed_seq.is_some() && target.map(|t| t.0) != st.closed_seq {
@@ -1373,12 +2142,14 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
         if st.unprotected {
             if real.abs() < tol {
                 st.unprotected = false;
+                clear_symbol(app, cred, &symbol, &mut st).await;
             } else {
                 let _ = exchange.reduce_market_all(cred, &symbol, real > 0.0, real.abs()).await;
                 if let Some((q, _, _)) = real_position(&exchange, cred, &symbol).await {
                     if q.abs() < tol {
                         record_fill(app, id, st.seq, None, 0, "close", -real, price);
                         st.unprotected = false;
+                        clear_symbol(app, cred, &symbol, &mut st).await;
                     }
                     st.synced_qty = q;
                     st.last_real_qty = q;
@@ -1390,12 +2161,9 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             return;
         }
         let stop = target.and_then(|t| t.2);
-        if real.abs() < tol || stop.is_some() || st.stop_algo_id.is_some() {
+        if real.abs() < tol || stop.is_some() || st.stop_algo_id.is_some() || st.stop_sent.is_some() {
             let qty = if real.abs() < tol { 0.0 } else { real };
-            let venue = LiveStops { exchange: &exchange, cred, symbol: &symbol };
-            if let StopOutcome::Unprotected = keep_stop(&venue, &mut st, qty, stop, price, rules.tick, now_ms()).await {
-                close_unprotected(app, id, cred, &symbol, &mut st, price).await;
-            }
+            run_stop(app, id, cred, &symbol, &mut st, None, qty, stop, price, (rules.tick, tol)).await;
         }
         if bot.is_none() && st.synced_qty.abs() >= tol {
             // Removed bot: nothing will manage this position. Close it.
@@ -1418,53 +2186,7 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
     //    someone else: never trade over it.
     if (real - st.synced_qty).abs() > tol {
         if real.abs() < tol {
-            // Our own exchange stop firing is the bot's normal stop exit: the
-            // exchange (live price) reaches it before the simulation (closed
-            // 1m bars). Anything else (liquidation, a manual close) is not
-            // the bot's doing: it stops and the user decides.
-            let own_stop = match st.stop_algo_id {
-                Some(algo) => exchange
-                    .algo_status(cred, &symbol, algo)
-                    .await
-                    .is_ok_and(|s| crate::exchange::providers::binance_parse::algo_fired(&s)),
-                None => false,
-            };
-            let was_running = super::strategy::driver::is_running(bot.state);
-            let own_exit_filled = own_stop_filled(own_stop, &bot, st.seq);
-            let exit_px = if own_stop { st.stop_px } else { None }.unwrap_or(price);
-            // What the resting stop stood for: a DCA stop loss, a grid stop,
-            // or the drawdown stop (which ends the bot, as on paper).
-            let own_exit = smgr.live_stop_exit(id).unwrap_or(ExitReason::Sl);
-            record_fill(app, id, st.seq, None, 0, "external", -st.synced_qty, exit_px);
-            close_sim(app, &smgr, id, &mut st, if own_stop { own_exit } else { ExitReason::Stop }).await;
-            st.synced_qty = 0.0;
-            st.stop_algo_id = None; // fired (own) or the position is gone
-            (st.stop_px, st.stop_confirmed) = (None, false);
-            let _ = exchange.cancel_symbol_orders(cred, &symbol).await;
-            if own_exit_filled {
-                note("liveStopFilled", None);
-                // close_one_locked stops the bot; a stop-loss exit then
-                // pauses it, as on paper (`driver::pause_after_stop`, the one
-                // decision for paper, backtest and Live): no new cycle until
-                // the user resumes it. A close still waiting for a price has
-                // no result yet (`force_close` fills it in).
-                if was_running {
-                    if let Some(mut b) = smgr.bot(id) {
-                        let priced = b.cycles_done > bot.cycles_done;
-                        let pnl = priced.then(|| b.realized_quote - bot.realized_quote);
-                        if super::strategy::driver::pause_after_stop(&mut b, own_exit, st.seq, now, Some(exit_px), pnl) {
-                            note("pausedAfterStop", None);
-                        } else if own_exit == ExitReason::Ddstop {
-                            note("ddStop", None);
-                        }
-                        super::strategy::engine::save_bot(app, &b);
-                        smgr.put_bot(b);
-                    }
-                }
-            } else {
-                stop_bot(app, id);
-                note("liveClosedOnExchange", None);
-            }
+            position_left(app, id, cred, &symbol, &mut st, &bot, price, tol).await;
         } else {
             st.halted = Some("liveMismatch".into());
             stop_bot(app, id);
@@ -1492,7 +2214,7 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
     // and MIN_NOTIONAL with the drift margin.
     let live_min = rules.live_min_order_usdt(price).unwrap_or(min_notional);
     if seq != st.seq {
-        if st.synced_qty.abs() < tol {
+        if st.synced_qty.abs() < tol && !st.pending_check {
             // A finished real cycle counts toward the pilot; the new one gets
             // its size ratio now and keeps it to the end (changing it mid-cycle
             // would buy or sell the difference at an unrelated price).
@@ -1523,9 +2245,21 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
         st.cycle_factor = factor;
         step = plan_step(st.synced_qty, desired * factor, rules.lot, price, min_notional);
     }
-    let opens_ok = opens_allowed(super::strategy::driver::is_running(bot.state), st.reduce_only_seq, seq);
+    // A stop command waiting for this pass counts already.
+    let running = super::strategy::driver::is_running(bot.state) && !smgr.stop_requested(id);
+    let opens_ok = opens_allowed(running, st.reduce_only_seq, seq);
     let backoff = st.min_reject_ms.is_some_and(|t| now.saturating_sub(t) < MIN_REJECT_BACKOFF_MS);
     let (step, withheld_stopped) = filter_step(step, first_order, opens_ok, backoff);
+    // An opening order is still without an answer, this bot's or another
+    // bot's on this symbol (one-way mode nets them): nothing more is opened
+    // until it is found or ruled out. Closes and reductions go out.
+    let unsettled = |app| super::engine::inflight::records_on(app, st.venue()).iter().any(|e| e.symbol == symbol);
+    let step = if matches!(step, Step::Open { .. } | Step::Wait) && (st.pending_check || unsettled(app)) {
+        note("liveOrderUnconfirmed", None);
+        Step::Withheld
+    } else {
+        step
+    };
     if withheld_stopped && st.reduce_only_seq != Some(seq) {
         st.reduce_only_seq = Some(seq);
         note("liveStoppedNoOpens", None);
@@ -1555,6 +2289,13 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
     let mut sent = false;
     let mut failed = false;
     let mut min_rejected = false;
+    // The signed quantity the answers confirmed, and whether one was lost.
+    let mut filled = 0.0;
+    let mut unknown = false;
+    let closing = matches!(step, Step::Flatten { .. });
+    if matches!(step, Step::Open { .. } | Step::Reduce { .. } | Step::Flatten { .. }) {
+        (st.pending_close, st.pending_ms) = (closing, now_ms());
+    }
     match step {
         Step::Nothing | Step::Withheld => {}
         Step::Wait if st.synced_qty.abs() < tol && desired.abs() >= tol => {
@@ -1602,9 +2343,22 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                     }
                 }
                 let lev = bot.cfg.leverage.max(1);
-                if exchange.set_isolated(cred, &symbol).await.is_err()
-                    || exchange.set_leverage(cred, &symbol, lev).await.is_err()
-                {
+                let setup = match exchange.set_isolated(cred, &symbol).await {
+                    Ok(()) => exchange.set_leverage(cred, &symbol, lev).await,
+                    Err(e) => Err(e),
+                };
+                // An account setting only the user can change (Bybit margin
+                // mode, Gate left on cross): stop now and name it; a retry
+                // cannot fix it.
+                if let Some(key) = setup.as_ref().err().and_then(account_setup_key) {
+                    st.halted = Some(key.into());
+                    stop_bot(app, id);
+                    note(key, None);
+                    lmgr.put(id, st);
+                    save(app);
+                    return;
+                }
+                if setup.is_err() {
                     note("liveLeverageRejected", None);
                     st.fail_count += 1;
                     if st.fail_count >= MAX_ORDER_FAILURES {
@@ -1617,6 +2371,15 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                 }
                 st.prepared_seq = st.seq;
             }
+            // The setup above can take seconds: a stop pressed meanwhile
+            // still keeps the first order back.
+            if smgr.stop_requested(id) {
+                st.reduce_only_seq = Some(seq);
+                note("liveStoppedNoOpens", None);
+                lmgr.put(id, st);
+                save(app);
+                return;
+            }
             // A new real exposure starts with this order: its time decides
             // whether a later vault reset holds the bot.
             if st.synced_qty.abs() < tol {
@@ -1625,14 +2388,25 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             // Split at MARKET_LOT_SIZE, like the closes.
             let parts = close_parts(qty, rules.market_max_qty, rules.lot);
             for part in parts {
+                if smgr.stop_requested(id) {
+                    st.reduce_only_seq = Some(seq);
+                    note("liveStoppedNoOpens", None);
+                    break;
+                }
                 st.order_n += 1;
                 st.pending_check = true;
+                let cid = client_id(id, st.seq, st.order_n);
+                st.open_sent = Some(OpenSent { client_id: cid.clone(), sent_ms: now_ms(), long });
                 lmgr.put(id, st.clone());
                 save(app); // the intent survives a crash: the next pass adopts
-                let cid = client_id(id, st.seq, st.order_n);
                 sent = true;
-                match exchange.open_market(cred, &symbol, long, part, &cid).await {
+                let answer = exchange.open_market(cred, &symbol, long, part, &cid).await;
+                if answer != Err(XErr::Unknown) {
+                    st.open_sent = None;
+                }
+                match answer {
                     Ok(fill) => {
+                        filled += if long { fill.executed_qty } else { -fill.executed_qty };
                         st.min_reject_ms = None;
                         // The order the note waited on went out: the wait is over.
                         smgr.retract_note(id, &["livePartialBelowMinimum", "liveOpenBelowMinimum"]);
@@ -1645,6 +2419,14 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                         note("liveOpenBelowMinimum", Some(format!("{e:?}")));
                         st.min_reject_ms = Some(now_ms());
                         min_rejected = true;
+                        break;
+                    }
+                    // Sent and unanswered: the next pass looks it up before
+                    // any new order (`settle_pending`).
+                    Err(XErr::Unknown) => {
+                        note("liveOrderUnconfirmed", None);
+                        unknown = true;
+                        failed = true;
                         break;
                     }
                     Err(e) => {
@@ -1660,14 +2442,15 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             lmgr.put(id, st.clone());
             save(app);
             sent = true;
-            match exchange.reduce_market_all(cred, &symbol, long, qty).await {
-                Ok(fill) => {
-                    record_fill(app, id, st.seq, None, fill.order_id, "reduce", if long { -fill.executed_qty } else { fill.executed_qty }, fill.avg_price);
-                }
-                Err(e) => {
-                    note("livePartialFailed", Some(format!("{e:?}")));
-                    failed = true;
-                }
+            let out = exchange.reduce_market_parts(cred, &symbol, long, qty).await;
+            if let Some(fill) = out.fill {
+                filled = if long { -fill.executed_qty } else { fill.executed_qty };
+                record_fill(app, id, st.seq, None, fill.order_id, "reduce", filled, fill.avg_price);
+            }
+            if let Some(e) = out.err {
+                note("livePartialFailed", Some(format!("{e:?}")));
+                failed = true;
+                unknown = e == XErr::Unknown;
             }
         }
         Step::Flatten { long, qty } => {
@@ -1675,14 +2458,15 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             lmgr.put(id, st.clone());
             save(app);
             sent = true;
-            match exchange.reduce_market_all(cred, &symbol, long, qty).await {
-                Ok(fill) => {
-                    record_fill(app, id, st.seq, None, fill.order_id, "close", if long { -fill.executed_qty } else { fill.executed_qty }, fill.avg_price);
-                }
-                Err(e) => {
-                    note("liveCloseFailed", Some(format!("{e:?}")));
-                    failed = true;
-                }
+            let out = exchange.reduce_market_parts(cred, &symbol, long, qty).await;
+            if let Some(fill) = out.fill {
+                filled = if long { -fill.executed_qty } else { fill.executed_qty };
+                record_fill(app, id, st.seq, None, fill.order_id, "close", filled, fill.avg_price);
+            }
+            if let Some(e) = out.err {
+                note("liveCloseFailed", Some(format!("{e:?}")));
+                failed = true;
+                unknown = e == XErr::Unknown;
             }
         }
     }
@@ -1700,18 +2484,25 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
         st.fail_count = 0;
     }
     // What the exchange now holds is what was sent: read, never assumed. A
-    // failed read leaves `pending_check` set; the next pass adopts the
-    // position, and the stop below uses the best known quantity meanwhile.
+    // failed read or a lost answer leaves `pending_check` set; the next pass
+    // settles it, and the stop below uses the best known quantity meanwhile.
     if sent {
+        let held = st.synced_qty + filled;
         if let Some((q, e, u)) = real_position(&exchange, cred, &symbol).await {
-            st.synced_qty = q;
-            st.pending_check = false;
             (st.last_real_qty, st.last_entry_price, st.last_unrealized) = (q, e, u);
+            if left_while_pending(held, closing, q, tol, &OpenFate::NoOrder) {
+                // Gone while the order was out: the next pass reads it again
+                // and takes it as an exit. A zero is never adopted here.
+                st.synced_qty = held;
+                lmgr.put(id, st);
+                save(app);
+                return;
+            }
+            st.synced_qty = q;
+            st.pending_check = unknown;
         } else {
             note("liveExchangeCheckFailed", None);
-            if !failed {
-                st.synced_qty = desired_after(&step, st.synced_qty);
-            }
+            st.synced_qty = held;
         }
     }
 
@@ -1723,13 +2514,41 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
 
     // 3. The exchange stop follows the cycle's protective level.
     let real_now = if st.synced_qty.abs() < tol { 0.0 } else { st.synced_qty };
-    let venue = LiveStops { exchange: &exchange, cred, symbol: &symbol };
-    if let StopOutcome::Unprotected = keep_stop(&venue, &mut st, real_now, stop, price, rules.tick, now_ms()).await {
-        note("liveProtectiveStopFailed", None);
-        close_unprotected(app, id, cred, &symbol, &mut st, price).await;
-    }
+    run_stop(app, id, cred, &symbol, &mut st, Some(&bot), real_now, stop, price, (rules.tick, tol)).await;
     lmgr.put(id, st);
     save(app);
+}
+
+/// A bot that is not Live but left something behind (older versions could
+/// switch it off too early). Its paper cycles are never mirrored: nothing
+/// is opened here. Its stops go once its position is gone; a position it still
+/// holds stays under its stop and is the user's to close.
+#[allow(clippy::too_many_arguments)]
+async fn finish_off(
+    app: &AppHandle,
+    id: &str,
+    cred: &crate::vault::model::ExchangeCredential,
+    symbol: &str,
+    st: &mut LiveState,
+    real: f64,
+    price: f64,
+    (tick, tol): (f64, f64),
+) {
+    if holds_leftover(st, real, tol) {
+        st.synced_qty = real;
+        app.state::<StrategyManager>().note(id, symbol, "liveMismatch", None, now_ms());
+        run_stop(app, id, cred, symbol, st, None, real, None, price, (tick, tol)).await;
+        return;
+    }
+    // Flat, or a position that is not this bot's: only its own ids go.
+    (st.synced_qty, st.last_real_qty, st.unprotected) = (0.0, 0.0, false);
+    run_stop(app, id, cred, symbol, st, None, 0.0, None, price, (tick, tol)).await;
+}
+
+/// Pure: whether the position on the symbol of a switched-off bot is one it
+/// left behind, rather than one the user opened.
+fn holds_leftover(st: &LiveState, real: f64, tol: f64) -> bool {
+    real.abs() >= tol && (st.synced_qty.abs() >= tol || st.unprotected || st.pending_check)
 }
 
 /// After a halt: when a real position is still open, a note that says so
@@ -1737,18 +2556,6 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
 fn note_open_position(note: &impl Fn(&str, Option<String>), qty: f64, tol: f64, symbol: &str) {
     if qty.abs() >= tol {
         note("liveHaltedPositionOpen", Some(format!("{} {symbol}", qty.abs())));
-    }
-}
-
-/// Best guess of the position after `step` when the account could not be
-/// read back: used only to keep a stop on it until the next pass adopts the
-/// real quantity (`pending_check`).
-fn desired_after(step: &Step, synced: f64) -> f64 {
-    match *step {
-        Step::Open { long, qty } => synced + if long { qty } else { -qty },
-        Step::Reduce { long, qty } => synced - if long { qty } else { -qty },
-        Step::Flatten { .. } => 0.0,
-        Step::Nothing | Step::Wait | Step::Withheld => synced,
     }
 }
 
@@ -1813,7 +2620,7 @@ fn live_ids(stored: &StoredLive) -> Option<std::collections::HashSet<String>> {
     let tied = stored
         .states
         .iter()
-        .filter(|(_, s)| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+        .filter(|(_, s)| needs_mirror(s))
         .map(|(id, _)| id.clone());
     Some(tied.chain(stored.unreadable.iter().cloned()).collect())
 }
@@ -1821,7 +2628,7 @@ fn live_ids(stored: &StoredLive) -> Option<std::collections::HashSet<String>> {
 pub fn locks_bot(app: &AppHandle, id: &str) -> bool {
     app.state::<StrategyLiveManager>()
         .get(id)
-        .is_some_and(|s| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+        .is_some_and(|s| needs_mirror(&s))
 }
 
 // ---------------------------------------------------------------- report
@@ -2024,7 +2831,10 @@ pub fn strategy_live_status(app: AppHandle) -> Result<Vec<LiveView>, String> {
 /// running cycle keeps its ratio (changing it mid-cycle would trade the
 /// difference at an unrelated price).
 #[tauri::command]
-pub fn strategy_end_pilot(app: AppHandle, id: String) -> Result<Vec<LiveView>, String> {
+pub async fn strategy_end_pilot(app: AppHandle, id: String) -> Result<Vec<LiveView>, String> {
+    // A mirror pass works on its own copy of the state: never beside it.
+    let smgr = app.state::<StrategyManager>();
+    let _guard = smgr.op_lock.lock().await;
     let lmgr = app.state::<StrategyLiveManager>();
     let mut st = lmgr.get(&id).ok_or_else(|| "botUnknown".to_string())?;
     st.pilot_cycles_left = 0;
@@ -2043,7 +2853,7 @@ pub fn enable_refusal(live_build: bool, cfg: &StrategyConfig, venue: &str, confi
     if !live_build {
         return Some("liveBuildDisabled".into());
     }
-    if cfg.exchange_id != "binance" || cfg.market != MarketKind::Futures || !crate::exchange::has_order_path(venue) {
+    if cfg.exchange_id != "binance" || cfg.market != MarketKind::Futures || !crate::exchange::has_order_path_in(venue, sandbox) {
         return Some("liveFuturesBinanceOnly".into());
     }
     if let Err(code) = crate::exchange::live_venue_check_in(venue, sandbox) {
@@ -2075,6 +2885,9 @@ async fn go_live_checks(
 ) -> Result<(), String> {
     let smgr = app.state::<StrategyManager>();
     let lmgr = app.state::<StrategyLiveManager>();
+    if let Some(code) = super::account_gate::live_refusal(app) {
+        return Err(code.into());
+    }
     let sandbox = crate::exchange::venue::ccxt::sandbox_from_env();
     if let Some(refusal) = enable_refusal(LIVE_TRADING_ENABLED, cfg, venue, confirmation, sandbox) {
         return Err(refusal);
@@ -2086,6 +2899,16 @@ async fn go_live_checks(
         Some(crate::vault::model::CredentialPermission::TradeOnly) => {}
         Some(_) => return Err("liveNeedsVerifiedKey".into()),
         None => return Err("liveNeedsTradeKey".into()),
+    }
+    // OKX: the key's region and the isolated go/no-go (venue::okx).
+    if let Some(code) = app.state::<VaultManager>().credential(venue).and_then(|c| app.state::<crate::exchange::ExchangeManager>().okx_live_refusal(&c)) {
+        return Err(code);
+    }
+    // The account's own settings, read (never switched): Bybit margin mode.
+    if let Some(cred) = app.state::<VaultManager>().credential(venue) {
+        if let Some(code) = app.state::<crate::exchange::ExchangeManager>().account_check_code(&cred).await {
+            return Err(code);
+        }
     }
     super::live_terms::confirmed(&super::live_terms::strategy_terms(cfg, venue), at_risk_usdt)?;
     // A paper cycle already running would be mirrored mid-way at today's
@@ -2177,6 +3000,12 @@ fn fresh_live_state(cur: LiveState, symbol: &str, venue: String) -> LiveState {
         venue,
         reduce_only_seq: None,
         min_reject_ms: None,
+        pending_close: false,
+        pending_ms: 0,
+        open_sent: None,
+        stop_sent: None,
+        prev_stop: None,
+        exit_unread_since: None,
         ..cur
     }
 }
@@ -2224,6 +3053,9 @@ pub async fn strategy_arm_live(app: AppHandle, id: String, confirmation: String,
     if is_held_by_key_reset(&app, &id) {
         return Err(HELD_BY_KEY_RESET.into());
     }
+    if let Some(code) = super::account_gate::live_refusal(&app) {
+        return Err(code.into());
+    }
     let sandbox = crate::exchange::venue::ccxt::sandbox_from_env();
     if let Some(refusal) = enable_refusal(LIVE_TRADING_ENABLED, &bot.cfg, st.venue(), &confirmation, sandbox) {
         return Err(refusal);
@@ -2235,6 +3067,16 @@ pub async fn strategy_arm_live(app: AppHandle, id: String, confirmation: String,
         Some(crate::vault::model::CredentialPermission::TradeOnly) => {}
         Some(_) => return Err("liveNeedsVerifiedKey".into()),
         None => return Err("liveNeedsTradeKey".into()),
+    }
+    // OKX: the key's region and the isolated go/no-go (venue::okx).
+    if let Some(code) = app.state::<VaultManager>().credential(st.venue()).and_then(|c| app.state::<crate::exchange::ExchangeManager>().okx_live_refusal(&c)) {
+        return Err(code);
+    }
+    // The account's own settings, read (never switched): Bybit margin mode.
+    if let Some(cred) = app.state::<VaultManager>().credential(st.venue()) {
+        if let Some(code) = app.state::<crate::exchange::ExchangeManager>().account_check_code(&cred).await {
+            return Err(code);
+        }
     }
     super::live_terms::confirmed(&super::live_terms::strategy_terms(&bot.cfg, st.venue()), at_risk_usdt)?;
     lmgr.arm(&id);
@@ -2248,6 +3090,7 @@ pub async fn strategy_arm_live(app: AppHandle, id: String, confirmation: String,
 pub async fn stop_all_live(app: &AppHandle) -> u32 {
     let smgr = app.state::<StrategyManager>();
     let lmgr = app.state::<StrategyLiveManager>();
+    let _stop = smgr.request_stop(None);
     let _guard = smgr.op_lock.lock().await;
     let mut stopped = 0;
     for id in lmgr.enabled_ids() {
@@ -2294,25 +3137,32 @@ pub async fn strategy_set_live(
         return Ok(views(&app));
     }
     if !enabled {
-        // Off only once nothing is held: the mirror is what closes it.
-        if cur.synced_qty != 0.0 || cur.last_real_qty != 0.0 || smgr.has_open_cycle(&id) && cur.enabled {
-            return Err("liveCloseFirst".into());
+        // Off only once nothing is held and every order has its answer.
+        let mut st = cur;
+        let open = st.enabled && smgr.has_open_cycle(&id);
+        if st.synced_qty != 0.0 || st.last_real_qty != 0.0 || open || st.pending_check || st.unprotected {
+            return Err(unsettled_refusal(&st, open).unwrap_or("liveCloseFirst").into());
         }
         // A stop left on the flat symbol would act on the next position
-        // anyone opens there: it goes before live is switched off.
-        if let Some(algo) = cur.stop_algo_id {
-            if LIVE_TRADING_ENABLED {
-                let cred = app.state::<VaultManager>().credential(cur.venue()).ok_or_else(|| "liveNeedsTradeKey".to_string())?;
-                app.state::<ExchangeManager>()
-                    .cancel_algo(&cred, &bot.cfg.symbol, algo)
-                    .await
-                    .map_err(|_| "liveExchangeCheckFailed".to_string())?;
+        // anyone opens there: every one of them goes before live is off.
+        if LIVE_TRADING_ENABLED && has_real_exposure(&st) {
+            let cred = app.state::<VaultManager>().credential(st.venue()).ok_or_else(|| "liveNeedsTradeKey".to_string())?;
+            run_stop(&app, &id, &cred, &bot.cfg.symbol, &mut st, None, 0.0, None, 0.0, (0.0, 0.0)).await;
+            lmgr.put(&id, st.clone());
+            save(&app);
+            if let Some(code) = unsettled_refusal(&st, false) {
+                return Err(code.into()); // not all confirmed: the next pass goes on
             }
         }
         lmgr.disarm(&id);
-        lmgr.put(&id, LiveState { enabled: false, stop_algo_id: None, stop_px: None, stop_confirmed: false, halted: None, ..cur });
+        lmgr.put(&id, LiveState { enabled: false, halted: None, ..st });
         save(&app);
         return Ok(views(&app));
+    }
+    // An earlier Live run must be settled first: switching on starts from an
+    // empty state and would forget its position, order or stop.
+    if let Some(code) = unsettled_refusal(&cur, false) {
+        return Err(code.into());
     }
     go_live_checks(&app, &id, &bot.cfg, &venue, &confirmation, at_risk_usdt).await?;
     lmgr.put(&id, fresh_live_state(cur, &bot.cfg.symbol, venue));
@@ -2329,6 +3179,23 @@ mod tests {
     const LOT: LotStep = LotStep { step: 0.001, min_qty: 0.001 };
 
     #[test]
+    fn a_bot_is_paper_only_when_that_is_known() {
+        let on = LiveState { enabled: true, ..LiveState::default() };
+        let off = LiveState::default();
+        let held = LiveState { synced_qty: 0.5, ..LiveState::default() };
+        let none = Unread::Ids(Default::default());
+        assert_eq!(mode_from(Some(&on), &none, "a"), Some(true));
+        assert_eq!(mode_from(Some(&held), &none, "a"), Some(true), "a real position still open");
+        assert_eq!(mode_from(Some(&off), &none, "a"), Some(false));
+        assert_eq!(mode_from(None, &none, "a"), Some(false), "never had a live state");
+        let some = Unread::Ids(["a".to_string()].into());
+        assert_eq!(mode_from(None, &some, "a"), None, "its state could not be read");
+        assert_eq!(mode_from(None, &some, "b"), Some(false));
+        assert_eq!(mode_from(None, &Unread::All, "b"), None, "before the states were read");
+        assert_eq!(StrategyLiveManager::default().mode_of("a"), None);
+    }
+
+    #[test]
     fn an_own_stop_fill_after_settle_paused_the_bot_is_still_the_bot_s_stop() {
         use crate::bot::strategy::{driver, model::{BotRunState, ExitReason}};
         let mut bot = driver::tests::sample_bot();
@@ -2343,8 +3210,8 @@ mod tests {
         bot.stop_pause = None;
         assert!(!own_stop_filled(true, &bot, 3));
         let fns = functions(&live_src());
-        let body = &fns.iter().find(|(n, _)| n == "sync_bot").expect("sync_bot").1;
-        assert!(body.contains("if own_exit_filled {") && body.contains("own_stop_filled(own_stop, &bot, st.seq)"));
+        let body = &fns.iter().find(|(n, _)| n == "position_left").expect("position_left").1;
+        assert!(body.contains("if own_exit_filled {") && body.contains("own_stop_filled(own_stop, bot, st.seq)"));
         // the fill is booked as the exit the stop stood for, not always Sl
         assert!(body.contains("smgr.live_stop_exit(id)") && body.contains("if own_stop { own_exit } else { ExitReason::Stop }"));
         assert!(body.contains("pause_after_stop(&mut b, own_exit,"));
@@ -2480,7 +3347,10 @@ mod tests {
             "exchange.futures_account(", "exchange.symbol_rules(", "exchange.status(", "exchange.algo_status(",
             "exchange.cancel_symbol_orders(", "exchange.hedge_mode(", "exchange.open_order_count(", "exchange.set_isolated(",
             "exchange.set_leverage(", "exchange.open_market(", "exchange.reduce_market_all(", "exchange.cancel_algo(",
+            "exchange.place_stop_own(", "exchange.stop_by_client_id(", ".cancel_symbol_orders(",
+            "exchange.reduce_market_parts(", "exchange.order_by_client_id(", "exchange.user_trades(",
             "exchange.place_protective(", "exchange.place_stop_read(", "exchange.algo_read(", ".cancel_algo(", "real_position(",
+            "exchange.move_stop(",
         ];
         let src = live_src();
         let fns = functions(&src);
@@ -2493,7 +3363,25 @@ mod tests {
         callers.dedup();
         assert_eq!(
             callers,
-            vec!["cancel_stop", "close_unprotected", "go_live_checks", "place_stop", "real_position", "stop_status", "strategy_set_live", "sync_bot"],
+            // The `LiveStops` methods (the split reads each to the end of its impl).
+            vec![
+                "book_difference",
+                "cancel_stop",
+                "clear_symbol",
+                "close_unprotected",
+                "find_stop",
+                "go_live_checks",
+                "move_stop",
+                "one_stop_slot",
+                "place_stop",
+                "place_stop_as",
+                "real_position",
+                "run_stop",
+                "settle_pending",
+                "stop_move",
+                "stop_status",
+                "sync_bot"
+            ],
             "a function that reaches the exchange was added or removed: guard it and update this list"
         );
         let body = |n: &str| fns.iter().find(|(f, _)| f == n).map(|(_, b)| b.clone()).unwrap();
@@ -2511,13 +3399,19 @@ mod tests {
         assert!(pre < all.find("vault.credential(").unwrap() && pre < all.find("sync_bot(").unwrap());
         // Helpers are reached only from guarded functions.
         for (helper, allowed) in [
-            ("keep_stop(", &["sync_bot"][..]),
-            ("close_unprotected(", &["sync_bot"][..]),
+            ("keep_stop(", &["run_stop"][..]),
+            ("close_unprotected(", &["run_stop"][..]),
+            ("run_stop(", &["sync_bot", "finish_off", "strategy_set_live"][..]),
+            ("finish_off(", &["sync_bot"][..]),
+            ("position_left(", &["sync_bot", "run_stop"][..]),
+            ("clear_symbol(", &["sync_bot", "run_stop", "position_left", "close_unprotected"][..]),
             // go_live_checks: only for a bot going live (refused while held,
             // or a new bot that holds nothing).
-            ("real_position(", &["sync_bot", "close_unprotected", "go_live_checks"][..]),
+            ("real_position(", &["sync_bot", "close_unprotected", "go_live_checks", "settle_pending", "run_stop"][..]),
+            ("settle_pending(", &["sync_bot"][..]),
+            ("book_difference(", &["settle_pending"][..]),
             // The live stop seam is built only after sync_bot's hold.
-            ("LiveStops {", &["sync_bot"][..]),
+            ("LiveStops {", &["run_stop", "position_left"][..]),
         ] {
             for (name, b) in &fns {
                 let def = format!("fn {helper}");
@@ -2529,7 +3423,7 @@ mod tests {
         }
         // strategy_set_live: the hold (and its book-only close) before the cancel.
         let set = body("strategy_set_live");
-        assert!(set.find("is_held_by_key_reset(&app, &id)").unwrap() < set.find(".cancel_algo(").unwrap());
+        assert!(set.find("is_held_by_key_reset(&app, &id)").unwrap() < set.find("run_stop(").unwrap());
         // go_live_checks only reads rules for a bot going live, which a held
         // bot cannot (strategy_set_live refuses it before).
         assert!(set.find("is_held_by_key_reset(&app, &id)").unwrap() < set.find("go_live_checks(").unwrap());
@@ -2674,13 +3568,18 @@ mod tests {
             "BTCUSDT".into(),
         );
         assert_eq!(enable_refusal(true, &cfg, "binance", "LIVE", false), None);
-        for venue in crate::exchange::venue::ccxt::CCXT_VENUES {
+        for venue in crate::exchange::orders::dry_run_venues().filter(|v| !crate::exchange::venue::caps::testnet_only(v)) {
             assert_eq!(
                 enable_refusal(true, &cfg, venue, "LIVE", false),
                 Some(format!("liveVenueNotDryRun|{venue}")),
                 "{venue}"
             );
         }
+        // Hyperliquid has an order path only on the test network.
+        assert_eq!(enable_refusal(true, &cfg, "hyperliquid", "LIVE", false), Some("liveFuturesBinanceOnly".into()));
+        assert_eq!(enable_refusal(true, &cfg, "hyperliquid", "LIVE", true), None);
+        // WOO X too: it is out of the 0.4.1 live target.
+        assert_eq!(enable_refusal(true, &cfg, "woo", "LIVE", false), Some("liveFuturesBinanceOnly".into()));
         // MEXC has no order path (price data only), sandbox or not.
         for sandbox in [false, true] {
             assert_eq!(enable_refusal(true, &cfg, "mexc", "LIVE", sandbox), Some("liveFuturesBinanceOnly".into()));
@@ -2786,6 +3685,42 @@ mod tests {
         held: RefCell<HashMap<i64, f64>>,
         /// Place answers carry no trigger (an ACK without it).
         silent_answer: Cell<bool>,
+        /// Bybit / OKX: the stop moves in one call (`StopMove::InPlace`).
+        in_place: Cell<bool>,
+        /// Bybit: one stop slot; a cancel of ANY id clears it (the venue's
+        /// own rule, with no memory of which id wrote it: an app restart).
+        slot: Cell<bool>,
+        move_errs: RefCell<Vec<XErr>>,
+        /// Binance: stops carry this app's own id. While an id rests, a
+        /// second order under it is refused.
+        own_ids: Cell<bool>,
+        by_cid: RefCell<HashMap<String, i64>>,
+        /// The next placements reach the exchange but their answer is lost.
+        lose_answers: Cell<u32>,
+        find_errs: RefCell<Vec<XErr>>,
+    }
+
+    impl FakeStops {
+        /// The ids that still rest, with their levels.
+        fn resting(&self) -> Vec<(i64, f64)> {
+            let status = self.status.borrow();
+            let mut v: Vec<(i64, f64)> = self
+                .held
+                .borrow()
+                .iter()
+                .filter(|(id, _)| matches!(status.get(id), Some(Ok(s)) if s == "NEW"))
+                .map(|(id, px)| (*id, *px))
+                .collect();
+            v.sort_by_key(|x| x.0);
+            v
+        }
+        fn clear_slot(&self) {
+            for (_, s) in self.status.borrow_mut().iter_mut() {
+                if matches!(s, Ok(x) if x == "NEW") {
+                    *s = Ok("CANCELED".into());
+                }
+            }
+        }
     }
 
     impl FakeStops {
@@ -2800,10 +3735,67 @@ mod tests {
     }
 
     impl StopVenue for FakeStops {
+        fn stop_client_id(&self, now: u64) -> Option<String> {
+            self.own_ids.get().then(|| stop_client_id("sb_abcdefgh", 1, now))
+        }
+        async fn place_stop_as(&self, long: bool, trigger: f64, cid: &str) -> Result<(i64, Option<f64>), XErr> {
+            let resting = self.by_cid.borrow().get(cid).is_some_and(|id| matches!(self.status.borrow().get(id), Some(Ok(s)) if s == "NEW"));
+            if resting {
+                self.log.borrow_mut().push(format!("duplicate {trigger}"));
+                return Err(XErr::Rejected { code: -4116, msg: "clientOrderId is duplicated".into() });
+            }
+            let placed = self.place_stop(long, trigger).await?;
+            self.by_cid.borrow_mut().insert(cid.into(), placed.0);
+            if self.lose_answers.get() > 0 {
+                self.lose_answers.set(self.lose_answers.get() - 1);
+                return Err(XErr::Unknown);
+            }
+            Ok(placed)
+        }
+        async fn find_stop(&self, cid: &str) -> Result<(i64, String, Option<f64>), XErr> {
+            self.log.borrow_mut().push("find".into());
+            if !self.find_errs.borrow().is_empty() {
+                return Err(self.find_errs.borrow_mut().remove(0));
+            }
+            let id = self.by_cid.borrow().get(cid).copied().ok_or(XErr::Rejected { code: -2013, msg: "Order does not exist.".into() })?;
+            let s = self.status.borrow().get(&id).cloned().expect("known")?;
+            Ok((id, s, self.held.borrow().get(&id).copied()))
+        }
+        fn stop_move(&self) -> StopMove {
+            if self.in_place.get() {
+                StopMove::InPlace
+            } else {
+                StopMove::StopBeside
+            }
+        }
+        fn one_stop_slot(&self) -> bool {
+            self.slot.get()
+        }
+        async fn move_stop(&self, algo: i64, trigger: f64) -> Result<(i64, Option<f64>), XErr> {
+            self.log.borrow_mut().push(format!("move {algo} {trigger}"));
+            if !self.move_errs.borrow().is_empty() {
+                return Err(self.move_errs.borrow_mut().remove(0));
+            }
+            if self.slot.get() {
+                // Bybit: the slot takes the new level under a new id.
+                self.clear_slot();
+                let id = self.next_id.get() + 1;
+                self.next_id.set(id);
+                self.status.borrow_mut().insert(id, Ok("NEW".into()));
+                self.held.borrow_mut().insert(id, trigger);
+                return Ok((id, Some(trigger)));
+            }
+            // OKX: the same algo, amended.
+            self.held.borrow_mut().insert(algo, trigger);
+            Ok((algo, Some(trigger)))
+        }
         async fn place_stop(&self, long: bool, trigger: f64) -> Result<(i64, Option<f64>), XErr> {
             self.log.borrow_mut().push(format!("place {long} {trigger}"));
             if !self.place_errs.borrow().is_empty() {
                 return Err(self.place_errs.borrow_mut().remove(0));
+            }
+            if self.slot.get() {
+                self.clear_slot();
             }
             let id = self.next_id.get() + 1;
             self.next_id.set(id);
@@ -2816,6 +3808,9 @@ mod tests {
             self.log.borrow_mut().push(format!("cancel {algo}"));
             if let Some(e) = self.cancel_err.borrow_mut().remove(&algo) {
                 return Err(e);
+            }
+            if self.slot.get() {
+                self.clear_slot();
             }
             self.status.borrow_mut().insert(algo, Ok("CANCELED".into()));
             Ok(())
@@ -2869,6 +3864,20 @@ mod tests {
         assert_eq!(st.stop_algo_id, Some(101), "{:?}", fake.calls());
         assert_eq!(fake.calls().len(), 1);
         assert!(fake.calls()[0].starts_with("place true "), "{:?}", fake.calls());
+    }
+
+    // OKX keeps one full-position stop: a placement beside it moves it in
+    // place and answers with the same id, which must never be cancelled.
+    #[test]
+    fn a_stop_moved_in_place_keeps_its_id_and_is_not_cancelled() {
+        let fake = FakeStops::new();
+        fake.next_id.set(6);
+        let mut st = protected(7, 95.0);
+        let out = run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000));
+        assert!(matches!(out, StopOutcome::Ok));
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(7), Some(97.0)));
+        assert_eq!(fake.calls(), vec!["place true 97"], "no cancel of the moved stop");
+        assert!(st.stale_stops.is_empty());
     }
 
     // H1: the user cancelled the stop in the Binance app. The minute check
@@ -2978,6 +3987,272 @@ mod tests {
         assert_eq!(st.stop_algo_id, None);
     }
 
+    // M8: the move was sent and its reply lost. The old stop stays (never
+    // cancelled on an unknown outcome), nothing more is sent this pass, and
+    // the outcome says so for the note.
+    #[test]
+    fn a_stop_move_with_a_lost_reply_keeps_the_old_stop_and_says_so() {
+        let fake = FakeStops::new();
+        fake.place_errs.borrow_mut().push(XErr::Unknown);
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Unconfirmed);
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(7), Some(95.0)));
+        assert_eq!(fake.calls(), vec!["place true 97".to_string()], "no cancel, no second placement");
+        // In place (Bybit / OKX): the old stop still rests.
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(7, 95.0);
+        fake.move_errs.borrow_mut().push(XErr::Unknown);
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Unconfirmed);
+        assert_eq!(st.stop_algo_id, Some(7));
+        assert!(!fake.calls().iter().any(|c| c.starts_with("place") || c.starts_with("cancel")), "{:?}", fake.calls());
+    }
+
+    // Bybit after an app restart: the state still lists the stop a move
+    // replaced (its cancel never confirmed) and the venue layer no longer
+    // knows which id wrote the slot. Before 0.4.1 that cancel wrote "0"
+    // into the slot and deleted the current stop.
+    #[test]
+    fn a_bybit_restart_mid_cycle_leaves_exactly_one_stop_after_a_move() {
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.slot.set(true);
+        fake.status.borrow_mut().insert(7, Ok("CANCELED".into()));
+        fake.status.borrow_mut().insert(8, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(8, 96.0);
+        // Persisted before the restart: current 8 at 96, superseded 7.
+        let saved = LiveState { stale_stops: vec![7], ..protected(8, 96.0) };
+        let mut st: LiveState = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        run(keep_stop(&fake, &mut st, 0.01, Some(96.0), 100.0, 0.1, STOP_CHECK_MS));
+        assert!(st.stale_stops.is_empty());
+        assert!(!fake.calls().iter().any(|c| c.starts_with("cancel")), "a superseded Bybit id is never cancelled: {:?}", fake.calls());
+        assert_eq!(fake.resting(), vec![(8, 96.0)]);
+        // The move: one trading-stop call, nothing cancelled.
+        let out = run(keep_stop(&fake, &mut st, 0.01, Some(98.0), 100.0, 0.1, STOP_CHECK_MS + 1_000));
+        assert_eq!(out, StopOutcome::Ok);
+        assert_eq!(fake.resting(), vec![(101, 98.0)], "{:?}", fake.calls());
+        assert_eq!((st.stop_algo_id, st.stop_px, st.stop_confirmed), (Some(101), Some(98.0), true));
+        assert!(!fake.calls().iter().any(|c| c.starts_with("cancel") || c.starts_with("place")), "{:?}", fake.calls());
+        // The old path (place beside, cancel the old id) on a slot that does
+        // not remember: the cancel clears the new stop.
+        let fake = FakeStops::new();
+        fake.slot.set(true);
+        fake.status.borrow_mut().insert(8, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(8, 96.0);
+        let mut st = protected(8, 96.0);
+        run(keep_stop(&fake, &mut st, 0.01, Some(98.0), 100.0, 0.1, 1_000));
+        assert!(fake.resting().is_empty(), "place-then-cancel on one slot leaves nothing: {:?}", fake.calls());
+    }
+
+    // OKX: one whole-position algo per position. The move is one amend of
+    // that algo; at no call is the position without a stop.
+    #[test]
+    fn an_okx_move_amends_the_one_algo_and_never_leaves_a_gap() {
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(7, 95.0);
+        let mut st = LiveState { stale_stops: vec![7], ..protected(7, 95.0) };
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Ok);
+        assert_eq!(fake.calls(), vec!["move 7 97"], "the current id is never cancelled as stale");
+        assert_eq!(fake.resting(), vec![(7, 97.0)]);
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(7), Some(97.0)));
+        // A refused amend: the old algo is read back at once and still
+        // protects at its level; the move is retried next pass.
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(7, 95.0);
+        fake.move_errs.borrow_mut().push(XErr::Rejected { code: 51000, msg: "amend refused".into() });
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Ok);
+        assert_eq!(fake.calls(), vec!["move 7 97", "status 7"]);
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(7), Some(95.0)));
+        run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 2_000));
+        assert_eq!(fake.resting(), vec![(7, 97.0)]);
+        // A failed amend and the algo is gone (fired, or cancelled by the
+        // user): a new one at the new level; if that fails, Unprotected.
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.status.borrow_mut().insert(7, Ok("CANCELED".into()));
+        fake.move_errs.borrow_mut().push(XErr::Rejected { code: 51000, msg: "x".into() });
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Ok);
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(101), Some(97.0)));
+        let fake = FakeStops::new();
+        fake.in_place.set(true);
+        fake.status.borrow_mut().insert(7, Ok("CANCELED".into()));
+        fake.move_errs.borrow_mut().push(XErr::NetworkUnavailable);
+        fake.place_errs.borrow_mut().push(XErr::Rejected { code: 0, msg: "x".into() });
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Unprotected);
+        assert_eq!(st.stop_algo_id, None);
+    }
+
+    fn binance_fake() -> FakeStops {
+        let fake = FakeStops::new();
+        fake.own_ids.set(true);
+        fake
+    }
+
+    // F2: the move landed, its answer was lost and the lookup failed too. The
+    // next pass finds it by its id, takes it over and cancels the old one:
+    // one stop is left, never an unknown second one.
+    #[test]
+    fn a_stop_that_landed_without_an_answer_is_found_and_no_orphan_is_left() {
+        let fake = binance_fake();
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(7, 95.0);
+        fake.lose_answers.set(1);
+        fake.find_errs.borrow_mut().push(XErr::RateLimited);
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Unconfirmed);
+        assert_eq!(st.stop_algo_id, Some(7), "the old one still protects");
+        assert!(has_real_exposure(&LiveState { stop_sent: st.stop_sent.clone(), ..LiveState::default() }));
+        // Kept over a restart.
+        let mut st: LiveState = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(98.0), 100.0, 0.1, 6_000)), StopOutcome::Ok);
+        assert_eq!(fake.resting(), vec![(102, 98.0)], "{:?}", fake.calls());
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(102), Some(98.0)));
+        assert!(st.stop_sent.is_none() && st.stale_stops.is_empty());
+        // The cycle ends before the lookup worked: the stop goes with it.
+        let fake = binance_fake();
+        fake.lose_answers.set(1);
+        fake.find_errs.borrow_mut().push(XErr::RateLimited);
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        let mut st = protected(7, 95.0);
+        run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000));
+        run(keep_stop(&fake, &mut st, 0.0, None, 100.0, 0.1, 6_000));
+        assert!(fake.resting().is_empty(), "{:?}", fake.calls());
+        assert!(!has_real_exposure(&LiveState { synced_qty: 0.0, ..st }));
+    }
+
+    #[test]
+    fn a_lost_stop_that_arrives_late_is_never_doubled() {
+        let fake = binance_fake();
+        fake.status.borrow_mut().insert(7, Ok("NEW".into()));
+        fake.place_errs.borrow_mut().push(XErr::Unknown);
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Unconfirmed);
+        let cid = st.stop_sent.clone().expect("kept").client_id;
+        // It arrives after the lookup of the next pass: the resend is
+        // refused as a duplicate and the one that rests is taken over.
+        let late = fake.next_id.get() + 1;
+        fake.next_id.set(late);
+        fake.status.borrow_mut().insert(late, Ok("NEW".into()));
+        fake.held.borrow_mut().insert(late, 97.0);
+        fake.by_cid.borrow_mut().insert(cid, late);
+        fake.find_errs.borrow_mut().push(XErr::Rejected { code: -2013, msg: "x".into() });
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(98.0), 100.0, 0.1, 6_000)), StopOutcome::Ok);
+        assert_eq!(fake.resting(), vec![(late, 97.0)], "{:?}", fake.calls());
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(late), Some(97.0)), "moved to 98 on the next pass");
+        // Ruled out only once it is too old to arrive.
+        let fake = binance_fake();
+        let mut st = LiveState { stop_sent: Some(StopSent { client_id: "x".into(), sent_ms: 1_000, trigger: 97.0 }), ..LiveState::default() };
+        run(keep_stop(&fake, &mut st, 0.0, None, 100.0, 0.1, 2_000));
+        assert!(st.stop_sent.is_some(), "it may still arrive");
+        run(keep_stop(&fake, &mut st, 0.0, None, 100.0, 0.1, 1_000 + LATE_ORDER_MS));
+        assert!(st.stop_sent.is_none());
+    }
+
+    // F3: one timeout or rate limit on the first stop must not sell the
+    // position that was just opened.
+    #[test]
+    fn a_first_stop_survives_a_brief_error() {
+        let bare = || LiveState { enabled: true, synced_qty: 0.01, ..LiveState::default() };
+        for e in [XErr::NetworkUnavailable, XErr::RateLimited, XErr::Unknown] {
+            let fake = binance_fake();
+            fake.place_errs.borrow_mut().push(e.clone());
+            let mut st = bare();
+            assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(95.0), 100.0, 0.1, 1_000)), StopOutcome::Ok, "{e:?}");
+            assert_eq!(fake.resting(), vec![(101, 95.0)]);
+            assert!(st.stop_sent.is_none());
+        }
+        // Binance took it and the answer was lost: found, not sent twice.
+        let fake = binance_fake();
+        fake.lose_answers.set(1);
+        let mut st = bare();
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(95.0), 100.0, 0.1, 1_000)), StopOutcome::Ok);
+        assert_eq!(fake.calls(), vec!["place true 95", "find"]);
+        assert_eq!((st.stop_algo_id, st.stop_px), (Some(101), Some(95.0)));
+        // Still failing after every try: unprotected, and an id that may rest is kept.
+        let fake = binance_fake();
+        fake.place_errs.borrow_mut().extend([XErr::Unknown, XErr::Unknown, XErr::Unknown]);
+        let mut st = bare();
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(95.0), 100.0, 0.1, 1_000)), StopOutcome::Unprotected);
+        assert!(st.stop_sent.is_some());
+        // A refusal is final at once.
+        let fake = binance_fake();
+        fake.place_errs.borrow_mut().push(XErr::Rejected { code: -2021, msg: "would trigger".into() });
+        assert_eq!(run(keep_stop(&fake, &mut bare(), 0.01, Some(95.0), 100.0, 0.1, 1_000)), StopOutcome::Unprotected);
+        assert_eq!(fake.calls().len(), 1);
+    }
+
+    // A key refused while the stop is moved: the old stop is not touched.
+    #[test]
+    fn a_refused_key_never_cancels_the_old_stop() {
+        let fake = binance_fake();
+        fake.place_errs.borrow_mut().push(XErr::InvalidCredentials { code: -2015, msg: "x".into() });
+        let mut st = protected(7, 95.0);
+        assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(97.0), 100.0, 0.1, 1_000)), StopOutcome::Ok);
+        assert_eq!((st.stop_algo_id, fake.calls()), (Some(7), vec!["place true 97".to_string()]));
+    }
+
+    // F10: a stop that fired after the position was read is not a missing one.
+    #[test]
+    fn a_stop_that_fired_is_not_placed_again() {
+        for s in ["TRIGGERED", "FINISHED"] {
+            let fake = FakeStops::new();
+            fake.status.borrow_mut().insert(7, Ok(s.into()));
+            let mut st = protected(7, 95.0);
+            assert_eq!(run(keep_stop(&fake, &mut st, 0.01, Some(95.0), 100.0, 0.1, STOP_CHECK_MS)), StopOutcome::Fired);
+            assert_eq!(fake.calls(), vec!["status 7"]);
+            assert_eq!(st.stop_algo_id, Some(7), "kept: it tells who closed the position");
+        }
+    }
+
+    // F10: a status read that failed is not "somebody else closed it".
+    #[test]
+    fn an_exit_waits_for_an_unread_stop_and_knows_a_replaced_one() {
+        let with = |s: Result<String, XErr>| {
+            let fake = binance_fake();
+            fake.status.borrow_mut().insert(7, s);
+            fake
+        };
+        let st = protected(7, 95.0);
+        assert_eq!(run(who_closed(&with(Ok("FINISHED".into())), &st)), Closer::OwnStop(Some(95.0)));
+        assert_eq!(run(who_closed(&with(Ok("NEW".into())), &st)), Closer::Outside);
+        assert_eq!(run(who_closed(&with(Err(XErr::RateLimited)), &st)), Closer::Unread);
+        assert_eq!(run(who_closed(&with(Err(XErr::Rejected { code: -2013, msg: "x".into() })), &st)), Closer::Outside);
+        // The old stop fired while its replacement went on.
+        let fake = with(Ok("FINISHED".into()));
+        fake.status.borrow_mut().insert(8, Ok("NEW".into()));
+        let moved = LiveState { prev_stop: Some(PrevStop { id: 7, px: 95.0 }), ..protected(8, 97.0) };
+        assert_eq!(run(who_closed(&fake, &moved)), Closer::OwnStop(Some(95.0)));
+    }
+
+    #[test]
+    fn stop_ids_fit_binance_and_read_as_this_app_s() {
+        use crate::exchange::providers::binance_income::{client_id_owner, ClientIdOwner};
+        let id = stop_client_id("sb_abcdefghijkl", u32::MAX, 1_792_000_000_000);
+        assert!(id.len() <= 36, "{id}");
+        assert_eq!(client_id_owner(&id), ClientIdOwner::App);
+        assert_eq!(stop_client_id("sb_abcdefghijkl", 3, 17), "asefghijkl-3-17");
+    }
+
+    #[test]
+    fn each_venue_moves_its_stop_its_own_way() {
+        assert_eq!(venue_stop_move("binance"), StopMove::StopBeside);
+        assert_eq!(venue_stop_move("bybit"), StopMove::InPlace);
+        assert_eq!(venue_stop_move("okx"), StopMove::InPlace);
+        assert_eq!(venue_stop_move("gate"), StopMove::PlaceThenCancel);
+        assert_eq!(venue_stop_move("nope"), StopMove::StopBeside);
+        assert!(crate::exchange::venue::caps::one_stop_slot("bybit"));
+        assert!(!crate::exchange::venue::caps::one_stop_slot("okx"));
+    }
+
     #[test]
     fn stop_statuses_and_errors_that_mean_gone() {
         for s in ["CANCELED", "EXPIRED", "REJECTED", "FINISHED", "TRIGGERED"] {
@@ -3016,6 +4291,162 @@ mod tests {
 
     // M2 (owner's option a): a stopped live bot sends no opening order; its
     // open position is only reduced or closed.
+    // F1: a safety order's position read failed and the exchange stop closed
+    // everything before the next pass. The zero is an exit, not an answer.
+    #[test]
+    fn a_position_that_left_while_an_order_was_pending_is_never_bought_back() {
+        let tol = 0.0005;
+        let fill = OpenFate::Filled(OrderFill { order_id: 1, avg_price: 100.0, executed_qty: 1.0 });
+        assert!(left_while_pending(3.0, false, 0.0, tol, &OpenFate::NoOrder), "held 3, now flat");
+        assert!(left_while_pending(-3.0, false, 0.0, tol, &OpenFate::Unsettled), "a short too");
+        assert!(left_while_pending(0.0, false, 0.0, tol, &fill), "the first order filled and is gone again");
+        assert!(!left_while_pending(3.0, true, 0.0, tol, &OpenFate::NoOrder), "the pending close ended flat");
+        assert!(!left_while_pending(0.0, false, 0.0, tol, &OpenFate::NotFilled), "nothing was ever held");
+        assert!(!left_while_pending(3.0, false, 5.0, tol, &OpenFate::NoOrder), "the order filled: adopted");
+        // What adopting the zero would have sent.
+        assert_eq!(plan_step(0.0, 3.0, LOT, 100.0, 5.0), Step::Open { long: true, qty: 3.0 });
+        let fns = functions(&live_src());
+        let body = &fns.iter().find(|(n, _)| n == "sync_bot").expect("sync_bot").1;
+        assert!(body.find("settle_pending(").unwrap() < body.find("(real - st.synced_qty).abs() > tol").unwrap());
+        assert!(body.contains("left_while_pending(held, closing, q, tol,"), "the read after sending too");
+    }
+
+    #[test]
+    fn an_unanswered_opening_order_is_settled_by_its_client_id() {
+        let gone = || Err(XErr::Rejected { code: -2013, msg: "Order does not exist.".into() });
+        let state = |s: &str, fill| Ok(OrderState { status: s.into(), fill });
+        let f = OrderFill { order_id: 9, avg_price: 100.0, executed_qty: 2.0 };
+        assert_eq!(open_fate(state("FILLED", Some(f)), 0), OpenFate::Filled(f));
+        assert_eq!(open_fate(state("EXPIRED", Some(f)), 0), OpenFate::Filled(f), "part of it filled");
+        assert_eq!(open_fate(state("EXPIRED", None), 0), OpenFate::NotFilled);
+        assert_eq!(open_fate(state("NEW", None), 0), OpenFate::Unsettled);
+        assert_eq!(open_fate(gone(), 5_000), OpenFate::Unsettled, "it may still arrive");
+        assert_eq!(open_fate(gone(), LATE_ORDER_MS), OpenFate::NotFilled);
+        assert_eq!(open_fate(Err(XErr::RateLimited), LATE_ORDER_MS), OpenFate::Unsettled, "no answer is not a no");
+        assert_eq!(open_fate(Err(XErr::RateLimited), LOOKUP_GIVE_UP_MS), OpenFate::NotFilled);
+    }
+
+    // F13: a safety order of 2 filled without an answer. Its row is written
+    // when the position is adopted, so the cycle nets to zero at the close.
+    #[test]
+    fn an_adopted_quantity_is_booked_so_the_cycle_has_a_result() {
+        let mut rows = vec![(4, 1.0, 100.0)];
+        let diff = unbooked(1.0, 3.0, 0.0005).expect("2 without a fill");
+        assert_eq!(diff, 2.0);
+        assert_eq!(unbooked(3.0, 3.0, 0.0005), None);
+        rows.push((4, -3.0, 110.0));
+        assert_eq!(summarize(&rows).0, 0.0, "without the row the cycle never nets and has no result");
+        rows.push((4, diff, 90.0));
+        assert!((summarize(&rows).0 - 50.0).abs() < 1e-9);
+        let t = |side, price, qty| UserTrade { id: 1, order_id: 1, side, price, qty, commission: 0.0, commission_asset: "USDT".into(), time: 1 };
+        let trades = [t(Side::Buy, 90.0, 1.0), t(Side::Buy, 92.0, 1.0), t(Side::Sell, 200.0, 5.0)];
+        assert_eq!(side_price(&trades, true), Some(91.0));
+        assert_eq!(side_price(&trades[..2], false), None);
+    }
+
+    // F4: a flat bot whose old stop could not be cancelled, or whose order
+    // has no answer, is not finished.
+    #[test]
+    fn a_bot_with_a_leftover_stop_is_still_visited_and_locked() {
+        let base = LiveState::default();
+        assert!(!needs_mirror(&base));
+        let left = [
+            LiveState { stop_algo_id: Some(7), ..base.clone() },
+            LiveState { stale_stops: vec![7], ..base.clone() },
+            LiveState { pending_check: true, ..base.clone() },
+            LiveState { unprotected: true, ..base.clone() },
+            LiveState { stop_sent: Some(StopSent { client_id: "x".into(), sent_ms: 1, trigger: 1.0 }), ..base.clone() },
+        ];
+        for st in &left {
+            assert!(needs_mirror(st), "{st:?}");
+            // F5: neither switched off nor on over it.
+            assert_eq!(unsettled_refusal(st, false), Some("liveOffPending"), "{st:?}");
+        }
+        assert_eq!(unsettled_refusal(&base, false), None);
+        assert_eq!(unsettled_refusal(&base, true), Some("liveCloseFirst"));
+        assert_eq!(unsettled_refusal(&LiveState { synced_qty: 0.1, stale_stops: vec![7], ..base.clone() }, false), Some("liveCloseFirst"));
+        // Every place that asks uses the one rule.
+        let fns = functions(&live_src());
+        for f in ["sync_all", "has_exposure", "owns_symbol", "live_ids", "locks_bot"] {
+            let body = &fns.iter().find(|(n, _)| n == f).expect(f).1;
+            assert!(body.contains("needs_mirror"), "{f}");
+        }
+    }
+
+    // F4: a switched-off bot trades on paper; the visit must not mirror it.
+    #[test]
+    fn a_switched_off_bot_is_cleaned_up_and_never_mirrored() {
+        let fns = functions(&live_src());
+        let body = |n: &str| fns.iter().find(|(f, _)| f == n).expect("fn").1.clone();
+        let sync = body("sync_bot");
+        assert!(sync.find("if !st.enabled {").unwrap() < sync.find("plan_step(").unwrap());
+        for order in ["open_market(", "reduce_market"] {
+            assert!(!body("finish_off").contains(order), "{order}");
+        }
+        let off = LiveState::default();
+        assert!(!holds_leftover(&LiveState { stale_stops: vec![7], ..off.clone() }, 1.0, 0.1), "the user's own position");
+        assert!(holds_leftover(&LiveState { synced_qty: 1.0, ..off.clone() }, 1.0, 0.1));
+        assert!(!holds_leftover(&LiveState { synced_qty: 1.0, ..off }, 0.0, 0.1));
+    }
+
+    // F5: an old stop that could not be cancelled stays on record.
+    #[test]
+    fn switching_off_cancels_every_stop_or_refuses() {
+        let fake = FakeStops::new();
+        fake.status.borrow_mut().insert(5, Ok("CANCELED".into()));
+        fake.status.borrow_mut().insert(7, Ok("CANCELED".into()));
+        let mut st = LiveState { enabled: true, stale_stops: vec![5], ..protected(7, 95.0) };
+        st.synced_qty = 0.0;
+        run(keep_stop(&fake, &mut st, 0.0, None, 0.0, 0.0, 1));
+        assert_eq!(unsettled_refusal(&st, false), None, "{st:?}");
+        let fake = FakeStops::new();
+        fake.status.borrow_mut().insert(5, Err(XErr::NetworkUnavailable));
+        fake.cancel_err.borrow_mut().insert(5, XErr::NetworkUnavailable);
+        let mut st = LiveState { enabled: true, stale_stops: vec![5], ..LiveState::default() };
+        run(keep_stop(&fake, &mut st, 0.0, None, 0.0, 0.0, 1));
+        assert_eq!((st.stale_stops.clone(), unsettled_refusal(&st, false)), (vec![5], Some("liveOffPending")));
+        let fns = functions(&live_src());
+        let set = &fns.iter().find(|(n, _)| n == "strategy_set_live").expect("set").1;
+        assert!(set.find("run_stop(").unwrap() < set.find("lmgr.disarm(").unwrap());
+        assert!(set.find("unsettled_refusal(&cur").unwrap() < set.find("fresh_live_state(").unwrap());
+    }
+
+    // F8: the lock is taken per bot, and a stop that waits for it already
+    // keeps further opening orders back.
+    #[test]
+    fn a_waiting_stop_holds_the_next_order_and_waits_for_one_bot_only() {
+        let fns = functions(&live_src());
+        let body = |n: &str| fns.iter().find(|(f, _)| f == n).expect("fn").1.clone();
+        let all = body("sync_all");
+        assert!(all.find("for id in ids").unwrap() < all.find("op_lock.lock()").unwrap());
+        assert!(all.find("op_lock.lock()").unwrap() < all.rfind("needs_mirror(").unwrap(), "read again under the lock");
+        let sync = body("sync_bot");
+        let parts = sync.find("for part in parts").unwrap();
+        assert!(sync[parts..].find("stop_requested(id)").unwrap() < sync[parts..].find("open_market(").unwrap());
+        let mgr = StrategyManager::new();
+        assert!(!mgr.stop_requested("a"));
+        {
+            let _one = mgr.request_stop(Some("a"));
+            assert!(mgr.stop_requested("a") && !mgr.stop_requested("b"));
+            let _all = mgr.request_stop(None);
+            {
+                let _again = mgr.request_stop(Some("a"));
+            }
+            assert!(mgr.stop_requested("a") && mgr.stop_requested("b"), "one command ending does not end another");
+        }
+        assert!(!mgr.stop_requested("a") && !mgr.stop_requested("b"));
+    }
+
+    #[test]
+    fn the_new_state_fields_default_and_stay_out_of_an_untouched_state() {
+        let v = serde_json::to_value(LiveState::default()).unwrap();
+        for k in ["pendingClose", "pendingMs", "openSent", "stopSent", "prevStop", "exitUnreadSince"] {
+            assert!(v.get(k).is_none(), "{k}");
+        }
+        let old: LiveState = serde_json::from_value(v).unwrap();
+        assert_eq!(old, LiveState::default());
+    }
+
     #[test]
     fn a_stopped_live_bot_sends_no_opens() {
         let open = Step::Open { long: true, qty: 0.01 };

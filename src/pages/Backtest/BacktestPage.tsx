@@ -54,7 +54,9 @@ import {
   type StrategyConfig,
   type StrategyKind,
 } from "@/lib/ipc/strategy/strategy";
-import { backtestErrorText, sideText, strategyErrorText, strategyNoteText } from "@/lib/strategyText";
+import { AccountAction, SignInLine } from "@/components/Membership/SignInLine/SignInLine";
+import { needsSignIn } from "@/lib/signIn";
+import { backtestErrorText, presetIdName, sideText, strategyErrorText, strategyNoteText } from "@/lib/strategyText";
 import { EquityChart } from "@/pages/Bots/strategy/EquityChart";
 import { Segmented } from "@/pages/Bots/strategy/formControls";
 import { matchesPreset, StrategyForm, type FormPreview } from "@/pages/Bots/strategy/StrategyForm";
@@ -379,23 +381,24 @@ export function BacktestPage() {
       crumbs={crumbs}
       wideLeft
       primary={
-        <Button
-          size="sm"
-          disabled={!canRun}
-          disabledReason={
-            !signedIn
-              ? t("backtest.signInRequired")
-              : budgetShort && windowMin !== null
+        // Signed out the run needs a session: the line below offers it.
+        signedIn ? (
+          <Button
+            size="sm"
+            disabled={!canRun}
+            disabledReason={
+              budgetShort && windowMin !== null
                 ? t("strategy.budgetFloor.minShort", { min: formatNumber(windowMin, locale, { maximumFractionDigits: 2 }) })
                 : undefined
-          }
-          tooltipPlacement="bottom"
-          tooltipAlign="end"
-          aria-busy={running || undefined}
-          onClick={() => void run()}
-        >
-          {runLabel}
-        </Button>
+            }
+            tooltipPlacement="bottom"
+            tooltipAlign="end"
+            aria-busy={running || undefined}
+            onClick={() => void run()}
+          >
+            {runLabel}
+          </Button>
+        ) : null
       }
       left={
         <>
@@ -544,7 +547,7 @@ export function BacktestPage() {
         ]}
       />
       {!signedIn ? (
-        <EmptyState tone="pending" title={t("backtest.signInRequired")} detail={t("backtest.signInDetail")} />
+        <SignInLine>{t("membership.needs.backtest")}</SignInLine>
       ) : null}
       {runError ? (
         notAvailable ? (
@@ -552,6 +555,7 @@ export function BacktestPage() {
         ) : (
           <p className="ae-banner" data-tone="danger" role="alert">
             {backtestErrorText(t, runError)}
+            {needsSignIn(runError) && !signedIn ? <AccountAction /> : null}
           </p>
         )
       ) : null}
@@ -693,7 +697,7 @@ export function BacktestReportPage({ runId }: { runId: string }) {
     { label: t("table.side"), value: sideText(t, cfg.side) },
     { label: t("table.leverage"), value: `${cfg.leverage}x` },
     { label: t("strategy.field.budget"), value: usdt(cfg.budget) },
-    ...(cfg.presetId ? [{ label: t("strategy.detail.preset"), value: cfg.presetId }] : []),
+    ...(cfg.presetId ? [{ label: t("strategy.detail.preset"), value: presetIdName(t, cfg.presetId) }] : []),
   ];
 
   type Cycle = (typeof r.cycles)[number];

@@ -6,7 +6,12 @@
 
 import type { CredentialMeta } from "@/lib/ipc/vault/vault";
 
-export const ORDER_VENUES = ["binance", "bybit", "okx", "bitget", "gate", "bingx", "woo", "deribit"] as const;
+/**
+ * Rust's order venues (`caps::VENUES`). Hyperliquid and WOO X have an order
+ * path only on the TESTNET build or the venue sandbox (`caps::TESTNET_ONLY`);
+ * elsewhere Rust refuses their keys, so they never appear among keyed venues.
+ */
+export const ORDER_VENUES = ["binance", "bybit", "okx", "bitget", "gate", "bingx", "woo", "deribit", "hyperliquid"] as const;
 
 /**
  * Venues whose order path passed an end-to-end run on the exchange's own

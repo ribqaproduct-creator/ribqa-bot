@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button/Button";
 import { Panel } from "@/components/ui/Panel/Panel";
@@ -9,6 +9,7 @@ import type { AddCredentialInput, CredentialPermission, KeyType } from "@/lib/ip
 import { venueNotDryRun } from "@/lib/venues";
 import { ED25519_EXCHANGES, Ed25519Setup, KeyTypeSwitch } from "../Ed25519Setup/Ed25519Setup";
 import { MAX_LABEL_CHARS } from "../KeyList/KeyList";
+import { OkxRegionField, okxRegionAccepted } from "../OkxRegion/OkxRegion";
 import "./AddKeyForm.css";
 
 interface AddKeyFormProps {
@@ -32,6 +33,8 @@ const EMPTY = {
   apiKey: "",
   apiSecret: "",
   passphrase: "",
+  /** OKX only: the site the key was made on; empty until picked. */
+  region: "",
   // Withdraw-enabled keys are refused by the vault, so there is nothing to
   // declare: every key is trade-only.
   permission: "tradeOnly" as CredentialPermission,
@@ -44,6 +47,8 @@ export function AddKeyForm({ onAdd, busy, error, onCancel }: AddKeyFormProps) {
   const [keyType, setKeyType] = useState<KeyType>("hmac");
   const [edReady, setEdReady] = useState(false);
   const catalog = useExchangeCatalog(t("common.exchangeListFailed"));
+  const agentHintId = useId();
+  const keyHelpId = useId();
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -54,10 +59,25 @@ export function AddKeyForm({ onAdd, busy, error, onCancel }: AddKeyFormProps) {
   // The catalog must have loaded: the exchange picker IS the catalog.
   const orders = catalog.exchanges?.find((x) => x.id === form.exchangeId)?.venue?.orders;
   const needsPassphrase = orders?.keyFields === "keySecretPassphrase";
+  // Hyperliquid: the account's wallet address and an approved API wallet's
+  // private key; no passphrase.
+  const wallet = orders?.keyFields === "walletAgentKey";
   const ed25519 = keyType === "ed25519" && ED25519_EXCHANGES.has(form.exchangeId);
   const secretOk = ed25519 ? edReady : Boolean(form.apiSecret.trim());
+  const okx = form.exchangeId === "okx";
+  /** The venue's own names for the permissions to tick, where we have them (`vault.keyPermissions.*`). */
+  const permissionsHelp = t(`vault.keyPermissions.${form.exchangeId}`, { defaultValue: "" });
+  /** When the venue retires a key on its own (`vault.keyExpiry.*`), where its docs say so. */
+  const expiryHelp = t(`vault.keyExpiry.${form.exchangeId}`, { defaultValue: "" });
+  // A passphrase is the user's own string: sent exactly as typed (a space
+  // trimmed away would fail the key on OKX).
   const canSubmit =
-    form.apiKey.trim() && secretOk && (ed25519 || !needsPassphrase || form.passphrase.trim()) && !busy && catalog.exchanges !== null;
+    form.apiKey.trim() &&
+    secretOk &&
+    (ed25519 || !needsPassphrase || form.passphrase !== "") &&
+    (!okx || okxRegionAccepted(form.region)) &&
+    !busy &&
+    catalog.exchanges !== null;
 
   const exchangeName = catalogName(form.exchangeId, catalog.exchanges);
 
@@ -70,9 +90,10 @@ export function AddKeyForm({ onAdd, busy, error, onCancel }: AddKeyFormProps) {
         label: form.label.trim() || exchangeName,
         apiKey: form.apiKey.trim(),
         apiSecret: ed25519 ? "" : form.apiSecret.trim(),
-        passphrase: ed25519 ? undefined : form.passphrase.trim() || undefined,
+        passphrase: ed25519 || !needsPassphrase ? undefined : form.passphrase,
         permission: form.permission,
         keyType: ed25519 ? "ed25519" : "hmac",
+        ...(okx ? { region: form.region } : {}),
       });
       setForm(EMPTY);
       setKeyType("hmac");
@@ -120,39 +141,55 @@ export function AddKeyForm({ onAdd, busy, error, onCancel }: AddKeyFormProps) {
           />
         </div>
 
+        {okx ? <OkxRegionField value={form.region} onChange={(r) => set("region", r)} disabled={busy} /> : null}
+
         {ED25519_EXCHANGES.has(form.exchangeId) ? <KeyTypeSwitch value={keyType} onChange={setKeyType} disabled={busy} /> : null}
         {ed25519 ? <Ed25519Setup busy={busy} onReady={setEdReady} /> : null}
 
         <TextField
-          label={`${t("vault.apiKey")} *`}
+          label={`${t(wallet ? "vault.walletAddress" : "vault.apiKey")} *`}
           autoComplete="off"
           spellCheck={false}
           value={form.apiKey}
           onChange={(e) => set("apiKey", e.target.value)}
           disabled={busy || (ed25519 && !edReady)}
+          aria-describedby={keyHelpId}
         />
         {ed25519 ? null : (
           <>
             <TextField
-              label={`${t("vault.apiSecret")} *`}
+              label={`${t(wallet ? "vault.agentKey" : "vault.apiSecret")} *`}
               type="password"
               autoComplete="off"
               value={form.apiSecret}
               onChange={(e) => set("apiSecret", e.target.value)}
               disabled={busy}
+              aria-describedby={wallet ? agentHintId : undefined}
             />
-            <TextField
-              label={needsPassphrase ? `${t("vault.passphrase")} *` : `${t("vault.passphrase")} ${t("vault.passphraseOptional")}`}
-              type="password"
-              autoComplete="off"
-              value={form.passphrase}
-              onChange={(e) => set("passphrase", e.target.value)}
-              disabled={busy}
-            />
+            {wallet ? (
+              <p id={agentHintId} className="ae-subtle">
+                {t("vault.agentKeyHint")}
+              </p>
+            ) : needsPassphrase ? (
+              // OKX, Bitget: the key's passphrase. Key-and-secret venues
+              // (Binance, Bybit, Gate, …) show no passphrase field.
+              <TextField
+                label={`${t("vault.passphrase")} *`}
+                type="password"
+                autoComplete="off"
+                value={form.passphrase}
+                onChange={(e) => set("passphrase", e.target.value)}
+                disabled={busy}
+              />
+            ) : null}
           </>
         )}
 
-        <p className="ae-subtle">{t("vault.tradeOnlyRule")}</p>
+        <div id={keyHelpId} className="ae-addkey__help">
+          <p className="ae-subtle">{t("vault.tradeOnlyRule")}</p>
+          {permissionsHelp ? <p className="ae-subtle">{permissionsHelp}</p> : null}
+          {expiryHelp ? <p className="ae-subtle">{expiryHelp}</p> : null}
+        </div>
         {venueNotDryRun(undefined, form.exchangeId) ? <p className="ae-error" role="note">{t("vault.venueNotDryRun", { exchange: exchangeName })}</p> : null}
 
 

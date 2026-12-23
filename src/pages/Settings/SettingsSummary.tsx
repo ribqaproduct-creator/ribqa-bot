@@ -62,7 +62,9 @@ export function SettingsSummary({ info, link }: { info: AppInfo | null; link: Li
             },
             {
               label: t("settings.summary.vault"),
-              value: `${t("settings.summary.vaultUnlocked")} · ${t(idle.key, { count: idle.count })}`,
+              value: `${t("settings.summary.vaultUnlocked")} · ${
+                vault.status.idleTimeoutMinutes > 0 ? t(idle.key, { count: idle.count }) : t("vault.autoLockOff")
+              }`,
             },
             { label: t("settings.summary.keys"), value: vault.credentials.length },
             { label: t("settings.summary.phone"), value: link ? t(`link.state.${link.state}`) : NO_VALUE },

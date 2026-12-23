@@ -11,7 +11,7 @@ import { SETTINGS_TABS, type SettingsTab } from "./settingsData";
 const ICONS: Record<SettingsTab, IconName> = {
   general: "sliders",
   notifications: "bell",
-  tradingview: "signal",
+  tradingview: "signals",
   devices: "phone",
   keys: "key",
   backup: "archive",

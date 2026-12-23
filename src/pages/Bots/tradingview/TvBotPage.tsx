@@ -17,6 +17,7 @@ import { SymbolMinimumField } from "./SymbolMinimumField";
 import { CheckRow, FieldShell, NumField, Segmented } from "@/pages/Bots/strategy/formControls";
 import { ModePanel } from "@/pages/Bots/signal/ModePanel";
 import { DeskBotControls } from "@/pages/Bots/signal/DeskBotControls";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { setControlMessage } from "@/lib/botControl";
 import { tvBotRow } from "@/pages/Bots/botRows";
@@ -37,7 +38,7 @@ const TV_SETTINGS = "/settings?tab=tradingview";
 export function TvBotPage() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { desk, risk, catalog } = useDeskContext();
+  const { desk, risk, catalog, membership } = useDeskContext();
   const s = desk.status;
   const cfg = desk.loaded ? (s.tradingview ?? null) : null;
   const running = s.tradingviewRunning === true;
@@ -89,11 +90,15 @@ export function TvBotPage() {
   // without one); a Live bot's passphrase cannot be cleared.
   const storedLive = botMode(cfg) === "live";
   const passAfterSave = form.passphraseAction === "set" ? form.passphrase.trim() !== "" : form.passphraseAction === "keep" && tvPassphraseSet(cfg?.tv);
-  const passHint = passAfterSave
-    ? k("passphraseHint")
-    : chosen === "live" || storedLive
-      ? k("passphraseLiveRequired")
-      : k("passphrasePaperWarn");
+  // One saved before 0.4.1 has no checked length: Rust asks for it again at the typed LIVE.
+  const passRenew = (chosen === "live" || storedLive) && form.passphraseAction === "keep" && passAfterSave && !cfg?.tv?.passphraseLenOk;
+  const passHint = passRenew
+    ? k("passphraseRenewLive")
+    : passAfterSave
+      ? k("passphraseHint")
+      : chosen === "live" || storedLive
+        ? k("passphraseLiveRequired")
+        : k("passphrasePaperWarn");
 
   const save = async () => {
     if (!next) return;
@@ -182,6 +187,7 @@ export function TvBotPage() {
         />
         <ControlMessageLine botId="tradingview" />
       </div>
+      {membership.view.authenticated ? null : <SignInLine>{t("settings.tv.signedOut")}</SignInLine>}
       <ModePanel config={cfg} chosen={chosen} onChoose={setChosen} busy={desk.busy} live={live.control} />
       {live.dialog}
 

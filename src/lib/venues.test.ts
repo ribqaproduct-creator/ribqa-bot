@@ -13,21 +13,26 @@ const RUST_VENUES = [
 ].map((m) => m[1]);
 
 describe("order venue list", () => {
-  it("is Rust's capability table, all 8 order venues", () => {
-    expect(RUST_VENUES).toHaveLength(8);
+  it("is Rust's capability table, all 9 order venues", () => {
+    expect(RUST_VENUES).toHaveLength(9);
     expect([...ORDER_VENUES]).toEqual(RUST_VENUES);
   });
 
   it("the dev catalog shows every venue truthfully: only Binance is live", () => {
     for (const id of ORDER_VENUES) expect(CATALOG.find((x) => x.id === id)?.venue, id).toBeTruthy();
+    // The release preview: Hyperliquid's order path is TESTNET-build only.
     const live = CATALOG.filter((x) => x.venue?.live === "verified").map((x) => x.id);
     expect(live).toEqual(["binance"]);
     const paper = CATALOG.filter((x) => x.venue?.live === "paperOnly").map((x) => x.id);
-    // Hyperliquid: price data / paper only in 0.3.22 (RUSTSEC-2026-0387).
-    expect(paper).toEqual(["kucoinfutures", "htx", "phemex", "coinex", "hyperliquid", "krakenfutures", "bitfinex"]);
-    expect(ORDER_VENUES).not.toContain("hyperliquid");
-    expect(CATALOG.filter((x) => x.venue).length).toBe(15);
-    for (const x of CATALOG.filter((x) => x.venue?.live === "paperOnly")) expect(x.venue?.orders, x.id).toBeNull();
+    expect(paper).toEqual(["htx", "phemex", "coinex", "hyperliquid", "bitfinex"]);
+    // No test network to run the dry run on (Rust `caps::NO_TEST_NETWORK`).
+    const noTestnet = CATALOG.filter((x) => x.venue?.live === "noTestNetwork").map((x) => x.id);
+    expect(noTestnet).toEqual(["krakenfutures"]);
+    // Out of this release's live target (Rust `caps::NOT_IN_RELEASE`): paper only, no key.
+    const notInRelease = CATALOG.filter((x) => x.venue?.live === "notInRelease").map((x) => x.id);
+    expect(notInRelease).toEqual(["woo"]);
+    expect(CATALOG.filter((x) => x.venue).length).toBe(14);
+    for (const x of CATALOG.filter((x) => x.venue && x.venue.live !== "verified" && x.venue.live !== "notVerified")) expect(x.venue?.orders, x.id).toBeNull();
     expect(CATALOG.find((x) => x.id === "mexc")?.venue).toBeUndefined();
   });
 });

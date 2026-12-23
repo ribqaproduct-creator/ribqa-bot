@@ -13,7 +13,7 @@ use crate::market::model::DepthMarket;
 use crate::risk::model::RiskLimits;
 use crate::signal::model::{OpenStatus, Signal};
 
-use super::super::model::{BotConfig, BotKind, LIVE_TRADING_ENABLED};
+use super::super::model::{BotConfig, BotKind, TradeMode, LIVE_TRADING_ENABLED};
 use super::btc_break::BtcRegime;
 use super::entry_rules::{self, EntryMode, GateInput, PlannedEntry};
 use super::precheck::{self, Budget, PrecheckContext, Skip};
@@ -29,7 +29,13 @@ pub trait EntryFeeds {
     /// Whether Sentinel still lists the signal as open (see `signal::resolved`).
     fn open_status(&self, sig: &Signal, now_ms: u64) -> OpenStatus;
     fn futures_supported(&self, exchange_id: &str) -> bool;
+    /// A signed-in, active account (asked for a Live bot only).
     fn membership_active(&self) -> bool;
+    /// Whether funding and depth can be asked at all: on the desktop both
+    /// need a ribqa.com session.
+    fn market_data_session(&self) -> bool {
+        true
+    }
     /// Open positions of the signal bot of `kind` (its own position limit).
     fn open_count_for(&self, kind: BotKind) -> usize;
     /// Live price on the bot's market: futures for futures-market bots, spot
@@ -135,6 +141,17 @@ pub fn signal_bot_budget(open: usize, balance: f64, notional: f64) -> Budget {
     }
 }
 
+/// Funding or depth missing because nobody is signed in says so, instead of
+/// reading as a feed that is down.
+fn signed_out_skip<F: EntryFeeds>(feeds: &F, skip: Skip) -> Skip {
+    let missing = matches!(skip.key, "frUnavailable" | "ldUnavailable");
+    if missing && !feeds.market_data_session() {
+        Skip::new("marketDataSignIn")
+    } else {
+        skip
+    }
+}
+
 /// The precheck pipeline. Returns the captured FR/LD context on pass.
 pub async fn precheck_with<F: EntryFeeds>(
     feeds: &F,
@@ -144,8 +161,8 @@ pub async fn precheck_with<F: EntryFeeds>(
     budget: &Budget,
     now_ms: u64,
 ) -> Result<PrecheckContext, Skip> {
-    // 1. Membership valid.
-    if !feeds.membership_active() {
+    // 1. Real money needs an active account; a Paper bot needs none.
+    if (cfg.live || cfg.mode != TradeMode::Paper) && !feeds.membership_active() {
         return Err(Skip::new("membershipInactive"));
     }
 
@@ -172,12 +189,12 @@ pub async fn precheck_with<F: EntryFeeds>(
     let mut fr_at_open = None;
     if cfg.kind.uses_futures_market() {
         let fetched = feeds.funding(&sig.symbol).await;
-        fr_at_open = precheck::judge_funding_with(limits, strict, sig.direction, fetched)?;
+        fr_at_open = precheck::judge_funding_with(limits, strict, sig.direction, fetched).map_err(|s| signed_out_skip(feeds, s))?;
     }
 
     // 4. Liquidity depth, on the bot's own market's book.
     let fetched = feeds.depth(&sig.symbol, depth_market(cfg.kind)).await;
-    let ld_at_open = precheck::judge_depth_with(limits, strict, budget.notional, fetched)?;
+    let ld_at_open = precheck::judge_depth_with(limits, strict, budget.notional, fetched).map_err(|s| signed_out_skip(feeds, s))?;
 
     // 5. Risk budget.
     precheck::judge_budget(limits, cfg, budget)?;

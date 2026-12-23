@@ -191,6 +191,23 @@
   margin: 0 0 var(--space-1);
 }
 
+/* The summary's worst case, repeated in the form at the widths where
+   PageShell folds the summary into its drawer (the same two breakpoints). */
+.ae-sform__worst {
+  display: none;
+  margin-top: var(--space-3);
+}
+@media (max-width: 1439px) {
+  .ae-page[data-layout="three"] .ae-sform__worst {
+    display: block;
+  }
+}
+@media (max-width: 1279px) {
+  .ae-page[data-layout="right"] .ae-sform__worst {
+    display: block;
+  }
+}
+
 /* The stop loss's price and cost, under its help text. */
 .ae-sform__slline {
   display: block;

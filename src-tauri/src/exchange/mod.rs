@@ -7,7 +7,7 @@ mod close;
 mod commands;
 pub(crate) mod foreign_fill;
 mod live_orders;
-mod orders;
+pub(crate) mod orders;
 pub(crate) mod own_orders;
 #[cfg(test)]
 mod testnet_tests;
@@ -16,7 +16,7 @@ pub(crate) mod providers;
 pub(crate) mod venue;
 
 pub use orders::{
-    breakeven_move, has_order_path, BreakevenMove, live_venue_allowed, live_venue_allowed_in, live_venue_check_in, live_venues,
+    breakeven_move, has_order_path, has_order_path_in, BreakevenMove, live_venue_allowed, live_venue_allowed_in, live_venue_check_in, live_venues,
     venue_order_client_id, DRY_RUN_PASSED, VENUE_NOT_DRY_RUN,
 };
 
@@ -47,8 +47,12 @@ pub struct ExchangeManager {
     cache: Mutex<HashMap<String, (ExchangeStatus, Instant)>>,
     /// Tradable symbol lists by "exchange:market", refreshed hourly.
     symbols: Mutex<HashMap<String, (Vec<String>, Instant)>>,
-    /// Bybit / OKX order clients (venue/ccxt.rs).
+    /// Order clients of the ccxt venues (venue/ccxt.rs).
     venues: venue::ccxt::CcxtVenues,
+    /// OKX's own signed client (venue/okx, v0.4.0).
+    okx: venue::okx::OkxVenue,
+    /// Hyperliquid's own signed client (venue/hyperliquid, v0.4.1).
+    hl: venue::hyperliquid::HlVenue,
     /// Every Binance order this app placed (the foreign-trade check).
     pub(crate) own: own_orders::OwnOrders,
 }
@@ -57,11 +61,11 @@ const SYMBOLS_TTL: Duration = Duration::from_secs(3600);
 
 impl ExchangeManager {
     pub fn new() -> Self {
+        let client = Client::builder().timeout(REQUEST_TIMEOUT).build().unwrap_or_default();
         Self {
-            client: Client::builder()
-                .timeout(REQUEST_TIMEOUT)
-                .build()
-                .unwrap_or_default(),
+            okx: venue::okx::OkxVenue::new(client.clone()),
+            hl: venue::hyperliquid::HlVenue::new(client.clone()),
+            client,
             cache: Mutex::new(HashMap::new()),
             symbols: Mutex::new(HashMap::new()),
             venues: venue::ccxt::CcxtVenues::default(),

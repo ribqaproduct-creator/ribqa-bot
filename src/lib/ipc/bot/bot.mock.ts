@@ -80,7 +80,7 @@ export const mock = (() => {
           ...saved,
           sizing: "fixed",
           capital: Math.floor((tv.budgetUsdt / Math.max(1, config.maxPositions)) * 100) / 100,
-          tv: { ...tv, passphraseHash: keep },
+          tv: { ...tv, passphraseHash: keep, passphraseLenOk: passphrase === undefined ? prev?.tv?.passphraseLenOk : keep !== undefined },
         };
       }
       state[configKey[config.kind]] = saved;

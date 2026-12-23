@@ -40,7 +40,7 @@ import {
   type StrategyDetail,
   type StrategyStats,
 } from "@/lib/ipc/strategy/strategy";
-import { cycleNetQuote, runStateText, sideText, strategyErrorText, strategyNoteText, waitingText } from "@/lib/strategyText";
+import { cycleNetQuote, runStateText, presetIdName, sideText, strategyErrorText, strategyNoteText, waitingText } from "@/lib/strategyText";
 import { closedCycleMeta, cycleResultText, lastClosedFor, resultTone } from "@/lib/cycleResult";
 import { totalPnlPct } from "./StrategyBotsTable";
 import { useArrivals } from "@/lib/motionHooks";
@@ -52,6 +52,7 @@ import { StrategyLivePanel } from "./StrategyLivePanel";
 import { StrategyLiveReport } from "./StrategyLiveReport";
 import { StrategyRiskPanel } from "./StrategyRiskPanel";
 import { StrategyControls, needsArming, strategyControlState, useStrategyControls } from "./StrategyControls";
+import { BotFitNote } from "@/components/Desk/MarketTrend";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { useControlBusy } from "@/lib/botControl";
 import { StopPauseBanner } from "./StopPauseBanner";
@@ -211,7 +212,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
     ...(view.market === "futures" ? [{ label: t("table.leverage"), value: `${view.leverage}x` }] : []),
     { label: t("strategy.field.budget"), value: usdt(view.budget) },
     { label: t("strategy.field.priceSource"), value: "Binance" },
-    { label: t("strategy.detail.preset"), value: view.presetId ?? NO_VALUE },
+    { label: t("strategy.detail.preset"), value: view.presetId ? presetIdName(t, view.presetId) : NO_VALUE },
     {
       label: t("strategy.risk.breaker"),
       value: detail ? t(detail.config.portfolioBreaker ? "strategy.preset.on" : "strategy.preset.off") : NO_VALUE,
@@ -430,6 +431,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
         { label: t(view.kind === "dca" ? "nav.dcaBots" : "nav.gridBots"), to: listPath },
       ]}
       secondary={secondary}
+      leftLabel={t("botDetail.facts")}
       left={
         <Panel title={t("botDetail.facts")}>
           <FactList rows={facts} />
@@ -441,6 +443,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
         <StrategyControls view={view} api={controls} size="sm" />
         <ControlMessageLine botId={view.id} />
       </div>
+      <BotFitNote view={view} />
       {errParam ? (
         <p className="ae-banner" data-tone="danger" role="alert">
           {strategyErrorText(t, errParam)}

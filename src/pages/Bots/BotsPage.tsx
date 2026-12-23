@@ -16,7 +16,7 @@ import { exchangeName } from "@/lib/ipc/exchange/exchange";
 import { runStateText } from "@/lib/strategyText";
 import { allBotRows, botRowName, deletableRows, signalCapitalAllocated, type BotRow, type BotType } from "./botRows";
 import { BotsTable, sortRows, type SortState } from "./BotsTable";
-import { ALWAYS_SHOWN_STATES, STATE_KEYS, deskStateKey, stateKeyLabel, strategyStateKey } from "./botStateKey";
+import { ALWAYS_SHOWN_STATES, STATE_KEYS, deskStateKey, needsAttention, stateKeyLabel, strategyStateKey } from "./botStateKey";
 import { runDeskAction } from "./signal/DeskBotControls";
 import { SkeletonRows } from "./SkeletonRows";
 import type { StrategyBotView } from "@/lib/ipc/strategy/strategy";
@@ -203,7 +203,7 @@ export function BotsPage() {
   );
 
   const attention = all.filter((r) => r.state === "stoppedByKillSwitch");
-  const strategyAttention = strategyAll.filter((b) => b.runState === "dead" || b.runState === "paused");
+  const strategyAttention = strategyAll.filter((b) => needsAttention(strategyState(b)));
   const right = (
     <>
       <MarketTrendPanel />
@@ -260,7 +260,7 @@ export function BotsPage() {
                 <Link to={`/bots/${b.id}`} className="ae-link">
                   {b.name}
                 </Link>
-                <span className="ae-error">{runStateText(t, b)}</span>
+                <span className="ae-error">{strategyState(b) === "halted" ? stateKeyLabel(t, "halted") : runStateText(t, b)}</span>
               </li>
             ))}
           </ul>

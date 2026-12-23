@@ -106,7 +106,12 @@ export function universeText(t: TFunction, u: PresetUniverse): string {
 
 /** The template's name in the user's language; the config name otherwise. */
 export function presetName(t: TFunction, p: Preset): string {
-  return t(`strategy.preset.names.${p.id}`, { defaultValue: p.config.name });
+  return presetIdName(t, p.id, p.config.name);
+}
+
+/** The name of a template known only by its id (a stored bot, a server list). */
+export function presetIdName(t: TFunction, id: string, fallback: string = id): string {
+  return t(`strategy.preset.names.${id}`, { defaultValue: fallback });
 }
 
 /**

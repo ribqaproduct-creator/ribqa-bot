@@ -58,7 +58,7 @@ use exchange::{
 };
 use market::MarketManager;
 use membership::{
-    membership_login, membership_logout, membership_refresh, membership_restore, membership_status,
+    membership_cancel_code, membership_login, membership_login_code, membership_logout, membership_refresh, membership_restore, membership_status,
     MembershipManager,
 };
 use risk::{
@@ -139,6 +139,12 @@ pub fn run() {
                 eprintln!("tray icon unavailable: {e}");
             } else {
                 app.manage(app::tray::TrayReady);
+            }
+            // Bybit: which stop id wrote each position's stop slot, kept
+            // across restarts beside the bot state (0.4.1 plan 4.2).
+            if let Some(dir) = data_dir.clone() {
+                app.state::<ExchangeManager>()
+                    .open_stop_records(Box::new(exchange::venue::bybit_slots::AppMeta::new(app.handle().clone(), dir)));
             }
             app.manage(RiskManager::load(data_dir));
             // Reload open paper positions persisted by the previous run.
@@ -239,6 +245,7 @@ pub fn run() {
             app::tray::app_quit,
             app::tray::app_hide_to_tray,
             app::tray::app_tray_labels,
+            app::tray::app_running_counts,
             app::about::app_info,
             app::about::open_help_link,
             app::terms::terms_status,
@@ -272,6 +279,8 @@ pub fn run() {
             vault_ed25519_pending,
             vault_ed25519_discard,
             membership_login,
+            membership_login_code,
+            membership_cancel_code,
             membership_logout,
             membership_status,
             membership_refresh,
@@ -327,6 +336,9 @@ pub fn run() {
             strategy_close_all,
             bot::strategy_live::strategy_live_status,
             bot::exchange_orders::exchange_open_orders,
+            bot::venue_dryrun::commands::venue_dryrun_status,
+            bot::venue_dryrun::commands::venue_dryrun_run,
+            bot::venue_dryrun::commands::venue_dryrun_summary,
             bot::strategy_live::strategy_set_live,
             bot::strategy_live::strategy_create_live,
             bot::strategy_live::strategy_arm_live,

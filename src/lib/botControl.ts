@@ -16,6 +16,8 @@ import { strategyErrorText } from "@/lib/strategyText";
 export interface ControlLink {
   to: string;
   label: string;
+  /** Needs a ribqa.com account: shown as Sign in while signed out. */
+  account?: true;
 }
 
 /** One line under a bot's controls; `items` lists what blocks an action, each with its fix. */
@@ -60,7 +62,7 @@ export function refusalFix(t: TFunction, code: string, botPath: string | null): 
     case "symbolBusy":
       return { to: "/bots", label: t("botControl.fix.allBots") };
     case "membershipInactive":
-      return { to: "/account", label: t("botControl.fix.account") };
+      return { to: "/account", label: t("botControl.fix.account"), account: true };
     case "liveArmRequired":
       return botPath ? { to: botPath, label: t("botControl.fix.arm") } : undefined;
     case "paperOrderBelowSymbolMin":
@@ -145,6 +147,8 @@ export const REFUSAL_CODES = [
 
 /** What arming a Live bot for this session checks before the typed LIVE (strategy_arm_live, bot_set_live). */
 export interface ArmReadiness {
+  /** Signed in with an active account (Rust `bot::account_gate`). */
+  accountOk: boolean;
   vaultUnlocked: boolean;
   /** A verified trade-only key for the bot's exchange is in the vault. */
   keyOk: boolean;
@@ -160,6 +164,7 @@ export interface ArmReadiness {
 /** The arming checks as a list (the "Live requirements" style): each with its state and its fix. */
 export function armItems(t: TFunction, r: ArmReadiness): { ready: boolean; items: NonNullable<ControlMessage["items"]> } {
   const items: NonNullable<ControlMessage["items"]> = [
+    { text: t("botControl.req.account"), ok: r.accountOk, link: { to: "/account", label: t("botControl.fix.account"), account: true } },
     { text: t("botControl.req.vault"), ok: r.vaultUnlocked, link: { to: KEYS_PATH, label: t("botControl.fix.unlock") } },
     { text: t("botControl.req.key", { exchange: r.venueName }), ok: r.vaultUnlocked && r.keyOk, link: { to: KEYS_PATH, label: t("botControl.fix.keys") } },
     { text: t("botControl.req.venue", { exchange: r.venueName }), ok: r.venueOk, link: { to: PREFLIGHT_PATH, label: t("botControl.fix.preflight") } },

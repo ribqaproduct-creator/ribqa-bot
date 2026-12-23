@@ -38,6 +38,7 @@ fn fake_cred(label: &str) -> ExchangeCredential {
         key_type: Default::default(),
         exchange_created_at: Some(1_791_000_000_000),
         ip_restricted: Some(true),
+        region: None,
     }
 }
 

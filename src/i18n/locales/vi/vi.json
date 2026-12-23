@@ -27,18 +27,13 @@
   },
   "membership": {
     "signInTitle": "Đăng nhập ribqa.com",
-    "signInSubtitle": "ribqa bot chạy bằng tài khoản ribqa.com của bạn. Đăng nhập để tiếp tục.",
+    "signInSubtitle": "Giao dịch thật và một số tính năng của ribqa.com cần tài khoản. Bot mô phỏng chạy không cần tài khoản.",
     "email": "Email",
     "emailPlaceholder": "ban@vidu.com",
     "password": "Mật khẩu",
     "signIn": "Đăng nhập",
     "signingIn": "Đang đăng nhập…",
     "signOut": "Đăng xuất",
-    "lockedTitle": "Cần tư cách thành viên",
-    "lockedInactive": "Tư cách thành viên của bạn chưa hoạt động. Kích hoạt một gói trên ribqa.com để bật bot.",
-    "lockedUnknown": "Không thể xác minh tư cách thành viên của bạn. Kiểm tra kết nối và thử lại.",
-    "signedInAs": "Đã đăng nhập với {{email}}",
-    "retry": "Thử lại",
     "state": {
       "active": "Hoạt động",
       "expiring": "Sắp hết hạn",
@@ -46,7 +41,30 @@
       "unknown": "Không rõ"
     },
     "loginFailed": "Đăng nhập thất bại. Kiểm tra email và mật khẩu của bạn.",
-    "refreshFailed": "Không thể làm mới trạng thái thành viên. Kiểm tra kết nối và thử lại."
+    "codeTitle": "Nhập mã đăng nhập",
+    "codeSubtitle": "Tài khoản này đang bật đăng nhập hai bước.",
+    "code": "Mã",
+    "codeHint": "Nhập mã 6 chữ số từ ứng dụng xác thực, hoặc một mã khôi phục.",
+    "codeBack": "Quay lại",
+    "codeFailed": "Đăng nhập không thành công. Hãy thử lại.",
+    "refreshFailed": "Không thể làm mới trạng thái thành viên. Kiểm tra kết nối và thử lại.",
+    "createAccount": "Tạo tài khoản miễn phí",
+    "forgotPassword": "Quên mật khẩu?",
+    "linkFailed": "Trang không mở được. Hãy mở ribqa.com trong trình duyệt.",
+    "closeSignIn": "Đóng cửa sổ đăng nhập",
+    "signedOut": "Chưa đăng nhập",
+    "notice": {
+      "ended": "Phiên ribqa.com của bạn đã kết thúc. Bot mô phỏng vẫn chạy. Bot ở chế độ Thật không mở gì mới cho đến khi bạn đăng nhập.",
+      "resuming": "Không kết nối được ribqa.com nên bạn chưa được đăng nhập. Ứng dụng thử lại mỗi phút. Bot mô phỏng vẫn chạy."
+    },
+    "needs": {
+      "marketData": "Ở mức rủi ro {{level}}, mỗi lệnh vào cần dữ liệu funding và sổ lệnh từ ribqa.com. Chưa đăng nhập thì không mở giao dịch nào.",
+      "backtest": "Backtest dùng lịch sử nến của ribqa.com. Đăng nhập để chạy.",
+      "candles": "Phần phát lại dùng lịch sử nến của ribqa.com. Đăng nhập để chạy.",
+      "suggest": "Gợi ý khoảng giá dùng lịch sử nến của ribqa.com. Đăng nhập để nhận gợi ý.",
+      "beta": "Beta được tính từ lịch sử nến của ribqa.com. Đăng nhập để xem.",
+      "phone": "Liên kết điện thoại cần tài khoản ribqa.com."
+    }
   },
   "account": {
     "title": "Tài khoản",
@@ -69,14 +87,18 @@
   },
   "vault": {
     "createTitle": "Tạo kho khóa của bạn",
-    "createSubtitle": "Đặt mật khẩu để mã hóa khóa sàn giao dịch trên thiết bị này.",
+    "createSubtitle": "Đặt mật khẩu cho thiết bị này. Mật khẩu mã hóa khóa sàn nếu bạn thêm. Bot mô phỏng không cần khóa.",
     "unlockTitle": "Mở khóa kho của bạn",
     "unlockSubtitle": "Nhập mật khẩu kho để tải khóa sàn giao dịch của bạn.",
+    "lockedIdle": "Đã khóa sau {{duration}} không có hoạt động.",
+    "lockedWrongPassword": "Đã khóa sau quá nhiều lần nhập sai mật khẩu.",
+    "lockedPaper": "Bot mô phỏng vẫn đang chạy: {{count}}",
+    "lockedLive": "Bot thật: {{count}}. Không có lệnh thật nào được gửi cho đến khi bạn mở khóa. Các lệnh dừng đã đặt trên sàn vẫn giữ nguyên.",
     "password": "Mật khẩu kho",
     "passwordHint": "Ít nhất 8 ký tự.",
     "confirmPassword": "Xác nhận mật khẩu",
     "passwordMismatch": "Mật khẩu không khớp.",
-    "noRecoveryWarning": "Không khôi phục mật khẩu · mất mật khẩu nghĩa là phải đặt lại kho khóa",
+    "noRecoveryWarning": "Không thể khôi phục mật khẩu đã mất. Đặt lại kho sẽ xóa các khóa đã lưu.",
     "create": "Tạo kho",
     "creating": "Đang tạo…",
     "unlock": "Mở khóa",
@@ -92,7 +114,9 @@
     "apiKey": "Khóa API",
     "apiSecret": "Mã bí mật API",
     "passphrase": "Cụm mật khẩu",
-    "passphraseOptional": "(tùy chọn)",
+    "walletAddress": "Địa chỉ ví",
+    "agentKey": "Khóa riêng của ví API",
+    "agentKeyHint": "Trước tiên hãy tạo và cấp quyền cho một ví API trên hyperliquid.xyz (More, rồi API), sau đó dán khóa riêng của nó vào đây. Địa chỉ ví là địa chỉ tài khoản của bạn. Đừng bao giờ dán khóa của ví chính: kho khóa sẽ từ chối, vì khóa đó rút được tiền.",
     "perm": {
       "tradeOnly": "Chỉ giao dịch",
       "withdrawEnabled": "Cho phép rút",
@@ -120,6 +144,9 @@
     "keyInUse": "Đang dùng",
     "keyNotUsed": "Không dùng: ứng dụng ký bằng “{{label}}”. Hãy gia hạn khóa đó hoặc xóa một khóa.",
     "tradeOnlyRule": "Chỉ chấp nhận khóa chỉ giao dịch. Tắt quyền rút tiền và chuyển tiền của khóa trên sàn.",
+    "autoLockNever": "Không bao giờ",
+    "autoLockNeverHint": "Luôn mở cho đến khi bạn khóa hoặc đóng ứng dụng. Bất kỳ ai dùng máy tính này đều có thể dùng ứng dụng.",
+    "autoLockOff": "không tự khóa",
     "autoLockHint": "Khóa sau {{duration}} không có hoạt động. Kho không có khóa nào vẫn mở.",
     "changePassword": "Đổi mật khẩu",
     "changingPassword": "Đang đổi…",
@@ -198,7 +225,34 @@
     },
     "removeBlockedLive": "Đang có tiền thật, nên lúc này không thể đổi khóa. Hãy dừng và đóng các bot này, hoặc chuyển chúng về mô phỏng:",
     "openBot": "Mở bot",
-    "removeTip": "Xóa khóa khỏi kho. Bạn có thể hoàn tác trong 12 giây."
+    "removeTip": "Xóa khóa khỏi kho. Bạn có thể hoàn tác trong 12 giây.",
+    "okxRegion": "Trang OKX",
+    "okxRegionPick": "Chọn trang nơi bạn tạo khóa",
+    "okxRegionGlobal": "okx.com",
+    "okxRegionGlobalTr": "okx.com, cư trú tại Thổ Nhĩ Kỳ",
+    "okxRegionEea": "my.okx.com (EEA)",
+    "okxRegionUsAu": "app.okx.com (Mỹ, Úc)",
+    "okxRegionTr": "tr.okx.com (OKX TR)",
+    "okxRegionHint": "OKX không cho ứng dụng biết khóa đến từ trang nào. Tiền thật cần tài khoản okx.com ở chế độ Futures và chế độ Net, với xác minh danh tính cấp 2 trở lên.",
+    "okxRegionTurkeyNote": "Khóa được lưu và có thể đọc tài khoản. Tiền thật chưa mở cho người cư trú tại Thổ Nhĩ Kỳ.",
+    "okxRegionNoteEea": "Không hỗ trợ: trang EEA không có hợp đồng vĩnh cửu USDT, loại mà ứng dụng giao dịch.",
+    "okxRegionNoteUsAu": "Không hỗ trợ: OKX hạn chế phái sinh trên trang Mỹ và Úc.",
+    "okxRegionNoteTr": "Không hỗ trợ: OKX TR chỉ có giao dịch giao ngay.",
+    "okxTransferNote": "Trên OKX, quyền giao dịch cũng cho phép chuyển tiền giữa các tài khoản OKX của chính bạn. Quyền này không thể gửi tiền ra khỏi OKX.",
+    "ipGuideOkx": "OKX xóa khóa giao dịch không gắn địa chỉ IP sau 14 ngày không dùng. Thêm địa chỉ IP của bạn vào khóa trên trang API của OKX.",
+    "keyPermissions": {
+      "bingx": "BingX: chỉ bật Read (đọc) và Perpetual Futures Trading (hợp đồng vĩnh cửu). Để tắt Withdraw (rút tiền), Universal Transfer và chuyển nội bộ tài khoản phụ.",
+      "bybit": "Bybit: trong Contract, chỉ bật Orders và Positions. Để tắt mọi quyền Wallet (chuyển tiền, rút tiền).",
+      "okx": "OKX: chỉ bật Read (đọc) và Trade (giao dịch). Để tắt Withdraw (rút tiền). Ghi lại cụm mật khẩu đúng như đã nhập.",
+      "bitget": "Bitget: chỉ bật Read (đọc) và Trade (giao dịch) cho hợp đồng tương lai. Để tắt Transfer và Withdraw (rút tiền).",
+      "gate": "Gate: chỉ cấp cho khóa quyền đọc và ghi với hợp đồng vĩnh cửu. Để tắt Wallet và Withdrawal (rút tiền).",
+      "woo": "WOO X: chỉ bật Read (đọc) và Trade (giao dịch). Để tắt Withdraw (rút tiền)."
+    },
+    "keyExpiry": {
+      "bybit": "Bybit: khóa không gắn địa chỉ IP sẽ hết hạn sau 90 ngày. Gắn IP của bạn để giữ khóa.",
+      "okx": "OKX: khóa có quyền giao dịch và không gắn IP sẽ hết hạn sau 14 ngày không dùng. Khóa demo trading không hết hạn.",
+      "gate": "Gate: khóa không gắn địa chỉ IP có hiệu lực 90 ngày."
+    }
   },
   "workspace": {
     "loading": "Đang tải…"
@@ -263,7 +317,7 @@
       "symbolFiltered": "Cặp không trong danh sách trắng",
       "comboFiltered": "Combo không có trong danh sách ({{detail}})",
       "engineFiltered": "Engine chính không có trong danh sách ({{detail}})",
-      "membershipInactive": "Tư cách thành viên không hoạt động",
+      "membershipInactive": "Chế độ Thật cần tài khoản ribqa.com đang hoạt động và đã đăng nhập.",
       "invalidated": "Tín hiệu bị ribqa.com vô hiệu",
       "vetoedByRegime": "ribqa.com phủ quyết ({{detail}}) · không vào lệnh · vị thế mở đã đóng",
       "expired": "Tín hiệu hết hạn",
@@ -308,6 +362,7 @@
       "livePartialBelowMinimum": "Bỏ qua đóng một phần · thấp hơn lệnh tối thiểu của sàn",
       "livePartialFailed": "Lệnh đóng một phần thất bại trên sàn.",
       "liveFillsUnavailable": "Không lấy được giá khớp chính xác và phí hoa hồng từ sàn cho giao dịch này.",
+      "liveWalletUnavailable": "Giới hạn lỗ trong ngày cho tiền thật đang chờ: chưa đọc được ví trên sàn. Hãy mở khóa kho nếu đang khóa.",
       "liveFeeNotUsdt": "Phí không tính bằng USDT · không hiển thị hoa hồng",
       "untrackedExchangePosition": "Vị thế trên sàn không do bot nào theo dõi · kiểm tra tài khoản",
       "liveKeyReplacedFlat": "Sàn không còn vị thế, nhưng kho đã được đặt lại sau khi vị thế này mở: khóa hiện tại có thể thuộc tài khoản khác. Ứng dụng không tự đóng · hãy kiểm tra sàn rồi đóng trong Vị thế & lệnh",
@@ -351,15 +406,21 @@
       "livePilotBelowMinimum": "Bỏ qua lệnh thử: mức giới hạn thử thấp hơn lệnh nhỏ nhất được chấp nhận của mã này.",
       "liveAppClosing": "Chưa gửi: ứng dụng đang đóng hoặc đang cài bản cập nhật.",
       "liveInflightWriteFailed": "Chưa gửi: ứng dụng không lưu được bản ghi lệnh vào trước.",
+      "liveOffEntryUnsettled": "Đã tắt và dừng. Một lệnh vào thật đã gửi vẫn đang được xác nhận, nên tạm thời đây vẫn là bot tiền thật. Chuyển sang Paper khi lệnh đó xong.",
+      "liveEntryInFlight": "Chưa gửi: một lệnh vào thật khác ở mã này vẫn đang được xác nhận. Mã sẽ trống khi lệnh đó xong.",
       "liveInflightAdopted": "Một lệnh vào gửi trước khi ứng dụng đóng đã khớp; giờ đã có lệnh cắt lỗ trên sàn và được theo dõi.",
       "liveInflightFlattened": "Một lệnh vào gửi trước khi ứng dụng đóng đã khớp nhưng không đặt được bảo vệ; đã đóng theo giá thị trường.",
       "liveInflightClosedMeanwhile": "Một lệnh vào gửi trước khi ứng dụng đóng đã khớp và đã đóng trên sàn; xem kết quả trên Binance.",
       "liveInflightUnreadable": "Không đọc được bản ghi lệnh đang gửi; lệnh thật tạm dừng. Kiểm tra Vị thế → Sàn.",
       "liveStopReplaced": "Lệnh cắt lỗ trên sàn của một vị thế thật bị mất; đã đặt lệnh cắt lỗ mới.",
+      "liveStopUnconfirmed": "Lệnh dừng trên sàn của một vị thế thật bị thiếu hoặc chưa được xác nhận. Ứng dụng sẽ kiểm tra lại sau khoảng một phút và tự đóng ở mức dừng khi đang chạy.",
       "liveStopLostFlattened": "Lệnh cắt lỗ trên sàn của một vị thế thật bị mất và không đặt lại được; vị thế đã đóng theo giá thị trường.",
       "liveTakeProfitReplaced": "Chốt lời trên sàn của một vị thế thật bị mất; đã đặt lệnh mới.",
       "liveLeftoverOrders": "Không hủy được lệnh cắt lỗ hoặc chốt lời của vị thế đã đóng; đang thử lại. Kiểm tra lệnh đang mở trên Binance.",
-      "tvLiveNeedsPassphrase": "Bot TradingView đang ở chế độ tiền thật nhưng chưa có cụm mật khẩu: bot không được bật cho tới khi bạn đặt."
+      "tvLivePassphraseRenew": "Bot TradingView đang ở chế độ tiền thật, nhưng cụm mật khẩu được lưu trước khi ứng dụng kiểm tra độ dài: bot không được bật cho tới khi bạn đặt cụm ít nhất 12 ký tự trong cài đặt.",
+      "tvLiveNeedsPassphrase": "Bot TradingView đang ở chế độ tiền thật nhưng chưa có cụm mật khẩu: bot không được bật cho tới khi bạn đặt.",
+      "liveVenueAccountRefused": "Bỏ qua: tài khoản sàn không nhận được lệnh của ứng dụng này (chế độ tài khoản, cấp xác minh hoặc khu vực). Hãy sửa trên trang của sàn.",
+      "marketDataSignIn": "Không có dữ liệu funding hoặc sổ lệnh · đăng nhập ribqa.com"
     },
     "exchange": "Sàn giao dịch",
     "direction": "Hướng",
@@ -567,6 +628,8 @@
     "lastCheck": "Kiểm tra gần nhất",
     "failed": "thất bại",
     "noKey": "chưa có khóa",
+    "locked": "đã khóa",
+    "vaultLocked": "Kho đã khóa",
     "exchangeKey": "Khóa sàn",
     "none": "Không có",
     "clickToCheck": "Nhấn để kiểm tra",
@@ -583,11 +646,10 @@
     "allDone": "Đã xong · giao dịch mô phỏng đang chạy",
     "progress": "Đã hoàn thành {{done}}/{{total}}",
     "steps": {
-      "signedIn": "Đã đăng nhập vào ribqa.com",
-      "botConfigured": "Đã cấu hình một bot",
-      "botRunning": "Một bot đang chạy",
-      "botRunningHint": "Khởi động một bot đã cấu hình",
-      "firstPreset": "Bot đầu tiên được đề xuất: {{name}} · hồ sơ kiểm thử tại ribqa.com/edge/tested"
+      "botConfigured": "Tạo một bot mô phỏng",
+      "botRunning": "Khởi động bot",
+      "firstPreset": "Bot đầu tiên được đề xuất: {{name}}",
+      "testRecord": "Kết quả kiểm thử"
     },
     "liveAvailableNote": "Giao dịch thật: theo từng bot, tắt cho đến khi bạn chọn Thật"
   },
@@ -607,7 +669,7 @@
     "signalBots": "Bot tín hiệu",
     "dcaBots": "Bot DCA",
     "gridBots": "Bot Grid",
-    "presets": "Cấu hình mẫu",
+    "presets": "Mẫu",
     "backtest": "Backtest",
     "positions": "Vị thế & lệnh",
     "history": "Lịch sử & thống kê",
@@ -649,7 +711,7 @@
     "dcaNew": "Bot DCA mới",
     "gridNew": "Bot Grid mới",
     "botDetail": "Bot",
-    "presetDetail": "Cấu hình mẫu",
+    "presetDetail": "Mẫu",
     "backtestReport": "Báo cáo backtest",
     "notFound": "Không tìm thấy trang",
     "tvBot": "Bot TradingView",
@@ -755,20 +817,20 @@
     "attentionNone": "Không có gì cần chú ý.",
     "noBots": "Không có bot",
     "noMatch": "Không có bot khớp bộ lọc",
-    "browsePresets": "Xem cấu hình mẫu",
+    "browsePresets": "Xem mẫu",
     "selectedCount": "Đã chọn: {{count}}",
     "bulkStop": "Dừng mục đã chọn ({{count}} đang chạy)",
     "liveOrders": "Lệnh thật",
     "dca": {
       "empty": "Chưa có bot DCA",
       "new": "Bot DCA mới",
-      "presets": "Cấu hình mẫu DCA",
+      "presets": "Mẫu DCA",
       "facts": "Bot DCA"
     },
     "grid": {
       "empty": "Chưa có bot Grid",
       "new": "Bot Grid mới",
-      "presets": "Cấu hình mẫu Grid",
+      "presets": "Mẫu Grid",
       "facts": "Bot Grid"
     },
     "delete": {
@@ -803,7 +865,7 @@
       "paperHead": "Mô phỏng: mọi bot mới bắt đầu ở đây",
       "paperBody": "Khớp lệnh mô phỏng theo giá thật, đã gồm phí. Không lệnh nào tới sàn; không thể mất gì.",
       "realHead": "Thật: chọn khi tạo bot",
-      "realBody": "Chỉ trên Futures USDT-M của {{venues}}: bot TradingView và Pine, và bot DCA hoặc Grid đặt ở Futures trên sàn đó. Spot vẫn chạy mô phỏng.",
+      "realBody": "Chỉ trên Futures USDT-M của {{venues}}. Spot vẫn chạy mô phỏng.",
       "step1": "Một khóa có quyền Futures và Trade trong kho khóa:",
       "step2": "Kiểm tra sẵn sàng Thật đạt:",
       "step3": "Ở màn hình tạo bot, chọn Thật, kiểm tra số tiền rủi ro và gõ LIVE.",
@@ -812,22 +874,22 @@
       "notYet": "{{venues}}: tiền thật vẫn tắt cho đến khi chạy thử trên testnet đạt.",
       "guide": "Tiền thật hoạt động thế nào"
     },
-    "presetsLink": "Cấu hình mẫu cho loại này",
+    "presetsLink": "Mẫu cho loại này",
     "how": {
       "dca": "Mở bằng lệnh cơ sở, thêm lệnh an toàn khi giá đi ngược, và đóng toàn bộ vị thế tại một mức chốt lời tính trên giá trung bình.",
       "grid": "Đặt lệnh mua và bán tại các mức cố định trong một khoảng giá và giao dịch các biến động giữa chúng.",
-      "tradingview": "Chạy cảnh báo TradingView của riêng bạn: cảnh báo chỉ báo hoặc chiến lược đến ứng dụng qua relay của ribqa.com và mở, đóng hoặc đảo một vị thế futures USDT-M mỗi cặp, trong giới hạn bạn đặt.",
-      "pine": "Chạy script Pine-lite của bạn ngay trên máy này với các nến Binance USDT-M đã đóng, từ 1 đến 10 cặp, một khung thời gian. Mỗi tín hiệu kích hoạt bạn gán sẽ mở, đóng hoặc đảo một vị thế futures mỗi cặp, trong giới hạn bạn đặt."
+      "tradingview": "Giao dịch theo cảnh báo TradingView của bạn: mỗi cảnh báo mở, đóng hoặc đảo một vị thế futures mỗi cặp, trong giới hạn của bạn.",
+      "pine": "Chạy script Pine của bạn ngay trên máy này: mỗi tín hiệu mở, đóng hoặc đảo một vị thế futures mỗi cặp, trong giới hạn của bạn. Từ 1 đến 10 cặp."
     },
     "yours": "Bot của bạn",
     "yoursNone": "Chưa có",
     "yoursValue": "{{total}} · đang chạy {{running}}",
-    "templates": "Cấu hình mẫu",
+    "templates": "Mẫu",
     "templatesNone": "Bản này không có",
     "yoursLive": "{{n}} LIVE",
     "evidence": "Kết quả đã kiểm định",
     "evidenceNone": "Không có mẫu nào thuộc loại này đạt lần kiểm thử đầu. Tất cả đều là thử nghiệm.",
-    "evidenceInfo": "Mô phỏng lịch sử trên nến cũ có phí, đánh giá một lần trên giai đoạn TEST để riêng. Không phải dự báo; trang Mẫu liệt kê các kiểm tra của từng mẫu.",
+    "evidenceInfo": "Mô phỏng lịch sử có phí, đánh giá một lần trên dữ liệu để riêng. Khoảng là khoảng tin cậy 95% của trung bình mỗi bot-tháng. Không phải dự báo; trang Mẫu liệt kê các kiểm tra của từng mẫu.",
     "realMoney": "Tiền thật",
     "realFutures": "Futures trên {{venues}}",
     "fromTemplate": "Từ mẫu",
@@ -847,7 +909,7 @@
     },
     "templatesProven": "{{n}} đang xem xét",
     "templatesExperimental": "{{n}} thử nghiệm",
-    "evidenceProven": "{{name}}, đang xem xét. Lần kiểm thử đầu: {{mean}} mỗi bot-tháng (KTC 95% {{lo}} đến {{hi}}), bot tệ nhất {{dd}}",
+    "evidenceProven": "{{name}}, đang xem xét. Lần kiểm thử đầu: trung bình {{mean}} mỗi tháng cho một bot (khoảng có thể {{lo}} đến {{hi}}), bot tệ nhất {{dd}}",
     "startProven": "Bắt đầu với {{name}}",
     "evidenceTradingview": "ribqa.com không kiểm thử: kết quả là của chiến lược của bạn.",
     "templatesTradingview": "Trình tạo tin nhắn trong Cài đặt, TradingView",
@@ -972,8 +1034,6 @@
     "from": "Từ (UTC)",
     "to": "Đến (UTC)",
     "sourceHint": "Nguồn nến: ribqa.com.",
-    "signInRequired": "Cần đăng nhập",
-    "signInDetail": "Nến lịch sử lấy từ ribqa.com API bằng phiên của bạn.",
     "notAvailableDetail": "ribqa.com API chưa cung cấp lịch sử nến. Không có lần chạy nào.",
     "runs": "Các lần chạy",
     "runsKept": "Lưu {{n}} / {{max}}",
@@ -1312,7 +1372,7 @@
   "accounts": {
     "vault": "Kho khóa",
     "keys": "Khóa",
-    "autoLock": "Tự khóa",
+    "autoLock": "Tự khóa sau",
     "storageFact": "Mã hóa · cục bộ",
     "connectivity": "Kết nối",
     "testConnection": "Kiểm tra kết nối",
@@ -1373,7 +1433,7 @@
       "effect": {
         "normal": "Tắt: không giữ lệnh vào nào.",
         "break": "Bật: ribqa.com giữ các lệnh long mới; short vẫn tiếp tục.",
-        "unknown": "Chưa đọc được: các lệnh vào cần dữ liệu này bị từ chối."
+        "unknown": "Chưa đọc được. Cho đến khi đọc được, TradingView, Pine và Lệnh mới không mở lệnh vào."
       }
     },
     "live": {
@@ -1700,11 +1760,12 @@
       },
       "sentinel": {
         "title": "Gửi tới ribqa.com",
-        "signIn": "Đăng nhập và kiểm tra tư cách thành viên",
+        "signIn": "Đăng nhập và kiểm tra tư cách thành viên, nếu bạn dùng tài khoản",
         "tvAlerts": "Cảnh báo TradingView của bạn, nếu bạn dùng relay webhook",
         "market": "Yêu cầu dữ liệu thị trường cho kiểm tra bot và backtest: funding, độ sâu sổ lệnh, nến",
         "none": "Không có khóa hay số dư nào của bạn, và không có vị thế hay giao dịch nào ngoài các thông báo Telegram đó",
-        "telegram": "Thông báo Telegram, nếu bạn liên kết bot Telegram của ribqa.com"
+        "telegram": "Thông báo Telegram, nếu bạn liên kết bot Telegram của ribqa.com",
+        "publicData": "Yêu cầu các trang thị trường công khai và trạng thái dịch vụ"
       },
       "exchanges": {
         "title": "Gửi tới sàn",
@@ -1781,7 +1842,6 @@
         "active": "Đang hoạt động"
       },
       "signedOut": "Đăng nhập để dùng cảnh báo TradingView. Khi chưa đăng nhập, không có gì được đọc.",
-      "signIn": "Đăng nhập",
       "noUrl": "Chưa có URL webhook.",
       "created": "Tạo lúc",
       "lastReceived": "Cảnh báo nhận gần nhất",
@@ -1985,18 +2045,18 @@
     "checkedNote": "Ứng dụng đọc tư cách thành viên khi đăng nhập, khi khởi động và khi bạn nhấn Làm mới.",
     "betaNote": "Hiện miễn phí. Các gói trả phí sẽ được thông báo trước khi bắt đầu.",
     "adminNote": "Tài khoản quản trị có toàn quyền truy cập mà không cần gói đăng ký.",
-    "canTrade": "Bot được phép giao dịch",
     "yes": "Có",
     "no": "Không",
-    "coversTitle": "Tư cách thành viên bao gồm những gì",
+    "coversTitle": "Những gì cần tài khoản",
     "covers": {
-      "dcaGrid": "Bot DCA và Grid, với {{n}} cấu hình mẫu",
       "backtest": "Backtest trên lịch sử nến của ribqa.com",
       "market": "Kiểm tra thị trường trước khi vào lệnh: funding và độ sâu sổ lệnh",
-      "positionBots": "Bot TradingView và Pine theo cảnh báo và script của riêng bạn",
-      "dcaGridPending": "Bot DCA và Grid cùng các cấu hình mẫu"
+      "live": "Chế độ Thật: bot gửi lệnh đến tài khoản sàn của bạn",
+      "tvAlerts": "Cảnh báo TradingView",
+      "telegram": "Thông báo từ bot Telegram của ribqa.com",
+      "phone": "Liên kết điện thoại"
     },
-    "coversGate": "Không có tư cách thành viên đang hoạt động thì không bot nào mở giao dịch.",
+    "coversGate": "Bot DCA và Grid mô phỏng chạy không cần tài khoản. Bot Pine cũng vậy, từ mức rủi ro Cân bằng trở lên.",
     "sessionTitle": "Đăng nhập trên máy tính này",
     "keptIn": "Lưu trong",
     "keptInValue": "Windows Credential Manager",
@@ -2013,7 +2073,13 @@
     "webBilling": "Thanh toán",
     "webApiKeys": "Khóa API",
     "glanceTitle": "Tổng quan",
-    "keys": "Khóa sàn"
+    "keys": "Khóa sàn",
+    "signedOutLine": "Bot mô phỏng chạy không cần tài khoản. Bạn cần tài khoản cho chế độ Thật và các tính năng bên dưới.",
+    "inactiveLine": "Tư cách thành viên của bạn chưa hoạt động. Bot mô phỏng vẫn chạy; bot ở chế độ Thật không mở gì mới.",
+    "unknownLine": "Không đọc được tư cách thành viên. Hãy bấm Làm mới. Bot mô phỏng vẫn chạy; bot ở chế độ Thật không mở gì mới cho đến khi đọc được.",
+    "paperBots": "Bot mô phỏng được mở giao dịch",
+    "liveBots": "Bot ở chế độ Thật được mở giao dịch",
+    "signOutBody": "Bot mô phỏng vẫn chạy. Bot ở chế độ Thật không mở gì mới, còn các giao dịch đang mở vẫn được quản lý. Bot, vị thế, lịch sử và khóa sàn vẫn ở trên máy tính này."
   },
   "alerts": {
     "title": "Cảnh báo",
@@ -2150,19 +2216,19 @@
       "save": "Lưu thay đổi",
       "saved": "Đã lưu.",
       "notANumber": "Số không hợp lệ cho trường này.",
-      "fromPreset": "Từ cấu hình mẫu {{id}}: cài đặt khớp với mô phỏng lịch sử của nó, chạy trên {{universe}}. Cặp của bạn không được đối chiếu với danh sách đó.",
-      "presetDiffers": "Đã thay đổi so với cấu hình mẫu {{id}}: mô phỏng lịch sử của nó không còn mô tả các cài đặt này. Bot được lưu không kèm liên kết cấu hình mẫu.",
-      "presetUnknown": "Không tìm thấy cấu hình mẫu {{id}}",
-      "presetKind": "Cấu hình mẫu {{id}} dành cho loại bot khác",
+      "fromPreset": "Từ mẫu {{name}}: cài đặt khớp với mô phỏng lịch sử của nó, chạy trên {{universe}}. Cặp của bạn không được đối chiếu với danh sách đó.",
+      "presetDiffers": "Đã thay đổi so với mẫu {{name}}: mô phỏng lịch sử của nó không còn mô tả các cài đặt này. Bot được lưu không kèm liên kết mẫu.",
+      "presetUnknown": "Không tìm thấy mẫu {{id}}",
+      "presetKind": "Mẫu {{name}} dành cho loại bot khác",
       "copyName": "{{name}} bản sao",
       "cycleLocked": "Đang có chu kỳ mở: chỉ đổi được tên, khởi động, khởi động lại và bảo vệ. Để đổi phần còn lại ngay, dùng Đóng chu kỳ (đóng theo giá thị trường) rồi chỉnh sửa.",
       "slotLocked": "Bot đang chạy: tạm dừng để đổi thị trường, cặp hoặc hướng.",
       "leaveTitle": "Bỏ các thay đổi chưa lưu?",
       "discard": "Bỏ thay đổi",
       "presetFailed": "Mẫu này không đạt kiểm tra ({{reasons}}). Cài đặt được giữ để học; hãy thử trong backtest trước.",
-      "fromPresetPairChecked": "Từ cấu hình mẫu {{id}}: cài đặt và cặp khớp với mô phỏng lịch sử của nó ({{universe}}).",
-      "fromPresetPairInList": "Từ cấu hình mẫu {{id}}: cài đặt khớp với mô phỏng lịch sử, và {{symbol}} có trong danh sách cặp tháng {{month}} ({{list}}).",
-      "presetPairOutside": "{{symbol}} không có trong danh sách cặp tháng {{month}} của cấu hình mẫu {{id}} ({{list}}). Kết quả của cấu hình mẫu chỉ được đo trên các cặp này; với cặp khác chưa có kết quả.",
+      "fromPresetPairChecked": "Từ mẫu {{name}}: cài đặt và cặp khớp với mô phỏng lịch sử của nó ({{universe}}).",
+      "fromPresetPairInList": "Từ mẫu {{name}}: cài đặt khớp với mô phỏng lịch sử, và {{symbol}} có trong danh sách cặp tháng {{month}} ({{list}}).",
+      "presetPairOutside": "{{symbol}} không có trong danh sách cặp tháng {{month}} của mẫu {{name}} ({{list}}). Kết quả của mẫu chỉ được đo trên các cặp này; với cặp khác chưa có kết quả.",
       "presetPairOutsideWide": "Đo trên {{n}} cặp có khối lượng cao nhất, cùng cài đặt cho {{train}} (huấn luyện), {{valid}} (kiểm định) và {{test}} (kiểm tra) mỗi bot-tháng; bot tệ nhất giảm {{dd}}.",
       "custom": {
         "base": "Cài đặt riêng: không có mô phỏng lịch sử.",
@@ -2170,7 +2236,7 @@
         "noneGrid": "Cài đặt riêng: không có mô phỏng lịch sử. 0 trên {{total}} mẫu Grid qua kiểm tra.",
         "proven": "Cài đặt tùy chỉnh: không có mô phỏng lịch sử. Mẫu đang xem xét: {{names}}."
       },
-      "presetPairOnly": "Cấu hình mẫu {{id}} chỉ được kiểm thử trên BTCUSDT và không mở với {{symbol}}.",
+      "presetPairOnly": "Mẫu {{name}} chỉ được kiểm thử trên BTCUSDT và không mở với {{symbol}}.",
       "startBlocked": "Tạo và bắt đầu đang tắt. {{reason}}",
       "blocked": {
         "invalid": "Hãy sửa các ô được đánh dấu trước.",
@@ -2241,6 +2307,7 @@
       "gridSpotInventory": "Lưới spot giữ tài sản cơ sở (long).",
       "pairUsdt": "Các cặp USDT trong danh sách Binance của thị trường này.",
       "budgetAvailable": "Còn trống trong hạn mức chiến lược: {{value}}",
+      "budgetShare": "Dùng {{pct}}% ngân sách chiến lược còn trống.",
       "leverageMax": "Từ 1 đến {{max}}x ở mức rủi ro của bạn.",
       "marginMode": "Chế độ Mô phỏng dùng ký quỹ cô lập.",
       "sizingWeights": "Thang lệnh được co giãn để khi khớp hết sẽ dùng toàn bộ ngân sách.",
@@ -2251,8 +2318,8 @@
       "volumeScale": "1,0 = các lệnh an toàn bằng nhau.",
       "volumeScaleGrows": "Kích thước lệnh tăng theo mỗi lệnh an toàn: vốn trong trường hợp xấu nhất tăng lên.",
       "tp": "Tính từ giá vào trung bình, sau khi khớp.",
-      "slLong": "Nếu giá giảm xuống dưới giá vào trung bình của bạn đến mức này, bot sẽ bán toàn bộ vị thế theo giá thị trường. Ví dụ: giá vào trung bình 100 $ và cắt lỗ 65% nghĩa là bán ở khoảng 35 $, mất khoảng 65% số tiền trong chu kỳ, cộng thêm phí. Hãy coi đây là phanh khẩn cấp cho một đồng coin sụp đổ; chốt lời mới là cách thoát bình thường. Mức này phải nằm dưới lệnh an toàn cuối cùng để bot mua xong trước, và khi dùng đòn bẩy thì phải kích hoạt trước mức thanh lý.",
-      "slShort": "Nếu giá tăng lên trên giá vào trung bình của bạn đến mức này, bot sẽ mua lại toàn bộ vị thế theo giá thị trường. Ví dụ: giá vào trung bình 100 $ và cắt lỗ 65% nghĩa là mua lại ở khoảng 165 $, mất khoảng 65% số tiền trong chu kỳ, cộng thêm phí. Hãy coi đây là phanh khẩn cấp cho một đồng coin tăng vọt; chốt lời mới là cách thoát bình thường. Mức này phải nằm trên lệnh an toàn cuối cùng để bot bán xong trước, và khi dùng đòn bẩy thì phải kích hoạt trước mức thanh lý.",
+      "slLong": "Nếu giá giảm xuống dưới giá vào trung bình của bạn đến mức này, bot sẽ bán toàn bộ vị thế theo giá thị trường. Mức này phải nằm dưới lệnh an toàn cuối cùng để bot mua xong trước, và khi dùng đòn bẩy thì phải kích hoạt trước mức thanh lý.",
+      "slShort": "Nếu giá tăng lên trên giá vào trung bình của bạn đến mức này, bot sẽ mua lại toàn bộ vị thế theo giá thị trường. Mức này phải nằm trên lệnh an toàn cuối cùng để bot bán xong trước, và khi dùng đòn bẩy thì phải kích hoạt trước mức thanh lý.",
       "slLine": "Giá cắt lỗ ≈ {{price}} · Lỗ tối đa ≈ {{loss}} USDT ({{pct}}% ngân sách)",
       "slLineRelative": "Cắt lỗ ≈ {{rel}} so với giá vào trung bình · Lỗ tối đa ≈ {{loss}} USDT ({{pct}}% ngân sách)",
       "rangeRelative": "Đặt quanh giá khi mỗi chu kỳ bắt đầu.",
@@ -2387,7 +2454,7 @@
       "symbolSharedLive": "Một bot khác đang dùng mã futures này. Cả hai có thể chạy mô phỏng, nhưng chỉ một bot được giao dịch bằng tiền thật: Binance giữ một mức đòn bẩy cho mỗi mã."
     },
     "detail": {
-      "preset": "Cấu hình mẫu",
+      "preset": "Mẫu",
       "created": "Đã tạo",
       "markPrice": "Giá gần nhất",
       "markTime": "Thời điểm giá",
@@ -2528,13 +2595,13 @@
     },
     "preset": {
       "simulationLabel": "Mô phỏng lịch sử trên giá quá khứ với chi phí như hiển thị. Không phải thành tích thực và không phải dự báo.",
-      "empty": "Bản này không có cấu hình mẫu",
+      "empty": "Bản này không có mẫu",
       "noneOf": {
-        "dca": "Không có cấu hình mẫu DCA nào vượt qua kiểm tra",
-        "grid": "Không có cấu hình mẫu Grid nào vượt qua kiểm tra"
+        "dca": "Không có mẫu DCA nào vượt qua kiểm tra",
+        "grid": "Không có mẫu Grid nào vượt qua kiểm tra"
       },
       "testMean": "Kiểm thử: trung bình mỗi bot-tháng (mỗi tháng một bot mới 1000 USDT cho mỗi cặp)",
-      "testMeanNote": "Kiểm thử = cửa sổ dữ liệu cuối, được giữ riêng khi chọn cấu hình mẫu. Mọi con số tính theo bot-tháng: mỗi tháng một bot mới 1000 USDT cho mỗi cặp, chu kỳ còn mở cuối tháng chạy tiếp đến khi đóng. Không phải một bot chạy liên tục nhiều tháng.",
+      "testMeanNote": "Kiểm thử = cửa sổ dữ liệu cuối, được giữ riêng khi chọn mẫu. Mọi con số tính theo bot-tháng: mỗi tháng một bot mới 1000 USDT cho mỗi cặp, chu kỳ còn mở cuối tháng chạy tiếp đến khi đóng. Không phải một bot chạy liên tục nhiều tháng.",
       "ci95": "Khoảng 95%",
       "monthsPositive": "Tháng dương",
       "minBudgetShort": "từ {{amount}} USDT",
@@ -2545,7 +2612,7 @@
         "failed": "Không đạt",
         "underReview": "Đang xem xét"
       },
-      "use": "Dùng cấu hình mẫu",
+      "use": "Chạy mô phỏng",
       "settings": "Cài đặt",
       "none": "Không có",
       "on": "Bật",
@@ -2655,10 +2722,10 @@
         "collectingShort": "{{days}}/{{min}} ngày",
         "notTracked": "Mẫu này không có trong theo dõi mô phỏng."
       },
-      "checksToWindow": "Lần kiểm thử đầu đạt trên cửa sổ đến {{date}}. Đang xem xét.",
+      "checksToWindow": "Chỉ đạt với quy tắc cắt lỗ trước đây (cửa sổ đến {{date}}). Đang xem xét.",
       "recheckBanner": "Đang xem xét. Lần kiểm thử đầu (cửa sổ đến {{windowEnd}}) để các chu kỳ chạy qua cuối tháng. Trạng thái được đọc lại với các chu kỳ đang mở định giá theo giá đóng cuối mỗi tháng. Không phải là bảo đảm.",
       "summary": {
-        "label": "Tổng quan cấu hình mẫu",
+        "label": "Tổng quan mẫu",
         "passed": "Đã qua kiểm tra",
         "passedNote": "Mọi kiểm tra trên cửa sổ kiểm thử",
         "review": "Đang xem xét",
@@ -2671,7 +2738,7 @@
       },
       "evidence": {
         "proven": "Đang xem xét",
-        "provenTip": "Đã đạt lần kiểm thử đầu trên danh sách coin lớn của riêng nó. Đang xem xét vì các chu kỳ đang mở nay được định giá cuối mỗi tháng. Hồ sơ: ribqa.com/edge/tested",
+        "provenTip": "Chưa đạt kiểm thử nào với quy tắc cắt lỗ hiện tại.",
         "experimental": "Thử nghiệm",
         "experimentalResult": "Thử nghiệm · TEST {{mean}} mỗi bot-tháng",
         "experimentalTip": "Thử nghiệm: không đạt lần kiểm thử đầu, hoặc không thuộc lần đó.",
@@ -2682,7 +2749,7 @@
         "pickOthers": "Mọi mẫu khác đều là thử nghiệm.",
         "pickAlso": "Cũng đang xem xét: {{names}}. Mọi mẫu khác đều là thử nghiệm.",
         "pickAlsoItem": "{{name}}, TEST {{mean}} mỗi bot-tháng",
-        "pickUse": "Dùng {{name}}"
+        "pickUse": "Chạy mô phỏng {{name}}"
       },
       "note": {
         "dca_long_steady": "Dành cho việc trung bình giá đều đặn trên các coin lớn, không phải để đuổi theo xu hướng. Một đợt giảm có thể kéo dài hơn ngân sách của bot."
@@ -2711,11 +2778,15 @@
         "failedNote": "Mẫu này không qua kiểm tra lịch sử: nó chạy mô phỏng để bạn theo dõi.",
         "undoOpenCycle": "{{name}} đã tạm dừng nhưng chưa bị xóa: bot đã mở một chu kỳ. Hãy đóng bằng Dừng và đóng vị thế trên trang của bot."
       },
-      "useTip": "Tạo bot mô phỏng từ mẫu này với ngân sách vừa mức rủi ro của bạn và chạy nó."
+      "useTip": "Tạo bot mô phỏng từ mẫu này với ngân sách vừa mức rủi ro của bạn và chạy nó.",
+      "replaced": {
+        "note": "{{name}} không còn được cung cấp cho bot mới. Với quy tắc cắt lỗ hiện tại, nó chạy giống hệt {{other}}. Các bot đã tạo từ nó vẫn hoạt động.",
+        "open": "Mở {{other}}"
+      }
     },
     "notes": {
       "portfolioDdTripped": "Cầu dao danh mục đã kích hoạt: chu kỳ của các bot được bao gồm đã đóng. Bật lại từ ngày UTC kế tiếp.",
-      "membershipInactive": "Thành viên không hoạt động: không có chu kỳ mới.",
+      "membershipInactive": "Không có chu kỳ Thật mới: hãy đăng nhập bằng tài khoản ribqa.com đang hoạt động.",
       "btcBreak": "Tạm dừng long đang bật: chu kỳ mới bị giữ lại.",
       "btcDowntrend": "Giá đóng cửa BTC dưới trung bình 50 ngày: chu kỳ mới bị giữ lại.",
       "btcTrendUnknown": "Chưa đọc được trung bình 50 ngày của BTC: chu kỳ mới bị giữ lại.",
@@ -2746,9 +2817,11 @@
       "liveExchangeCheckFailed": "Không đọc được dữ liệu sàn; đang thử lại.",
       "liveLeverageRejected": "Sàn từ chối ký quỹ cô lập hoặc đòn bẩy cho mã này.",
       "liveOrderFailed": "Sàn từ chối lệnh.",
+      "liveOrderUnconfirmed": "Sàn chưa xác nhận lệnh. Ứng dụng đọc vị thế thực trước khi gửi bất cứ thứ gì khác.",
       "livePartialFailed": "Đóng một phần thất bại trên sàn; đang thử lại.",
       "liveCloseFailed": "Đóng vị thế thất bại trên sàn; đang thử lại.",
       "liveProtectiveStopFailed": "Không đặt được lệnh cắt lỗ trên sàn.",
+      "liveStopUnconfirmed": "Sàn chưa xác nhận việc dời lệnh cắt lỗ. Lệnh cắt lỗ cũ vẫn giữ nguyên; ở lượt kế tiếp ứng dụng kiểm tra sàn trước khi gửi bất cứ thứ gì.",
       "liveUnprotected": "Không đặt được lệnh cắt lỗ trên sàn và việc đóng chưa được xác nhận. Đang thử lại; nếu vẫn mở, hãy đóng ở Vị thế → Sàn.",
       "liveStopFilled": "Lệnh cắt lỗ trên sàn đã đóng vị thế tại mức cắt lỗ.",
       "liveMissedOrders": "Không kết nối được sàn hơn 2 phút trong khi bot giao dịch mô phỏng: bot dừng thay vì đuổi theo ở giá hôm nay.",
@@ -2769,7 +2842,12 @@
       "waitingPriceCrossDown": "Đã bắt đầu: chờ giá xuống {{price}} hoặc thấp hơn",
       "pausedAfterStop": "Đóng tại cắt lỗ: bot đã tạm dừng. Nhấn Tiếp tục để chạy tiếp.",
       "pauseAfterStopFrom040": "Từ 0.4.0 bot này tạm dừng sau cắt lỗ; nhấn Tiếp tục để chạy tiếp.",
-      "stopApplied": "Đã thêm cắt lỗ cho chu kỳ đang mở."
+      "stopApplied": "Đã thêm cắt lỗ cho chu kỳ đang mở.",
+      "bybitNeedsIsolatedMargin": "Tiền thật đã dừng: chế độ ký quỹ của tài khoản Bybit không phải Isolated. Hãy đặt lại trên bybit.com rồi khởi động lại bot. Ứng dụng không tự đổi, vì cài đặt này áp dụng cho mọi vị thế Bybit của bạn.",
+      "bybitClassicAccount": "Tiền thật đã dừng: đây là tài khoản Bybit cổ điển. Hãy nâng cấp lên Unified Trading Account trên bybit.com, đặt chế độ ký quỹ thành Isolated rồi khởi động lại bot.",
+      "bitgetUnifiedAccount": "Tiền thật đã dừng: tài khoản Bitget này là Unified Trading Account. Ứng dụng cần tài khoản ở chế độ cổ điển. Hãy dùng tài khoản cổ điển rồi khởi động lại bot.",
+      "bitgetAccountSwitching": "Tiền thật đã dừng: tài khoản Bitget này đang chuyển chế độ tài khoản. Hãy khởi động lại bot khi Bitget báo đã chuyển xong.",
+      "gateNotIsolated": "Tiền thật đã dừng: Gate vẫn để vị thế ở ký quỹ chéo sau khi ứng dụng đặt đòn bẩy. Hãy đặt chế độ ký quỹ hợp đồng tương lai thành cô lập trên gate.com rồi khởi động lại bot."
     },
     "closed": {
       "line": "Chu kỳ #{{seq}} đã đóng ({{reason}}): {{result}}",
@@ -2845,7 +2923,7 @@
       "budgetCapInvalid": "Hạn mức: lớn hơn 0 và tối đa bằng hạn mức của mức rủi ro.",
       "priceUnavailable": "Không có giá hiện tại cho cặp này.",
       "portfolioDdTripped": "Cầu dao danh mục đã kích hoạt. Bật lại từ ngày UTC kế tiếp.",
-      "membershipInactive": "Thành viên không hoạt động.",
+      "membershipInactive": "Chế độ Thật cần tài khoản ribqa.com đang hoạt động và đã đăng nhập.",
       "storeReadFailed": "Không đọc được kho dữ liệu chiến lược.",
       "trailingAboveTp": "Độ lệch trailing: nhỏ hơn mức chốt lời.",
       "slInsideLadder": "Cắt lỗ: mức cắt lỗ gần hơn lệnh an toàn kế tiếp, nên lệnh đó không bao giờ khớp. Nới rộng cắt lỗ hoặc giảm số lệnh an toàn tối đa.",
@@ -2858,6 +2936,7 @@
       "liveNeedsStop": "Hãy đặt cắt lỗ, dừng lưới hoặc dừng theo sụt giảm trước: lệnh cắt lỗ trên sàn được đặt tại đó.",
       "liveSymbolBusy": "Một bot thật khác hoặc một vị thế đã dùng mã này trên sàn.",
       "liveCloseFirst": "Hãy đóng vị thế thật của bot trước, rồi quay lại mô phỏng.",
+      "liveOffPending": "Sàn chưa xác nhận lệnh hoặc mức cắt lỗ gần nhất của bot. Hãy chờ một lát rồi thử lại.",
       "liveOrderBelowMinNotional": "Lệnh nhỏ nhất của bot dưới mức tối thiểu của sàn ({{detail}} USDT) cho mã này.",
       "liveSymbolNotTrading": "Mã này không giao dịch trên thị trường hợp đồng tương lai của sàn.",
       "liveExchangeCheckFailed": "Không kết nối được sàn. Hãy thử lại.",
@@ -2890,7 +2969,13 @@
       "gridStopDropsAllLevels": "Khoảng cách quá rộng cho mức cắt lỗ này: mức cắt lỗ không để lại lệnh lưới nào ở một phía. Giảm đòn bẩy hoặc thu hẹp khoảng cách.",
       "stopPricePast": "Giá đã vượt qua mức cắt lỗ ({{price}}). Dùng Dừng và đóng vị thế, hoặc chờ.",
       "stopAlreadySet": "Bot này đã có cắt lỗ.",
-      "stopRuleInvalid": "Không tính được cắt lỗ cho bot này."
+      "stopRuleInvalid": "Không tính được cắt lỗ cho bot này.",
+      "okxRegionMissing": "Chọn trang OKX nơi tạo khóa này. Với khóa đã lưu: Cài đặt, Khóa sàn, Gia hạn.",
+      "okxRegionRefused": "Khóa từ trang OKX này không được hỗ trợ: ứng dụng chỉ giao dịch hợp đồng vĩnh cửu USDT trên okx.com.",
+      "okxTurkeyLiveClosed": "Tiền thật trên OKX chưa mở cho người cư trú tại Thổ Nhĩ Kỳ. Giao dịch mô phỏng vẫn hoạt động.",
+      "okxIsolatedRefused": "OKX không dùng ký quỹ riêng trên tài khoản này, nên tiền thật vẫn tắt. Kiểm tra tài khoản có ở chế độ Futures không.",
+      "hlIsolatedRefused": "Hyperliquid không dùng ký quỹ cô lập trên tài khoản này, nên tiền thật vẫn tắt.",
+      "liveVenueAccountRefused": "Tài khoản sàn không nhận được lệnh của ứng dụng này (chế độ tài khoản, cấp xác minh hoặc khu vực). Hãy sửa trên trang của sàn."
     },
     "leverageConfirm": {
       "title": "Có thể bị thanh lý, không có cắt lỗ",
@@ -2929,7 +3014,8 @@
         "title": "Trước khi dùng tiền thật",
         "key": "Khóa giao dịch đã xác minh cho sàn này",
         "stop": "Cắt lỗ, dừng lưới hoặc dừng theo sụt giảm",
-        "idle": "Không có chu kỳ mô phỏng đang mở"
+        "idle": "Không có chu kỳ mô phỏng đang mở",
+        "account": "Tài khoản ribqa.com đang hoạt động và đã đăng nhập"
       },
       "listLine": "Mặc định là Mô phỏng: khớp lệnh giả lập theo giá thật, đã tính phí. Tiền thật được bật riêng cho từng bot, và chỉ trên sàn có đường lệnh đã qua lần chạy thử trên testnet (hiện là Binance).",
       "pilot": "Thí điểm: còn {{count}} chu kỳ ở {{pct}}% kích thước mô phỏng. Kết thúc sẽ áp dụng từ chu kỳ sau.",
@@ -3047,7 +3133,7 @@
       "droppedGridSell": "{{after}} trên {{before}} mức bán trên điểm bắt đầu giữ lệnh (cắt lỗ ở {{stop}} đến trước các mức còn lại)",
       "orders": "Lệnh",
       "manualOff": "Tắt: cắt lỗ bên dưới được tính từ đòn bẩy. Bật lên để tự đặt cắt lỗ.",
-      "historyPrevious": "Đã kiểm tra với quy tắc cắt lỗ trước đây. Các kết quả mẫu này được tạo bằng mức cắt lỗ cũ của từng mẫu, trước khi cắt lỗ chuyển sang quy tắc đòn bẩy. Chưa được chạy lại.",
+      "historyPrevious": "Đã kiểm tra với quy tắc cắt lỗ trước đây. Chỉ trung bình của các tháng BTC tăng và giảm là từ lần chạy mới hơn với quy tắc hiện tại.",
       "noSafetyOrders": "0 lệnh an toàn: mức cắt lỗ {{stop}} đến trước lệnh an toàn đầu tiên, nên bot mua một lần rồi thoát ở chốt lời hoặc cắt lỗ.",
       "sideLong": "Phía long",
       "sideShort": "Phía short",
@@ -3091,13 +3177,15 @@
     "keychainSaltMissing": "Keychain của máy này không có salt của kho lưu trữ. Kho lưu trữ này thuộc về thiết bị hoặc tài khoản người dùng khác.",
     "keychainReadFailed": "macOS không cho ribqa bot đọc salt của kho lưu trữ từ keychain. Hãy mở khóa lại, và khi macOS hỏi, nhập mật khẩu đăng nhập máy Mac rồi chọn Luôn cho phép.",
     "keyNoFutures": "Khóa này không có quyền Futures. Bật Futures trên sàn rồi thêm lại.",
+    "okxKeyUnknown": "OKX không tìm thấy key này trên trang bạn đã chọn. Hãy kiểm tra API key đã đầy đủ và bạn đã chọn đúng trang nơi tạo key: key từ my.okx.com, app.okx.com hoặc tr.okx.com không dùng được trên okx.com.",
     "keyRejected": "Sàn từ chối API key và secret này. Hãy kiểm tra lỗi gõ.",
     "keyRsaUnsupported": "Không hỗ trợ khóa RSA. Hãy tạo khóa API do hệ thống tạo (HMAC) trên sàn rồi thêm lại.",
     "sentinelUnreachable": "Không thể kết nối ribqa.com. Hãy kiểm tra kết nối của bạn.",
     "unexpectedResponse": "ribqa.com gửi phản hồi không mong đợi.",
     "serverRejected": "ribqa.com đã từ chối yêu cầu: {{detail}}",
     "requestFailed": "Yêu cầu thất bại.",
-    "twoFactorUnsupported": "Tài khoản này dùng đăng nhập hai bước, ribqa bot chưa hỗ trợ.",
+    "twoFactorWrongCode": "Mã không đúng. Nhập mã hiện tại trong ứng dụng xác thực.",
+    "twoFactorExpired": "Phiên đăng nhập đã hết hạn. Nhập lại mật khẩu.",
     "sessionExpired": "Phiên đã hết hạn. Hãy đăng nhập lại.",
     "refreshFailed": "Không thể làm mới phiên.",
     "accountLookupFailed": "Không thể đọc tài khoản của bạn.",
@@ -3261,6 +3349,7 @@
     "tvPriceGuardRange": "Bảo vệ giá: {{detail}} %, trên 0",
     "tvSettingsMissing": "Thiếu cài đặt của bot TradingView",
     "tvPassphraseTooLong": "Cụm mật khẩu quá dài (tối đa {{detail}} ký tự)",
+    "tvPassphraseTooShort": "Cụm mật khẩu quá ngắn. Hãy dùng ít nhất {{detail}} ký tự.",
     "tvPassphraseHashFailed": "Không lưu được cụm mật khẩu. Hãy thử lại.",
     "tvOfflineAfterRange": "Độ trễ ngoại tuyến: {{detail}} giây",
     "tvStreamRead": "Luồng sự kiện TradingView bị ngắt; đang đọc bằng hỏi định kỳ",
@@ -3319,6 +3408,7 @@
     "cockpitAccountNetwork": "Kiểm tra tài khoản thất bại (mạng)",
     "tvLiveNeedsPassphrase": "Đặt cụm mật khẩu trước khi bật bot TradingView với tiền thật.",
     "tvPassphraseClearLive": "Không xóa được cụm mật khẩu khi bot TradingView đang dùng tiền thật. Đặt cụm mới, hoặc chuyển bot sang mô phỏng trước.",
+    "tvLivePassphraseRenew": "Tiền thật cần cụm mật khẩu ít nhất 12 ký tự, còn cụm này được lưu trước khi ứng dụng kiểm tra độ dài. Hãy đặt lại trong cài đặt bot; nếu đổi, hãy đổi cả trong cảnh báo TradingView của bạn.",
     "pineClockUnknown": "Chưa đọc được đồng hồ Binance · nến đang chờ",
     "pineClockOff": "Đồng hồ máy lệch {{detail}} giây so với Binance · nến chờ tới khi chỉnh đúng giờ",
     "pineBotStopped": "Bot Pine đã dừng · không vào lệnh mới",
@@ -3329,7 +3419,36 @@
     "deleteExchangeOrders": "Từ chối xóa: lệnh cắt lỗ hoặc chốt lời của vị thế đã đóng của bot này vẫn còn trên sàn. Ứng dụng tiếp tục hủy nó; hãy thử lại khi lệnh đã hết.",
     "deleteCheckFailed": "Từ chối xóa: không đọc được bản ghi các lệnh vào thật đang xử lý.",
     "vaultRevealLockout": "Sai mật khẩu ba lần. Kho đã bị khóa; hãy mở khóa để tiếp tục.",
-    "liveVaultLocked": "Kho khóa đang khóa: hãy mở khóa rồi thử lại."
+    "liveVaultLocked": "Kho khóa đang khóa: hãy mở khóa rồi thử lại.",
+    "dryRunTestnetOnly": "Kiểm tra testnet chỉ chạy trong bản TESTNET.",
+    "dryRunNoOrderVenue": "Sàn này không có đường đặt lệnh để kiểm tra ({{detail}}).",
+    "dryRunBusy": "Một lần kiểm tra testnet đang chạy.",
+    "dryRunSymbolInUse": "Một bot DCA hoặc Grid thật đang giao dịch {{detail}} trên sàn này. Hãy dừng nó trước khi kiểm tra.",
+    "dryRunNotTestnet": "Từ chối: client của sàn không trỏ tới mạng thử nghiệm ({{detail}}).",
+    "dryRunSaveFailed": "Không lưu được báo cáo ({{detail}}).",
+    "dryRunNoReport": "Chưa có báo cáo kiểm tra testnet cho sàn này.",
+    "okxRegionMissing": "Chọn trang OKX nơi tạo khóa này. Với khóa đã lưu: Cài đặt, Khóa sàn, Gia hạn.",
+    "okxRegionRefused": "Khóa từ trang OKX này không được hỗ trợ: ứng dụng chỉ giao dịch hợp đồng vĩnh cửu USDT trên okx.com.",
+    "okxTurkeyLiveClosed": "Tiền thật trên OKX chưa mở cho người cư trú tại Thổ Nhĩ Kỳ. Giao dịch mô phỏng vẫn hoạt động.",
+    "okxIsolatedRefused": "OKX không dùng ký quỹ riêng trên tài khoản này, nên tiền thật vẫn tắt. Kiểm tra tài khoản có ở chế độ Futures không.",
+    "hlIsolatedRefused": "Hyperliquid không dùng ký quỹ cô lập trên tài khoản này, nên tiền thật vẫn tắt.",
+    "hlKeyMalformed": "Đây không phải khóa riêng của ví API (64 ký tự hex, 0x tùy chọn). Hãy kiểm tra nội dung bạn đã dán.",
+    "hlWalletMalformed": "Đây không phải địa chỉ ví (0x và 40 ký tự hex). Hãy nhập địa chỉ tài khoản Hyperliquid của bạn.",
+    "hlMainWalletKey": "Đây là khóa riêng của chính ví, không phải khóa ví API. Hãy cấp quyền cho một ví API trên hyperliquid.xyz và dán khóa của ví đó.",
+    "hlAgentNotApproved": "Ví API này chưa được cấp quyền cho tài khoản đó. Hãy cấp quyền trên hyperliquid.xyz (More, rồi API) hoặc kiểm tra địa chỉ ví.",
+    "hlAgentExpired": "Quyền của ví API này đã hết hạn. Hãy cấp quyền cho một ví API mới trên hyperliquid.xyz.",
+    "hlWalletNotUser": "Địa chỉ này không phải tài khoản giao dịch Hyperliquid (vault, tài khoản phụ, hoặc chưa nạp tiền). Hãy nhập địa chỉ tài khoản chính.",
+    "okxNeedsFuturesMode": "Chuyển chế độ tài khoản OKX sang Futures, rồi thêm lại khóa.",
+    "okxNeedsNetMode": "Chuyển chế độ vị thế OKX sang Net (một chiều), rồi thêm lại khóa.",
+    "okxNeedsKyc2": "OKX yêu cầu xác minh danh tính cấp 2 trở lên cho lệnh hợp đồng tương lai.",
+    "okxKeyCanWithdraw": "Khóa OKX này có thể rút tiền. Hãy tạo khóa chỉ có quyền Đọc và Giao dịch.",
+    "okxKeyCannotTrade": "Khóa OKX này không có quyền Giao dịch. Hãy tạo khóa có quyền Đọc và Giao dịch.",
+    "bybitNeedsIsolatedMargin": "Tiền thật vẫn tắt: hãy đặt chế độ ký quỹ của tài khoản Bybit thành Isolated (cô lập) trên bybit.com rồi thử lại. Ứng dụng không tự đổi thay bạn, vì cài đặt này áp dụng cho mọi vị thế Bybit của bạn.",
+    "bybitClassicAccount": "Tiền thật vẫn tắt: đây là tài khoản Bybit cổ điển. Ứng dụng giao dịch từ Unified Trading Account (tài khoản hợp nhất). Hãy nâng cấp tài khoản trên bybit.com, đặt chế độ ký quỹ thành Isolated rồi thử lại.",
+    "liveVenueAccountUnread": "Tiền thật vẫn tắt: không đọc được tài khoản sàn. Hãy kiểm tra kết nối và khóa rồi thử lại.",
+    "bitgetUnifiedAccount": "Tiền thật vẫn tắt: tài khoản Bitget này là Unified Trading Account (tài khoản hợp nhất). Ứng dụng giao dịch qua API hợp đồng tương lai cổ điển của Bitget, nên cần tài khoản ở chế độ cổ điển. Hãy dùng tài khoản cổ điển rồi thử lại.",
+    "bitgetAccountSwitching": "Tiền thật vẫn tắt: tài khoản Bitget này đang chuyển chế độ tài khoản. Hãy thử lại khi Bitget báo đã chuyển xong.",
+    "gateNotIsolated": "Tiền thật vẫn tắt: Gate vẫn để vị thế này ở ký quỹ chéo (cross) sau khi ứng dụng đặt đòn bẩy. Hãy đặt chế độ ký quỹ hợp đồng tương lai thành cô lập (isolated) trên gate.com rồi thử lại."
   },
   "status": {
     "running": "Đang chạy",
@@ -3421,7 +3540,8 @@
       "liveBots": "Bot thật (TradingView, Pine + DCA/Grid)",
       "venue": "Đường đặt lệnh",
       "foreignTrades": "Giao dịch lạ",
-      "keySafety": "Giới hạn IP và tuổi của khóa"
+      "keySafety": "Giới hạn IP và tuổi của khóa",
+      "venueAccount": "Cài đặt tài khoản"
     },
     "codes": {
       "production": "Chính thức",
@@ -3458,7 +3578,14 @@
       "watchOff": "Đã tắt theo dõi",
       "keyNoIpRestriction": "Không giới hạn IP: giới hạn khóa theo IP của bạn trên {{exchange}}",
       "keyOld": "Quá 90 ngày: hãy thay khóa",
-      "keyNoIpAndOld": "Không giới hạn IP và quá 90 ngày: giới hạn và thay khóa"
+      "keyNoIpAndOld": "Không giới hạn IP và quá 90 ngày: giới hạn và thay khóa",
+      "accountReady": "Đúng như ứng dụng cần",
+      "accountUnread": "Không đọc được cài đặt tài khoản",
+      "bybitNeedsIsolatedMargin": "Chế độ ký quỹ không phải Isolated: đặt trên bybit.com",
+      "bybitClassicAccount": "Tài khoản cổ điển: nâng cấp lên Unified trên bybit.com",
+      "bitgetUnifiedAccount": "Tài khoản hợp nhất: ứng dụng cần chế độ cổ điển",
+      "bitgetAccountSwitching": "Đang chuyển chế độ tài khoản",
+      "gateNotIsolated": "Vị thế vẫn ở ký quỹ chéo"
     },
     "exchange": "Sàn"
   },
@@ -3470,10 +3597,27 @@
     "sma50": "Trung bình 50 ngày",
     "gap": "Khoảng cách tới trung bình",
     "more": "Cách đọc",
-    "formNow": "Giá đóng cửa ngày của BTC so với trung bình 50 ngày: {{gap}}.",
-    "warn": {
-      "longBelow": "Giá đóng cửa ngày của BTC dưới trung bình 50 ngày ({{gap}}, {{days}} ngày) và bot này mở long.",
-      "shortAbove": "Giá đóng cửa ngày của BTC trên trung bình 50 ngày ({{gap}}, {{days}} ngày) và bot này mở short."
+    "fit": {
+      "warning": "Cảnh báo:",
+      "gainsRise": "Bot này có lãi khi thị trường tăng.",
+      "gainsFall": "Bot này có lãi khi thị trường giảm.",
+      "noSide": "Lưới này không chọn chiều của thị trường.",
+      "below": "BTC hiện dưới trung bình 50 ngày ({{gap}} tại giá đóng cửa ngày gần nhất).",
+      "above": "BTC hiện trên trung bình 50 ngày ({{gap}} tại giá đóng cửa ngày gần nhất).",
+      "unavailable": "Hiện không có dữ liệu BTC, nên chưa biết vị trí của nó so với trung bình 50 ngày.",
+      "test": "Trong thử nghiệm của chúng tôi ({{from}} đến {{to}}), mẫu này đạt trung bình {{rise}} trong {{riseMonths}} tháng BTC tăng và {{fall}} trong {{fallMonths}} tháng BTC giảm.",
+      "testBothLost": "Trong thử nghiệm của chúng tôi ({{from}} đến {{to}}), mẫu này lỗ trung bình ở cả hai trường hợp: {{rise}} trong {{riseMonths}} tháng BTC tăng và {{fall}} trong {{fallMonths}} tháng BTC giảm.",
+      "basis": "Thử nghiệm này dùng quy tắc cắt lỗ hiện tại và tính mỗi tháng như nhau. Chỉ khi tháng kết thúc mới biết tháng đó tăng hay giảm.",
+      "table": "Trung bình thử nghiệm bên dưới: {{from}} đến {{to}}. BTC tăng trong {{riseMonths}} tháng và giảm trong {{fallMonths}} tháng.",
+      "short": {
+        "row": "Trung bình thử nghiệm: {{rise}} trong các tháng BTC tăng, {{fall}} trong các tháng BTC giảm.",
+        "gainsRise": "Có lãi khi thị trường tăng.",
+        "gainsFall": "Có lãi khi thị trường giảm.",
+        "noSide": "Không chọn chiều của thị trường.",
+        "below": "BTC hiện dưới trung bình 50 ngày.",
+        "above": "BTC hiện trên trung bình 50 ngày.",
+        "unavailable": "Hiện không có dữ liệu BTC."
+      }
     },
     "gateOffer": "Giữ chu kỳ mới khi giá đóng cửa dưới trung bình",
     "gateOn": "Chu kỳ mới chờ khi giá đóng cửa dưới trung bình.",
@@ -3768,7 +3912,7 @@
     "models": {
       "title": "Mẫu bot và kết quả kiểm thử",
       "template": "Mẫu",
-      "proven": "Đã kiểm chứng",
+      "proven": "Đang xem xét",
       "experimental": "Thử nghiệm",
       "universe": "Cặp",
       "btcOnly": "Chỉ BTCUSDT",
@@ -3780,8 +3924,8 @@
       "monthsValue": "{{pos}}/{{n}}",
       "testBots": "Bot kiểm thử (n)",
       "worstDd": "Sụt giảm bot tệ nhất",
-      "ghost": "Theo dõi bóng",
-      "ghostTip": "Mô phỏng tiến từ 8/10/2026, chế độ Mô phỏng. Còn sớm: chưa so sánh được trước 30 ngày.",
+      "ghost": "Từ 8/10",
+      "ghostTip": "Theo dõi bóng: mô phỏng tiến từ 8/10/2026. Còn sớm: chưa so sánh được trước 30 ngày.",
       "ghostValue": "{{ret}} ({{bots}} bot, {{cycles}} chu kỳ)",
       "farm": "Trại bot",
       "farmTip": "Công cụ của chính ứng dụng chạy ở chế độ Mô phỏng với khớp lệnh giả lập, không xếp hạng cho đến khi qua ngưỡng đăng ký trước.",
@@ -3790,7 +3934,7 @@
       "openHint": "Bấm vào tên mẫu để mở trong Bot mới. Bạn kiểm tra và xác nhận từng cài đặt ở đó."
     },
     "ghost": {
-      "title": "Theo dõi bóng tiến",
+      "title": "Mô phỏng từ 8/10",
       "measuring": "Đang đo: {{days}}/{{min}} ngày.",
       "notRanked": "Không xếp hạng."
     },
@@ -3818,7 +3962,7 @@
       "impactTitle": "Tác động đo được (cửa sổ {{days}} ngày)",
       "impactMeasured": "Sau tin {{label}}, BTC 24 giờ: trung vị {{median}}, tăng {{up}} (n={{n}}). Giờ ngẫu nhiên: tăng {{base}}.",
       "noDifference": "Không có khác biệt đo được.",
-      "differs": "Chênh lệch trung bình: {{lo}} đến {{hi}} (khoảng 95%).",
+      "differs": "Chênh lệch trung bình có thể: {{lo}} đến {{hi}}.",
       "impactMeasuring": "{{label}}: đang đo, {{n}}/{{needed}} tin.",
       "impactNone": "{{label}}: không có dữ liệu.",
       "impactUnavailable": "{{label}}: không có, {{reason}}",
@@ -3872,14 +4016,14 @@
       "chart_no_successful_read": "Chưa lưu lần đọc biểu đồ thành công nào.",
       "chart_read_too_old": "Không có lần đọc biểu đồ thành công nào trong {{max_age_h}} giờ qua (mới nhất: {{newest}}).",
       "chart_direction_withdrawn": "Các dự báo hướng BTC đã bị rút lại vào {{withdrawn_at}}: trong bài kiểm tra đăng ký trước, không mô hình nào vượt được câu trả lời cố định \"đi ngang\". Các mức giá vẫn được đọc.",
-      "ghost_path_not_configured": "Tệp theo dõi bóng chưa được cấu hình trên máy chủ.",
-      "ghost_file_not_found": "Không tìm thấy tệp theo dõi bóng.",
-      "ghost_file_unreadable": "Không đọc được tệp theo dõi bóng.",
-      "ghost_invalid_json": "Tệp theo dõi bóng bị hỏng.",
-      "ghost_version_unknown": "Tệp theo dõi bóng ở phiên bản {{version}}, máy chủ không đọc được.",
-      "ghost_no_updated_at": "Tệp theo dõi bóng không có thời gian cập nhật.",
-      "ghost_stale": "Theo dõi bóng được cập nhật lần cuối {{updated_at}}, hơn {{max_age_h}} giờ trước.",
-      "ghost_no_templates": "Theo dõi bóng không có mẫu nào trong mười hai mẫu.",
+      "ghost_path_not_configured": "Tệp mô phỏng chưa được cấu hình trên máy chủ.",
+      "ghost_file_not_found": "Không tìm thấy tệp mô phỏng.",
+      "ghost_file_unreadable": "Không đọc được tệp mô phỏng.",
+      "ghost_invalid_json": "Tệp mô phỏng bị hỏng.",
+      "ghost_version_unknown": "Tệp mô phỏng ở phiên bản {{version}}, máy chủ không đọc được.",
+      "ghost_no_updated_at": "Tệp mô phỏng không có thời gian cập nhật.",
+      "ghost_stale": "Mô phỏng được cập nhật lần cuối {{updated_at}}, hơn {{max_age_h}} giờ trước.",
+      "ghost_no_templates": "Mô phỏng không có mẫu nào trong mười hai mẫu.",
       "ghost_younger_than_min": "Theo dõi tiến còn ngắn hơn mức tối thiểu {{min_days}} ngày: số liệu còn sớm và chưa so sánh được.",
       "farm_not_started": "Trại bot chưa bắt đầu.",
       "farm_unreadable": "Không đọc được bản xuất của trại bot.",
@@ -3931,8 +4075,8 @@
     "text": {
       "unknown": "Giải thích này không có trong phiên bản ứng dụng này.",
       "listJoin": " và ",
-      "proven_majors_v1": "Đã kiểm chứng = chỉ {{names}} trên nhóm coin lớn ({{top}} hợp đồng vĩnh cửu USDT đứng đầu theo khối lượng 90 ngày). Mọi mẫu khác đều là thử nghiệm, bất kể kết luận phòng thí nghiệm. Không có mẫu nào được gợi ý cho hôm nay.",
-      "top30_worst_bot_v1": "{{name}} được đo trên năm hợp đồng vĩnh cửu USDT giao dịch nhiều nhất. Cùng cài đặt trên {{top}} cặp đứng đầu, mỗi bot-tháng: huấn luyện {{train}}, kiểm định {{valid}}, kiểm tra {{test}}; bot tệ nhất sụt {{dd}}.",
+      "proven_majors_v1": "Đang xem xét: {{names}}, trên {{top}} hợp đồng vĩnh cửu USDT đứng đầu theo khối lượng 90 ngày. Mọi mẫu khác đều là thử nghiệm. Không có mẫu nào được gợi ý cho hôm nay.",
+      "top30_worst_bot_v1": "{{name}} được đo trên năm hợp đồng vĩnh cửu USDT giao dịch nhiều nhất. Cùng cài đặt trên {{top}} cặp đứng đầu, trung bình mỗi bot mỗi tháng trong ba giai đoạn kiểm thử: {{train}}, {{valid}}, {{test}}; bot tệ nhất sụt {{dd}}.",
       "fixed_template_order_v1": "Các mẫu được liệt kê theo thứ tự cố định T01 đến T12 ở mọi nguồn và không bao giờ sắp xếp theo kết quả.",
       "partial_month_open_v1": "Lần chạy lại tháng Mười thêm một tháng chưa trọn ({{month}}, {{days}} ngày) trong đó mọi giao dịch vẫn còn mở và mức trung bình âm, nên điều kiện 'mọi tháng kiểm tra đều dương' không còn đúng; các kiểm tra sẽ được đọc lại trên một tháng trọn ({{next}}).",
       "btcd_shield_48h_v1": "Mã xu hướng của lá chắn BTCD math-core trên 48 nến 1 giờ BTCUSDT.",
@@ -3965,8 +4109,8 @@
     },
     "about": {
       "notAdvice": "Lịch sử đo được và tin của bên thứ ba: không phải lời khuyên, không phải dự báo.",
-      "simulations": "Số liệu phòng thí nghiệm là mô phỏng lịch sử; theo dõi bóng và trại bot là giao dịch mô phỏng. Không cái nào là lịch sử giao dịch thật.",
-      "proven": "Chỉ {{names}} trên {{top}} hợp đồng vĩnh cửu USDT giao dịch nhiều nhất được coi là đã kiểm chứng.",
+      "simulations": "Mọi số liệu ở đây đều là mô phỏng: của phòng thí nghiệm trên dữ liệu cũ, bản chạy từ 8/10 và trại bot trên giá hiện tại. Không cái nào là lịch sử giao dịch thật.",
+      "proven": "Không mẫu nào được coi là đã kiểm chứng. Đang xem xét: {{names}}, trên {{top}} hợp đồng vĩnh cửu USDT giao dịch nhiều nhất.",
       "wide": "Trên {{top}} cặp giao dịch nhiều nhất, cùng cài đặt bị lỗ ở {{losing}} trên {{splits}} phần và bot tệ nhất sụt {{dd}}.",
       "noSuggestion": "Không có mẫu nào được gợi ý cho hôm nay: kiểm định chọn mẫu theo chế độ thị trường đã thất bại."
     },
@@ -4110,14 +4254,15 @@
     "label": "Chế độ",
     "paper": "Mô phỏng",
     "live": "Thật",
-    "blockersTitle": "Cần cho chế độ Thật",
+    "blockersTitle": "Chỉ chế độ Thật cần những điều này:",
     "blockers": {
       "futuresOnly": "Tiền thật: chỉ Futures trên Binance",
       "tradingBlocked": "Không đọc được cài đặt rủi ro hoặc dữ liệu cục bộ: không bot nào khởi động được",
       "key": "Một khóa {{exchange}} đã xác minh, chỉ giao dịch, trong kho đã mở khóa",
       "paperPositions": "Đóng các vị thế mô phỏng của bot này trước: mô phỏng và tiền thật không dùng chung một bot",
       "stop": "Cắt lỗ, dừng lưới hoặc dừng theo sụt giảm",
-      "tradeSignalsRetired": "Lệnh mới chỉ chạy mô phỏng: tín hiệu đã ngừng và bot Futures không còn chuyển sang tiền thật."
+      "tradeSignalsRetired": "Lệnh mới chỉ chạy mô phỏng: tín hiệu đã ngừng và bot Futures không còn chuyển sang tiền thật.",
+      "account": "Tài khoản ribqa.com đang hoạt động và đã đăng nhập"
     },
     "terms": {
       "orders": "Lệnh",
@@ -4141,7 +4286,7 @@
       "stoppedState": "Đã dừng",
       "positionsStay": "Các vị thế thật đang mở vẫn có lệnh cắt lỗ trên sàn. Đóng chúng ở Vị thế, Sàn.",
       "stopAll": "Dừng lệnh vào mới trên mọi bot thật",
-      "stopAllBody": "Mọi bot thật bị tắt và không mở gì mới: không vào lệnh mới, không chu kỳ DCA hay Grid mới, không lệnh nào cộng thêm vào vị thế. Khởi động lại cần LIVE. Không có gì bị đóng: vị thế thật đang mở vẫn nằm trên sàn cùng lệnh cắt lỗ, và chu kỳ DCA hay Grid vẫn đóng tại chốt lời hoặc lệnh cắt lỗ. Để đóng vị thế ngay, dùng Vị thế, Sàn.",
+      "stopAllBody": "Mọi bot thật bị tắt và không mở gì mới. Khởi động lại cần LIVE. Không có gì bị đóng: vị thế thật đang mở vẫn nằm trên sàn cùng lệnh cắt lỗ, và chu kỳ DCA hay Grid vẫn đóng tại chốt lời hoặc lệnh cắt lỗ. Để đóng vị thế ngay, dùng Vị thế, Sàn.",
       "stopped": "Đã dừng: {{count}}",
       "tooltipNone": "Không có bot thật nào đang chạy. Khởi động một bot ở chế độ Thật để đặt lệnh thật.",
       "closeWhere": "Đóng vị thế tại Vị thế, Sàn"
@@ -4165,7 +4310,7 @@
     "startLive": "Khởi động với tiền thật",
     "restartNote": "Sau khi khởi động lại, bot này ở trạng thái dừng và yêu cầu LIVE lần nữa.",
     "strategy": {
-      "createNote": "Tạo sẽ kiểm tra khóa, sàn, cặp và lệnh tối thiểu, hiển thị số tiền rủi ro và yêu cầu LIVE. Không lưu gì nếu một bước kiểm tra thất bại.",
+      "createNote": "Khi bấm Tạo, ứng dụng kiểm tra khóa, sàn, cặp và lệnh tối thiểu, hiển thị số tiền rủi ro và yêu cầu bạn nhập LIVE. Không lưu gì nếu một bước kiểm tra thất bại.",
       "createTitle": "Bot thật mới: {{name}}",
       "mirrorNote": "Mỗi lệnh mua bán bot này mô phỏng trên {{symbol}} được gửi thành lệnh thị trường, ký quỹ cô lập. Một lệnh cắt lỗ nằm trên sàn. Sau khi khởi động lại, bot ở trạng thái dừng và yêu cầu LIVE lần nữa.",
       "createLive": "Tạo bot thật",
@@ -4240,7 +4385,7 @@
     "priceGuardHint": "Từ chối lệnh vào khi giá hiện tại lệch khỏi giá của cảnh báo nhiều hơn mức này.",
     "requirePrice": "Bắt buộc có giá trong cảnh báo",
     "requirePriceLive": "Khuyến nghị cho Thật: không có giá thì bảo vệ giá không chạy được.",
-    "passphraseHint": "Chỉ lưu dạng băm có muối; cụm mật khẩu trong cảnh báo phải khớp.",
+    "passphraseHint": "Ứng dụng chỉ lưu bản băm. Cảnh báo, gồm cả cụm mật khẩu, đi qua ribqa.com và được giữ ở đó khoảng 7 ngày. Cụm mật khẩu trong cảnh báo phải khớp.",
     "passKeep": "Giữ",
     "passNone": "Không có",
     "passSet": "Đặt mới",
@@ -4257,7 +4402,7 @@
       "stale": "Khung hết hạn: {{min}} đến {{max}} giây",
       "guard": "Bảo vệ giá: trên 0, tối đa {{max}}%",
       "allowList": "Danh sách cho phép: chỉ cặp USDT, ví dụ BTCUSDT",
-      "passphrase": "Cụm mật khẩu: 1 đến 64 ký tự",
+      "passphrase": "Cụm mật khẩu: {{min}} đến {{max}} ký tự",
       "budgetEmpty": "Nhập ngân sách (tối thiểu {{min}} USDT)",
       "budgetBelow": "Cần tối thiểu {{min}} USDT: một cảnh báo ở kích thước tối đa ({{size}} USDT, {{leverage}}x) giữ chừng đó ký quỹ",
       "sizeEmpty": "Nhập kích thước (tối thiểu {{min}} USDT)"
@@ -4274,32 +4419,70 @@
       "invalid": "Nhập một cặp USDT, ví dụ BTCUSDT"
     },
     "passphraseLiveRequired": "Tiền thật cần cụm mật khẩu. Đặt ở bên dưới trước khi gõ LIVE.",
+    "passphraseRenewLive": "Tiền thật cần cụm mật khẩu ít nhất 12 ký tự. Cụm này được lưu trước khi ứng dụng kiểm tra độ dài: hãy đặt lại trước khi gõ LIVE.",
     "passphrasePaperWarn": "Không có cụm mật khẩu: ai có URL webhook đều gửi được cảnh báo tới bot này."
   },
   "venues": {
     "title": "Sàn",
     "col": {
       "venue": "Sàn",
-      "margin": "Ký quỹ",
       "prices": "Giá",
       "account": "Tài khoản",
       "orders": "Lệnh",
       "testnet": "Testnet",
-      "live": "Thật"
+      "live": "Thật",
+      "check": "Kiểm tra testnet",
+      "trigger": "Kích hoạt stop"
     },
     "tip": {
       "account": "Đọc tài khoản cần một khóa mà kho khóa xác minh được là chỉ giao dịch (không rút tiền, không chuyển tiền).",
-      "orders": "Đường lệnh đã có trong ứng dụng. Ngoài Binance, nó chưa giao dịch bằng tiền thật ở đâu."
+      "orders": "Đường lệnh đã có trong ứng dụng. Ngoài Binance, nó chưa giao dịch bằng tiền thật ở đâu.",
+      "check": "Mười bước trên mạng thử nghiệm của sàn với một vị thế BTCUSDT nhỏ: cài đặt tài khoản, vào lệnh, stop, dời stop, dời stop sau khi khởi động lại, thêm, giảm, đóng, lần vào thứ hai có stop riêng, đóng. Mỗi bước được đọc lại từ sàn.",
+      "trigger": "Mức giá sàn dùng để kích hoạt stop và chốt lời, đúng như ứng dụng gửi. Giá khớp gần nhất ở mọi sàn có hỗ trợ; Hyperliquid chỉ kích hoạt theo giá đánh dấu.",
+      "margin": "Đồng sau mỗi tên là đồng ký quỹ và thanh toán của hợp đồng vĩnh cửu ở sàn đó. Tín hiệu là cặp USDT; trên sàn USDC hoặc USD, hợp đồng vĩnh cửu của cùng đồng coin được giao dịch, với chênh lệch giá nhỏ."
     },
     "yes": "Có",
     "no": "Không",
     "built": "Đã có",
     "live": {
-      "verified": "Thật: đã xác minh",
-      "notVerified": "Thật: chưa xác minh trên testnet",
-      "paperOnly": "Dữ liệu giá · Chỉ mô phỏng"
+      "verified": "Đã xác minh",
+      "notVerified": "Chưa xác minh: chờ kiểm tra trên testnet",
+      "paperOnly": "Dữ liệu giá · Chỉ mô phỏng",
+      "noTestNetwork": "Không có mạng thử: chỉ mô phỏng",
+      "notInRelease": "Không có trong bản này: chỉ mô phỏng"
     },
-    "note": "15 sàn: 8 sàn có đường lệnh, và mỗi sàn chỉ được bật tiền thật sau khi chạy trọn vẹn trên mạng thử nghiệm của sàn (vào lệnh, cắt lỗ, dời cắt lỗ, thêm, giảm, đóng) và một bản phát hành bật nó lên; Binance đã qua. 7 sàn còn lại cung cấp dữ liệu giá và mô phỏng. Trước khi một sàn được bật, khóa của nó đọc tài khoản và đóng vị thế, còn bot chạy mô phỏng."
+    "note": "{{total}} sàn: {{orders}} sàn có đường đặt lệnh, {{paper}} sàn chỉ có dữ liệu giá và mô phỏng. Một sàn chạy tiền thật sau khi qua một lượt chạy đầy đủ trên mạng thử của sàn đó và một bản phát hành bật nó lên. Trước đó khóa của sàn chỉ đọc tài khoản và đóng vị thế, còn bot chạy mô phỏng.",
+    "dryRun": {
+      "run": "Chạy kiểm tra testnet",
+      "running": "Đang chạy",
+      "passed": "Đạt 10/10",
+      "failedAt": "Lỗi ở bước {{n}}",
+      "notRun": "Chưa chạy",
+      "busy": "Một lần kiểm tra đang chạy.",
+      "pass": "Đạt",
+      "fail": "Lỗi",
+      "cleanup": "Dọn dẹp",
+      "orders": "Lệnh",
+      "error": "Lỗi của sàn",
+      "reportTitle": "{{venue}}: đạt {{passed}}/{{total}} bước · {{when}}",
+      "meta": "{{symbol}} · phần {{qty}} giá {{price}} · {{hosts}} · ứng dụng {{version}}",
+      "step": {
+        "account": "Tài khoản, ký quỹ, đòn bẩy",
+        "entry": "Vào lệnh thị trường",
+        "stop": "Stop bảo vệ",
+        "stopMove": "Dời stop",
+        "restartMove": "Khởi động lại rồi dời stop",
+        "add": "Thêm",
+        "reduce": "Giảm",
+        "close": "Đóng",
+        "secondCycle": "Chu kỳ thứ hai",
+        "finalClose": "Đóng cuối"
+      }
+    },
+    "trigger": {
+      "last": "Giá gần nhất",
+      "mark": "Giá đánh dấu"
+    }
   },
   "botsPine": {
     "script": "Script",
@@ -4512,6 +4695,8 @@
     "resume": "Tiếp tục",
     "startTip": "Khởi động bot. Bot mở lệnh mới theo cài đặt.",
     "pause": "Tạm dừng lệnh mới",
+    "stop": "Dừng",
+    "stopTip": "Dừng bot. Bot không mở gì cho đến khi bạn khởi động lại.",
     "pauseTip": "Không mở chu kỳ mới. Chu kỳ đang mở vẫn được quản lý: chốt lời và cắt lỗ vẫn giữ nguyên.",
     "pauseTipDesk": "Không mở lệnh mới. Vị thế đang mở vẫn được quản lý theo cắt lỗ và mục tiêu.",
     "armAndStart": "Kích hoạt và bắt đầu",
@@ -4571,7 +4756,8 @@
       "vault": "Kho khóa đã mở",
       "key": "Đã lưu khóa giao dịch {{exchange}}",
       "venue": "{{exchange}} sẵn sàng cho lệnh thật",
-      "data": "Dữ liệu thị trường ổn (không bị chặn giao dịch)"
+      "data": "Dữ liệu thị trường ổn (không bị chặn giao dịch)",
+      "account": "Đã đăng nhập ribqa.com bằng tài khoản đang hoạt động"
     },
     "loading": "Cài đặt của bot vẫn đang tải. Hãy thử lại sau giây lát.",
     "deleting": "Đang xóa {{name}}…",

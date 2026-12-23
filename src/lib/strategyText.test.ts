@@ -53,6 +53,7 @@ describe("strategyErrorText", () => {
     "liveNeedsStop",
     "liveSymbolBusy",
     "liveCloseFirst",
+    "liveOffPending",
     "liveSymbolNotTrading",
     "liveExchangeCheckFailed",
     "liveEditLocked",

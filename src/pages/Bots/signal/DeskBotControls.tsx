@@ -45,7 +45,15 @@ export function deskButtons(
 ): ControlButton[] {
   const out: ControlButton[] = [];
   if (row.running) {
-    out.push({ id: "pause", label: t("botControl.pause"), tip: t("botControl.pauseTipDesk"), variant: "secondary", onClick: () => run("stop"), disabled: busy });
+    const holds = row.openPositions > 0;
+    out.push({
+      id: "pause",
+      label: t(holds ? "botControl.pause" : "botControl.stop"),
+      tip: t(holds ? "botControl.pauseTipDesk" : "botControl.stopTip"),
+      variant: "secondary",
+      onClick: () => run("stop"),
+      disabled: busy,
+    });
   } else if (!row.retired) {
     const arm = row.live && !row.armed;
     out.push({
@@ -80,8 +88,8 @@ export function deskButtons(
 }
 
 /**
- * One click per action for a desk bot (owner, 12 Dec 2026). Pause new
- * entries is bot_stop (open positions stay managed under their exchange
+ * One click per action for a desk bot (owner, 12 Dec 2026). Stop, or
+ * Pause new entries while positions are open, is bot_stop (open positions stay managed under their exchange
  * stop); Stop and close positions is bot_stop, then the manual close of each
  * of the bot's own positions (bot_close_position, the Positions page's own
  * close); Delete hides the bot with an Undo and sends bot_delete after the

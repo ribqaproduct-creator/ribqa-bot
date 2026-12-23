@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import i18n from "@/i18n";
 import type { DeskContextValue } from "@/app/DeskProvider";
 import { SAMPLE_DESK_CONTEXT, SAMPLE_MEMBERSHIP } from "@/dev/shot/shot.mock";
-import type { MembershipView } from "@/lib/ipc/membership/membership";
+import { ANONYMOUS, type MembershipView } from "@/lib/ipc/membership/membership";
 import { AccountPage, tierName } from "./AccountPage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -16,12 +16,6 @@ const ctx = vi.hoisted(() => ({ value: null as unknown as DeskContextValue }));
 vi.mock("@/app/DeskProvider", () => ({ useDeskContext: () => ctx.value }));
 const open = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("@/lib/ipc/app/about", async (orig) => ({ ...(await orig<object>()), openHelpLink: open }));
-// The build's preset list, as strategy_presets returns it (13 in 0.4.0).
-vi.mock("@/lib/ipc/strategy/strategy", async (orig) => ({
-  ...(await orig<object>()),
-  strategyPresets: () => Promise.resolve(Array.from({ length: 13 }, (_, i) => ({ id: `T${i + 1}` }))),
-}));
-
 const signOut = vi.fn(() => Promise.resolve());
 
 function withView(patch: Partial<MembershipView>) {
@@ -70,7 +64,7 @@ describe("Account", () => {
     expect(fact(el, "Subscription")).toBe("Active");
     expect(fact(el, "Valid until")).toBe("No end date");
     expect(fact(el, "Last checked")).toContain("2026");
-    expect(fact(el, "Bots may trade")).toBe("Yes");
+    expect(fact(el, "Live bots may open trades")).toBe("Yes");
   });
 
   it("says when the membership was never read, and marks an admin account", async () => {
@@ -82,10 +76,11 @@ describe("Account", () => {
     expect(el.textContent).toContain("Admin accounts have full access");
   });
 
-  it("an inactive membership says the bots may not trade", async () => {
+  it("an inactive membership says Live bots may not trade and paper still works", async () => {
     withView({ active: false, state: "inactive" });
     const el = await mount();
-    expect(fact(el, "Bots may trade")).toBe("No");
+    expect(fact(el, "Live bots may open trades")).toBe("No");
+    expect(el.textContent).toContain("Paper bots still work");
   });
 
   it("asks before signing out and says what stops", async () => {
@@ -123,12 +118,25 @@ describe("Account", () => {
     expect(tierName(i18n.getFixedT("tr"), "aleph")).toBe("Ücretsiz");
   });
 
-  it("counts the templates from the preset list, not a fixed number", async () => {
+  it("lists what needs an account, and that paper does not", async () => {
     const el = await mount();
-    await act(async () => {});
     const covers = [...el.querySelectorAll(".ae-setlist li")].map((li) => li.textContent);
-    expect(covers).toContain("DCA and Grid bots, with 13 templates");
-    expect(el.textContent).not.toContain("tested templates");
+    expect(covers).toContain("TradingView alerts");
+    expect(covers.join(" ")).not.toContain("DCA and Grid bots");
+    expect(el.textContent).toContain("Paper DCA and Grid bots run without an account. Pine bots do too, from the Balanced risk level up.");
+  });
+
+  it("signed out: no alarm, Sign in and Create a free account, no session panels", async () => {
+    ctx.value = { ...SAMPLE_DESK_CONTEXT, membership: { ...SAMPLE_MEMBERSHIP, view: ANONYMOUS } };
+    const el = await mount();
+    expect(el.querySelector("h2")?.textContent).toBe("Not signed in");
+    expect(el.textContent).not.toContain("Inactive");
+    expect(el.textContent).not.toContain("Unknown");
+    expect(buttons("Sign out")).toHaveLength(0);
+    expect(fact(el, "Paper bots may open trades")).toBe("Yes");
+    await click(buttons("Create a free account")[0]);
+    expect(open.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual(["register"]);
+    expect(buttons("Sign in")).toHaveLength(1);
   });
 
   it("shows the server's free-period tier free_beta as Free", () => {

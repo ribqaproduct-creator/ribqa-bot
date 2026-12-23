@@ -16,7 +16,8 @@ import { formatNumber, formatPercent, formatSignedPercent, NO_VALUE, pnlToneAttr
 import { liveRankable, presetsLive, type LiveTemplate, type PresetsLive } from "@/lib/ipc/strategy/presetsLive";
 import type { Preset, StrategyKind } from "@/lib/ipc/strategy/strategy";
 import { presetName, sideText, universeText } from "@/lib/strategyText";
-import { EvidenceBadge, monthName, PreviousStopTag, presetEvidence, presetNote, provenFirst, provenPreset, reasonLines, shortDate, testSplit, usePresets, useTemplateLauncher, VerdictChip, verdictBucket, worstBotDd } from "./presetUi";
+import { EvidenceBadge, monthName, PreviousStopTag, presetEvidence, presetNote, presetOffered, provenFirst, provenPreset, reasonLines, ReplacedPresetNote, shortDate, testSplit, usePresets, useTemplateLauncher, VerdictChip, verdictBucket, worstBotDd } from "./presetUi";
+import { MarketFitNote, MarketFitRow, MarketFitTableNote } from "@/components/Desk/MarketTrend";
 import { InfoTip } from "@/components/ui/InfoTip/InfoTip";
 import { MetaLine } from "@/components/ui/MetaLine/MetaLine";
 import { droppedOrdersText, stopPlanText } from "@/pages/Bots/strategy/stopPlanLine";
@@ -120,30 +121,33 @@ function ProvenPick({ p, also, onUse }: { p: Preset; also: Preset[]; onUse: () =
   const w = p.wideUniverse;
   return (
     <div className="ae-banner ae-preset__pick" data-tone="info" role="note">
-      <p>
-        <strong>{t("strategy.preset.evidence.pickTitle", { name: presetName(t, p), universe: universeText(t, p.universe) })}</strong>{" "}
-        {s && dd !== null
-          ? t("strategy.preset.evidence.pickBody", {
-              mean: formatSignedPercent(s.meanPerBotMonthPct, locale),
-              dd: formatSignedPercent(dd, locale, 1),
-            })
-          : null}
-        {s && dd !== null ? <PreviousStopTag p={p} /> : null}{" "}
-        {w ? t("strategy.preset.evidence.pickWide", { n: w.topN, dd: formatSignedPercent(w.worstBotDrawdownPct, locale, 1) }) : null}{" "}
-        {also.length > 0
-          ? t("strategy.preset.evidence.pickAlso", {
-              names: also
-                .map((o) => {
-                  const os = testSplit(o);
-                  return os
-                    ? t("strategy.preset.evidence.pickAlsoItem", { name: presetName(t, o), mean: formatSignedPercent(os.meanPerBotMonthPct, locale) })
-                    : presetName(t, o);
-                })
-                .join("; "),
-            })
-          : t("strategy.preset.evidence.pickOthers")}
-        {p.historyStopRule !== "previous" ? <PreviousStopTag p={also.find((o) => o.historyStopRule === "previous")} /> : null}
-      </p>
+      <div>
+        <p>
+          <strong>{t("strategy.preset.evidence.pickTitle", { name: presetName(t, p), universe: universeText(t, p.universe) })}</strong>{" "}
+          {s && dd !== null
+            ? t("strategy.preset.evidence.pickBody", {
+                mean: formatSignedPercent(s.meanPerBotMonthPct, locale),
+                dd: formatSignedPercent(dd, locale, 1),
+              })
+            : null}
+          {s && dd !== null ? <PreviousStopTag p={p} /> : null}{" "}
+          {w ? t("strategy.preset.evidence.pickWide", { n: w.topN, dd: formatSignedPercent(w.worstBotDrawdownPct, locale, 1) }) : null}{" "}
+          {also.length > 0
+            ? t("strategy.preset.evidence.pickAlso", {
+                names: also
+                  .map((o) => {
+                    const os = testSplit(o);
+                    return os
+                      ? t("strategy.preset.evidence.pickAlsoItem", { name: presetName(t, o), mean: formatSignedPercent(os.meanPerBotMonthPct, locale) })
+                      : presetName(t, o);
+                  })
+                  .join("; "),
+              })
+            : t("strategy.preset.evidence.pickOthers")}
+          {p.historyStopRule !== "previous" ? <PreviousStopTag p={also.find((o) => o.historyStopRule === "previous")} /> : null}
+        </p>
+        <MarketFitNote compact side={p.config.side} templateId={p.id} />
+      </div>
       <Button size="sm" onClick={onUse}>
         {t("strategy.preset.evidence.pickUse", { name: presetName(t, p) })}
       </Button>
@@ -239,7 +243,7 @@ export function PresetsPage() {
           <Link to={`/presets/${p.id}`} className="ae-link">
             {presetName(t, p)}
           </Link>{" "}
-          <EvidenceBadge p={p} besideVerdict />
+          <EvidenceBadge p={p} bare besideVerdict />
           <span className="ae-preset__situation">
             {t(`strategy.preset.situation.${p.situation}`, { defaultValue: p.situation })}
             {p.minBudget !== null ? ` · ${t("strategy.preset.minBudgetShort", { amount: formatNumber(Math.ceil(p.minBudget), locale, { maximumFractionDigits: 0 }) })}` : null}
@@ -261,10 +265,10 @@ export function PresetsPage() {
       cell: (p) => {
         const s = testSplit(p);
         return s ? (
-          <>
-            {formatSignedPercent(s.meanPerBotMonthPct, locale)}
+          <span className="ae-twoline">
+            <span>{formatSignedPercent(s.meanPerBotMonthPct, locale)}</span>
             <PreviousStopTag p={p} short />
-          </>
+          </span>
         ) : (
           NO_VALUE
         );
@@ -386,27 +390,28 @@ export function PresetsPage() {
       {error ? (
         <EmptyState tone="error" title={error} />
       ) : (
+        <>
+        <MarketFitTableNote />
         <DataTable
           label={t("nav.presets")}
           columns={columns}
           rows={rows ?? []}
           rowKey={(p) => p.id}
           loading={rows === null}
+          rowNote={(p) => <MarketFitRow side={p.config.side} templateId={p.id} />}
           empty={<EmptyState title={filter ? t(`strategy.preset.noneOf.${filter}`) : t("strategy.preset.empty")} />}
           actions={(p) => (
             <>
-              <Button variant="secondary" size="xs" disabled={busyId !== null} aria-busy={busyId === p.id || undefined} title={p.verdict === "failed" ? undefined : t("strategy.preset.useTip")} onClick={() => launch(p)}>
+              <Button variant="secondary" size="xs" disabled={busyId !== null} aria-busy={busyId === p.id || undefined} title={t("strategy.preset.useTip")} onClick={() => launch(p)}>
                 {t("strategy.preset.use")}
               </Button>
               <Button variant="ghost" size="xs" onClick={() => customize(p)}>
                 {t("strategy.preset.quick.customize")}
               </Button>
-              <Button variant="ghost" size="xs" onClick={() => navigate(`/backtest?preset=${p.id}`)}>
-                {t("backtest.backtestThis")}
-              </Button>
             </>
           )}
         />
+        </>
       )}
     </PageShell>
   );
@@ -416,7 +421,8 @@ export function PresetsPage() {
 export function PresetDetailPage({ presetId }: { presetId: string }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { presets, error } = usePresets();
+  // A replaced template keeps its page: bots made from it still link here.
+  const { all: presets, error } = usePresets();
   const { live, failed: liveFailed } = usePresetsLive();
   const crumbs = [
     { label: t("nav.groups.research") },
@@ -466,15 +472,19 @@ export function PresetDetailPage({ presetId }: { presetId: string }) {
           <Button variant="secondary" size="sm" onClick={() => navigate(`/backtest?preset=${p.id}`)}>
             {t("backtest.backtestThis")}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => customize(p)}>
-            {t("strategy.preset.quick.customize")}
-          </Button>
+          {presetOffered(p) ? (
+            <Button variant="secondary" size="sm" onClick={() => customize(p)}>
+              {t("strategy.preset.quick.customize")}
+            </Button>
+          ) : null}
         </>
       }
       primary={
-        <Button size="sm" disabled={busyId !== null} title={p.verdict === "failed" ? undefined : t("strategy.preset.useTip")} onClick={() => launch(p)}>
-          {t("strategy.preset.use")}
-        </Button>
+        presetOffered(p) ? (
+          <Button size="sm" disabled={busyId !== null} title={t("strategy.preset.useTip")} onClick={() => launch(p)}>
+            {t("strategy.preset.use")}
+          </Button>
+        ) : null
       }
       left={
         <Panel title={t("strategy.preset.settings")}>
@@ -527,6 +537,8 @@ export function PresetDetailPage({ presetId }: { presetId: string }) {
         <EvidenceBadge p={p} /> {t(`strategy.preset.situation.${p.situation}`, { defaultValue: p.situation })}
       </p>
       {note ? <p className="ae-banner" data-tone="warn">{note}</p> : null}
+      <ReplacedPresetNote p={p} all={presets} />
+      <MarketFitNote side={p.config.side} templateId={p.id} />
       {p.historyStopRule === "previous" ? (
         <p className="ae-banner" data-tone="warn" data-testid="history-previous-stop">
           {t("strategy.stopRule.historyPrevious")}

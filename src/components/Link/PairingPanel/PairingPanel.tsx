@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
+import { useDeskContext } from "@/app/DeskProvider";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { Panel } from "@/components/ui/Panel/Panel";
@@ -31,6 +33,7 @@ import { localizeError } from "@/lib/errorText";
  */
 export function PairingPanel() {
   const { t } = useTranslation();
+  const signedIn = useDeskContext().membership.view.authenticated;
   const { pairing, link, error, busy, relay, start, cancel, checkRelay } = usePairing();
 
   return (
@@ -53,6 +56,8 @@ export function PairingPanel() {
         <RelayUnavailable onRetry={() => void checkRelay()} />
       ) : pairing?.qr ? (
         <LiveCode pairing={pairing} onCancel={() => void cancel()} busy={busy} />
+      ) : !signedIn ? (
+        <SignInLine>{t("membership.needs.phone")}</SignInLine>
       ) : (
         <DeadCode
           reason={pairing?.expiredReason ?? null}

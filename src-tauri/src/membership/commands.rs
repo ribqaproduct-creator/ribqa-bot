@@ -15,6 +15,22 @@ pub async fn membership_login(
     membership.login(&email, &password).await
 }
 
+/// The second step for an account with two-factor sign-in, after
+/// `membership_login` answered `twoFactorPending`.
+#[tauri::command]
+pub async fn membership_login_code(
+    membership: State<'_, MembershipManager>,
+    code: String,
+) -> Result<MembershipView, String> {
+    membership.login_code(&code).await
+}
+
+/// Back from the code step, or the sign-in closed there.
+#[tauri::command]
+pub fn membership_cancel_code(membership: State<MembershipManager>) -> MembershipView {
+    membership.cancel_code()
+}
+
 #[tauri::command]
 pub fn membership_logout(membership: State<MembershipManager>) -> MembershipView {
     membership.logout();

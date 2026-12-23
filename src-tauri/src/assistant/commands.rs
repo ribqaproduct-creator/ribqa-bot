@@ -441,6 +441,8 @@ impl ToolData for AppTools {
     fn presets(&self) -> Vec<(String, String)> {
         crate::bot::strategy::presets::all()
             .into_iter()
+            // drafts open a new bot, so only offered templates
+            .filter(|p| crate::bot::strategy::presets::replaced_by(p.id).is_none())
             .map(|p| {
                 let kind = match p.config.params {
                     StrategyParams::Dca(_) => "dca",

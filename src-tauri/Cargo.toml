@@ -1,6 +1,6 @@
 [package]
 name = "aleph-edge"
-version = "0.4.0"
+version = "0.4.1"
 description = "ribqa bot: automated trading bots on your own computer"
 authors = ["Sentinel Aleph"]
 edition = "2021"
@@ -38,7 +38,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 # embedded QuickJS context, no network / file / eval surface (spec D1-A).
 # Default features only (no loader, no futures): the context gets the bundle
 # and JSON in, JSON out.
-rquickjs = "=0.14.0"
+rquickjs = "=0.15.0"
 
 # Vault crypto — key material never leaves the device.
 argon2 = "0.6"
@@ -78,12 +78,23 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 # are the same for every feature, so adding a venue adds code, not crates.
 # Only venues that can go live after a testnet dry run have a feature; the
 # price-data / paper venues read public REST tickers (providers::CATALOG).
-# Hyperliquid is price data / paper only in 0.3.22: its orders sign with
-# secp256k1 (k256 -> crypto-bigint 0.5.5, RUSTSEC-2026-0387), see
-# .cargo/audit.toml.
+# Hyperliquid has no ccxt feature: since 0.4.1 it has its own client and
+# signer (exchange/venue/hyperliquid) on k256 0.14, because ccxt's signs
+# with k256 0.13 (crypto-bigint 0.5.5, RUSTSEC-2026-0387, .cargo/audit.toml).
+# OKX has its own signed client (exchange/venue/okx) since 0.4.0 and no
+# ccxt feature since 0.4.1.
 ccxt = { version = "=4.5.85", default-features = false, features = [
-    "bybit", "okx", "bitget", "gate", "bingx", "woo", "deribit",
+    "bybit", "bitget", "gate", "bingx", "woo", "deribit",
 ] }
+# Hyperliquid's own signer (exchange/venue/hyperliquid, 0.4.1): EIP-712 over
+# a msgpack action hash, secp256k1 with a recovery id. k256 0.14 runs on
+# crypto-bigint 0.7.x (patched for RUSTSEC-2026-0387); ccxt's k256 0.13 copy
+# is never called by the app (`hyperliquid::sign` tests, docs/hyperliquid.md).
+# rmp is already in the tree through ccxt-base; the action is written field
+# by field so the bytes match the Python SDK's msgpack.packb.
+k256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
+sha3 = "0.11"
+rmp = "0.8.15"
 futures-util = "0.3"
 tokio = { version = "1", features = ["time", "sync", "macros"] }
 

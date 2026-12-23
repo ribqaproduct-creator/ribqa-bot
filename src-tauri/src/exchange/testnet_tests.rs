@@ -47,6 +47,7 @@ fn dry_run_plan() {
         let keys = match v.key_fields {
             KeyFields::KeySecret => "key + secret",
             KeyFields::KeySecretPassphrase => "key + secret + passphrase",
+            KeyFields::WalletAgentKey => "wallet address + API wallet key",
         };
         let net = test_network(v.id).expect("every order venue has a test network");
         println!("{:<12} {:<40} {net}", v.id, keys);
@@ -142,6 +143,7 @@ fn testnet_dry_run() {
         key_type: Default::default(),
         exchange_created_at: None,
         ip_restricted: None,
+        region: None,
     };
     let ex = ExchangeManager::new();
     let mut report = Report::default();

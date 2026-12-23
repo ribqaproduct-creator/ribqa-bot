@@ -147,6 +147,10 @@ export function ExchangeKeysTab() {
               ]}
             />
             <div className="ae-keystab__idle">
+              {/* The radio group carries the same name for screen readers. */}
+              <span className="ae-field__label" aria-hidden="true">
+                {t("accounts.autoLock")}
+              </span>
               <SegmentedControl
                 label={t("accounts.autoLock")}
                 size="sm"
@@ -156,7 +160,11 @@ export function ExchangeKeysTab() {
                 disabled={vault.busy}
                 options={idleOptions}
               />
-              <p className="ae-subtle">{t("vault.autoLockHint", { duration: duration(vault.status.idleTimeoutMinutes) })}</p>
+              <p className="ae-subtle">
+                {vault.status.idleTimeoutMinutes > 0
+                  ? t("vault.autoLockHint", { duration: duration(vault.status.idleTimeoutMinutes) })
+                  : t("vault.autoLockNeverHint")}
+              </p>
             </div>
           </Panel>
 

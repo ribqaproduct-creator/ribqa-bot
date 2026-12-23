@@ -5,6 +5,7 @@ import { KEYS_PATH } from "@/app/router/routes";
 import { Link } from "@/app/router/router";
 import { Button } from "@/components/ui/Button/Button";
 import { LiveChip } from "@/components/ui/Chip/Chip";
+import { AccountAction } from "@/components/Membership/SignInLine/SignInLine";
 import { LiveConfirmDialog } from "@/components/LiveMode/LiveMode";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { CLOSE_WORD } from "@/components/Account/AccountPanel/AccountPanel";
@@ -50,7 +51,8 @@ function baseAsset(symbol: string): string {
 export function StrategyLivePanel({ view, config }: { view: StrategyBotView; config: StrategyConfig | null }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { desk, vault, catalog } = useDeskContext();
+  const { desk, vault, catalog, membership } = useDeskContext();
+  const accountOk = membership.view.active;
   const { viewFor, setViews } = useStrategyLive();
   /** The confirmation open: going live, or arming a Live bot, with its terms. */
   const [dialog, setDialog] = useState<{ arm: boolean; terms: LiveTerms } | null>(null);
@@ -78,6 +80,7 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
   const stopOk = config ? hasProtectiveLevel(config) : false;
   const idleOk = view.openCycle === null;
   const requirements = [
+    { ok: accountOk, label: t("strategy.live.req.account"), to: null, go: "", account: true },
     { ok: keyOk, label: t("strategy.live.req.key"), to: KEYS_PATH, go: t("strategy.live.goKeys") },
     { ok: stopOk, label: t("strategy.live.req.stop"), to: settingsPath, go: t("strategy.live.goSettings") },
     { ok: idleOk, label: t("strategy.live.req.idle"), to: null, go: "" },
@@ -101,6 +104,7 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
   const ask = async (arm: boolean) => {
     setError(null);
     // The settings are still loading: say so instead of a click that does nothing.
+    if (!accountOk) return setError({ code: "membershipInactive", text: strategyErrorText(t, "membershipInactive") });
     if (!config) return setError({ code: "loading", text: t("botControl.loading") });
     try {
       setDialog({ arm, terms: await strategyLiveTerms(config, arm && live ? live.venue : venue) });
@@ -251,6 +255,11 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
                 {r.ok ? "✓" : "✗"}
               </span>
               <span className="ae-reqlist__text">{r.label}</span>
+              {!r.ok && "account" in r ? (
+                <span className="ae-reqlist__go">
+                  <AccountAction />
+                </span>
+              ) : null}
               {!r.ok && r.to ? (
                 <Link to={r.to} className="ae-link ae-reqlist__go">
                   {r.go}
@@ -265,6 +274,12 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
       {error ? (
         <p className="ae-error" role="alert">
           {error.text}
+          {error.code === "membershipInactive" ? (
+            <>
+              {" "}
+              <AccountAction />
+            </>
+          ) : null}
           {fix ? (
             <>
               {" · "}

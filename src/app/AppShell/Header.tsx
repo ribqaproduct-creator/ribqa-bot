@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { MarketTrendChip } from "@/components/Desk/MarketTrend";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link } from "@/app/router/router";
+import { Button } from "@/components/ui/Button/Button";
+import { openSignIn } from "@/lib/signIn";
 import { Tooltip } from "@/components/ui/Tooltip/Tooltip";
 import { Cockpit, type CockpitReadings } from "@/components/Shell/Cockpit/Cockpit";
 import { serverLabelKey, serverLatencyMs, serverTone } from "@/lib/ipc/health/serverStatus";
@@ -29,12 +31,12 @@ interface HeaderProps {
  * PageHeader contract (see PageShell): crumb + title left; page actions
  * right as [secondary…][one primary][panel toggle]; then the global zone
  * [live running][testnet][demo venues][kill switch][alerts][Exchange pill][ribqa.com pill]
- * [account]. The live indicator lives HERE ONLY: pages do not repeat a
+ * [account, or Sign in]. The live indicator lives HERE ONLY: pages do not repeat a
  * page-level "Paper" / "Simulated fills" chip.
  */
 export function Header({ showMenu, menuOpen, onMenu, headingRef, actionsRef, unread, alertsOpen, onAlerts }: HeaderProps) {
   const { t } = useTranslation();
-  const { desk, endpoints, membership, accountExchange, health } = useDeskContext();
+  const { desk, endpoints, membership, vault, accountExchange, health } = useDeskContext();
   const s = desk.status;
   const email = membership.view.email ?? membership.view.displayName ?? "";
   const tone = serverTone(health);
@@ -94,13 +96,19 @@ export function Header({ showMenu, menuOpen, onMenu, headingRef, actionsRef, unr
             {unread > 0 ? <span className="ae-header__unread tabular">{unread}</span> : null}
           </button>
         </Tooltip>
-        <Cockpit exchangeId={accountExchange} readings={readings} />
-        <Link to="/account" className="ae-header__account" aria-label={`${t("nav.account")} · ${email}`} title={email}>
-          <span className="ae-header__avatar" aria-hidden="true">
-            {(email || "?").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="ae-header__email">{email}</span>
-        </Link>
+        <Cockpit exchangeId={accountExchange} locked={vault.status.state === "locked"} readings={readings} />
+        {membership.view.authenticated ? (
+          <Link to="/account" className="ae-header__account" aria-label={`${t("nav.account")} · ${email}`} title={email}>
+            <span className="ae-header__avatar" aria-hidden="true">
+              {(email || "?").slice(0, 1).toUpperCase()}
+            </span>
+            <span className="ae-header__email">{email}</span>
+          </Link>
+        ) : (
+          <Button size="sm" variant="ghost" className="ae-header__signin" onClick={openSignIn}>
+            {t("membership.signIn")}
+          </Button>
+        )}
       </div>
     </header>
   );

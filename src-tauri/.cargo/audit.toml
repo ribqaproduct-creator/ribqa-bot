@@ -10,15 +10,21 @@ ignore = [
   "RUSTSEC-2023-0071",
   # crypto-bigint 0.5.5: timing variability. It comes in through k256 0.13
   # (elliptic-curve 0.13), which ccxt-base 4.5.85 requires whatever venues
-  # are enabled, so dropping a feature cannot remove it. No enabled venue
-  # signs with secp256k1: the 7 ccxt venues (Bybit, OKX, Bitget, Gate, BingX,
-  # WOO X, Deribit) sign every request with HMAC (SHA-512 on Gate, SHA-256
-  # elsewhere) in ccxt-base's `sign` (checked in the 4.5.85 source, 1 Nov
-  # 2026; Bybit's RSA branch is covered above), and Binance uses its own layer (HMAC or Ed25519,
-  # exchange/providers/binance_sign.rs). Hyperliquid, whose orders sign with
-  # k256, was removed as an order venue in 0.3.22 for this reason and is
-  # price data / paper only (public info endpoint, nothing signed).
-  # Revisit when a k256 release on crypto-bigint >= 0.7.6 exists.
+  # are enabled (ccxt-common 4.5.97, the newest, still does), so dropping a
+  # feature cannot remove it.
+  # The app's own secp256k1 signing (Hyperliquid, 0.4.1,
+  # exchange/venue/hyperliquid/sign.rs) uses k256 0.14 on crypto-bigint
+  # 0.7.12, which is past the fix (>= 0.7.9; 0.7.6 to 0.7.8 were yanked).
+  # ccxt's k256 0.13 copy signs nothing on an enabled venue: ccxt's
+  # Hyperliquid feature is off, and the 6 ccxt venues (Bybit, Bitget, Gate,
+  # BingX, WOO X, Deribit) sign every request with HMAC (SHA-512 on Gate,
+  # SHA-256 elsewhere) in ccxt-base's `sign` (checked in the 4.5.85 source,
+  # 1 Nov 2026; Bybit's RSA branch is covered above). OKX and Binance use
+  # their own layers (HMAC, or Ed25519 on Binance). The test
+  # `hyperliquid::sign::tests::only_ccxt_reaches_k256_0_13` fails if any
+  # crate other than ccxt-base starts using k256 0.13 (by hand:
+  # `cargo tree -i k256@0.13.4 -e normal`).
+  # Remove when ccxt moves to a k256 on crypto-bigint >= 0.7.9.
   "RUSTSEC-2026-0387",
   # curve25519-dalek 4.1.3: wrong scalar multiplication in the AVX-512
   # backend, fixed in 5.1.0 (advisory dated 29 Nov 2026). The app's own
@@ -34,8 +40,8 @@ ignore = [
   #    aarch64 is always serial; the advisory lists both as unaffected.
   # 2. ccxt-base calls Ed25519 (runtime::eddsa, signing only) for backpack,
   #    binance, modetrade, pacifica, revolutx and woofipro. None of those
-  #    features is enabled (Cargo.toml: bybit, okx, bitget, gate, bingx, woo,
-  #    deribit), and signing multiplies the fixed base point, never a point
+  #    features is enabled (Cargo.toml: bybit, bitget, gate, bingx, woo,
+  #    deribit; okx left ccxt in 0.4.1 for the native client), and signing multiplies the fixed base point, never a point
   #    an attacker picks.
   # Checked 1 Dec 2026. Remove when ccxt moves to ed25519-dalek 3; review by
   # 1 Mar 2027 at the latest.

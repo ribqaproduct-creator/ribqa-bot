@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use crate::bot::model::BotKind;
+use crate::bot::model::{BotKind, TradeMode};
 use crate::market::model::DepthMarket;
 use crate::risk::model::RiskLevel;
 use crate::signal::model::{OpenStatus, Signal};
@@ -16,6 +16,7 @@ use super::test_fixtures::{cfg, signal};
 struct Feeds {
     asked: RefCell<Vec<(String, DepthMarket)>>,
     book: Book,
+    signed_in: bool,
 }
 
 impl EntryFeeds for Feeds {
@@ -32,7 +33,10 @@ impl EntryFeeds for Feeds {
         true
     }
     fn membership_active(&self) -> bool {
-        true
+        self.signed_in
+    }
+    fn market_data_session(&self) -> bool {
+        self.signed_in
     }
     fn open_count_for(&self, _: BotKind) -> usize {
         0
@@ -62,7 +66,7 @@ type Book = fn(DepthMarket) -> Result<(f64, f64), ()>;
 type Outcome = (Result<Option<f64>, String>, Vec<(String, DepthMarket)>);
 
 fn run(kind: BotKind, level: RiskLevel, notional: f64, book: Book) -> Outcome {
-    let feeds = Feeds { asked: RefCell::new(Vec::new()), book };
+    let feeds = Feeds { asked: RefCell::new(Vec::new()), book, signed_in: true };
     let mut c = cfg();
     c.kind = kind;
     let sig = signal("long", 100.0, 101.0, 98.0);
@@ -107,4 +111,32 @@ fn the_depth_share_threshold_is_the_level_s_on_either_book() {
     assert_eq!(out, Err("ldTooThin".to_string()));
     let (out, _) = run(BotKind::Futures, RiskLevel::Cautious, 401.0, |_| Ok((3_000.0, 5_000.0)));
     assert_eq!(out, Err("ldTooThin".to_string()));
+}
+
+/// The precheck of one TradingView entry with nobody signed in: funding and
+/// depth are not answered, as on the desktop.
+fn signed_out(level: RiskLevel, live: bool, mode: TradeMode) -> Result<(), String> {
+    let feeds = Feeds { asked: RefCell::new(Vec::new()), book: |_| Err(()), signed_in: false };
+    let mut c = cfg();
+    c.kind = BotKind::Tradingview;
+    c.live = live;
+    c.mode = mode;
+    let budget = pipeline::signal_bot_budget(0, 10_000.0, 100.0);
+    let out = tauri::async_runtime::block_on(pipeline::precheck_with(&feeds, &level.limits(), &c, &signal("long", 100.0, 101.0, 98.0), &budget, 0));
+    out.map(|_| ()).map_err(|s| s.key.to_string())
+}
+
+#[test]
+fn a_live_entry_needs_an_account_and_a_paper_one_does_not() {
+    for level in [RiskLevel::Cautious, RiskLevel::Greedy] {
+        for (live, mode) in [(true, TradeMode::Live), (true, TradeMode::Paper), (false, TradeMode::Live)] {
+            assert_eq!(signed_out(level, live, mode), Err("membershipInactive".into()), "{live} {mode:?}");
+        }
+    }
+    assert_eq!(signed_out(RiskLevel::Greedy, false, TradeMode::Paper), Ok(()));
+}
+
+#[test]
+fn a_strict_paper_entry_signed_out_names_the_sign_in_not_a_broken_feed() {
+    assert_eq!(signed_out(RiskLevel::Cautious, false, TradeMode::Paper), Err("marketDataSignIn".into()));
 }

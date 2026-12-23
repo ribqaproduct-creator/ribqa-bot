@@ -74,7 +74,8 @@ export function formError(f: TvBotForm, maxLeverage: number | null): TvFormError
     return { key: "stale", params: { min: TV_LIMITS.staleMin, max: TV_LIMITS.staleMax } };
   if (!(f.priceGuardPct > 0) || f.priceGuardPct > TV_LIMITS.guardMax) return { key: "guard", params: { max: TV_LIMITS.guardMax } };
   if (parseAllowList(f.allowList).some((s) => !/^[A-Z0-9]+USDT$/.test(s) || s === "USDT")) return { key: "allowList" };
-  if (f.passphraseAction === "set" && (!f.passphrase.trim() || f.passphrase.length > 64)) return { key: "passphrase" };
+  if (f.passphraseAction === "set" && ([...f.passphrase.trim()].length < TV_LIMITS.passMin || [...f.passphrase].length > TV_LIMITS.passMax))
+    return { key: "passphrase", params: { min: TV_LIMITS.passMin, max: TV_LIMITS.passMax } };
   return null;
 }
 

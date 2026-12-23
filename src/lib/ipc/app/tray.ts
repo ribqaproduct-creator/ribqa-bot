@@ -45,3 +45,13 @@ export function appHideToTray(): Promise<void> {
 export function appTrayLabels(open: string, quit: string): Promise<void> {
   return inTauri() ? invoke<void>("app_tray_labels", { open, quit }) : Promise.resolve();
 }
+
+/** How many bots run now, by mode (Rust `RunningCounts`). */
+export interface RunningCounts {
+  paper: number;
+  live: number;
+}
+
+export function appRunningCounts(): Promise<RunningCounts> {
+  return inTauri() ? invoke<RunningCounts>("app_running_counts") : Promise.resolve({ paper: 0, live: 0 });
+}

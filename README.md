@@ -12,11 +12,12 @@ ribqa bot was called Aleph Edge until version 0.3.23. An installed copy updates 
 
 ribqa bot is a Rust + [Tauri 2](https://tauri.app) desktop application with a React front end. It runs on Windows 10 and 11 (64-bit) and on macOS 13 or later (Apple Silicon and Intel), from the same code.
 
-In five lines:
+In short:
 
 - **Simulation first.** Every bot starts on paper, on live Binance prices, with fees, slippage and funding charged.
 - **Your keys never leave your device.** No ribqa.com server holds them. Only verified trade-only keys are accepted.
-- **Real orders are opt-in per bot.** Every bot starts on Paper; a Live bot needs the typed `LIVE` and a verified trade-only key.
+- **No account for paper.** Paper DCA and Grid bots run without a ribqa.com account, and so do Pine bots from the Balanced risk level up. Live trading, backtests, TradingView alerts, Telegram notices and linking a phone need one.
+- **Real orders are opt-in per bot.** Every bot starts on Paper; a Live bot needs a signed-in, active ribqa.com account, the typed `LIVE` and a verified trade-only key.
 - **Nothing is sold on a track record.** Templates ship with the result of their historical test, including the ones that failed.
 - **Nine languages, light and dark themes:** English, Deutsch, Türkçe, Español, हिन्दी, Bahasa Indonesia, Português (Brasil), Русский, Tiếng Việt.
 
@@ -196,18 +197,28 @@ Every closed trade and what it adds up to: net P&L, win rate (exits at the targe
 
 API keys live in a local vault: Argon2id key derivation (64 MiB), AES-256-GCM, with the salt kept in the OS keychain, so the vault file alone cannot be opened on another machine. Secrets are wiped from memory when they go out of scope and never cross into the UI.
 
-- **Only verified trade-only keys are accepted.** A key's real permissions are read from the exchange (Binance's signed `apiRestrictions`, and the key-info endpoints of Bybit, OKX, Bitget, Gate, BingX, WOO X and Deribit); a key that can withdraw, a key the exchange cannot be asked about, and keys for exchanges without a verifier are refused.
+- **Only verified trade-only keys are accepted.** A key's real permissions are read from the exchange (Binance's signed `apiRestrictions`, and the key-info endpoints of Bybit, OKX, Bitget, Gate, BingX and Deribit); a key that can withdraw, a key the exchange cannot be asked about, and keys for exchanges without a verifier are refused.
 - Renew a key in place (the old one stays until the new one is accepted), rename it, remove it.
-- Change the vault password; choose auto-lock after 5 minutes to 1 month without use. While real money holds an open position the vault does not lock itself.
+- Change the vault password; choose auto-lock after 5 minutes to 1 month without use (12 hours by default), or never. While real money holds an open position the vault does not lock itself.
 - There is no password recovery by design: a lost password means resetting the vault. A vault no password can open (its keychain salt was replaced) can be reset even while a real position is open. Any other vault can be reset only after its real positions are closed or live is switched off.
 - After a reset the next key may belong to another account. A real position opened before the reset gets no exchange call from the app: no close at a stop or target cross, on a veto or a bot's Close, no partial, no breakeven move, and no close as flat when that account shows nothing. A live DCA or Grid bot that held a real position at the reset is stopped the same way. You close the position and its stop on the exchange yourself. Close in **Positions & orders** then removes the position from the app's record only: nothing is sent to the exchange, and the trade is recorded with a result of 0. For a DCA or Grid bot, Close cycle (or Close in the app only on its live panel) closes the simulated cycle at the current market price like any paper close, writes no real fill and returns the bot to Paper; nothing is sent to the exchange either.
-- **15 venues.** Eight have an order path (Binance, Bybit, OKX, Bitget, Gate, BingX, WOO X, Deribit); a venue goes live only after it passes a full run on its exchange's test network and a release switches it on. Binance has passed. The other seven give price data and paper trading. Until a venue is live, its key reads the account and closes positions, and bots run paper. Settings, Exchange keys lists each venue with its state.
+- **14 venues.** Seven have an order path in the release build. A venue goes live only after two full runs on its exchange's test network, a small live test, and a release that switches it on. Binance has passed. Until a venue is live, its key reads the account and closes positions, and bots run paper. Settings, Exchange keys lists each venue with its state.
+
+| Venue | Margin | Real orders today | Order path |
+|---|---|---|---|
+| Binance | USDT | yes | yes |
+| Bybit, OKX, Bitget, Gate, BingX | USDT | no: test-network runs pending | yes (account read and closing work) |
+| Hyperliquid | USDC | no: test-network runs pending | on the TESTNET build only |
+| WOO X | USDT | no: not in this release | on the TESTNET build only |
+| Deribit | USDC | no: it has no per-position isolated margin | yes (account read and closing work) |
+| Kraken Futures | USD | no: no test network | none, price data and paper only |
+| HTX, Phemex, CoinEx, Bitfinex | USDT | no | none, price data and paper only |
 
 ### Settings and account
 
 ![Settings, About](assets/screenshots/settings-about.webp)
 
-Settings lists its sections with their current state: language and theme, which alert categories the bell shows (each says when it fires and how many are active), phone pairing and what a paired phone can and cannot do, exchange keys, and About. About shows the version and build, the update check, this installation's details with **Copy diagnostics** (no folder paths), where your data goes, the licence and how to reach us. The Account page shows the ribqa.com membership, when the app last checked it, what it covers, where the sign-in is kept, and links to profile, billing and API keys on the website.
+Settings lists its sections with their current state: language and theme, which alert categories the bell shows (each says when it fires and how many are active), phone pairing and what a paired phone can and cannot do, exchange keys, and About. About shows the version and build, the update check, this installation's details with **Copy diagnostics** (no folder paths), where your data goes, the licence and how to reach us. The Account page shows what works without a ribqa.com account and, once you sign in, the membership, when the app last checked it, where the sign-in is kept, and links to profile, billing and API keys on the website.
 
 Closing the window keeps the app and its bots running in the tray (the menu bar on macOS). Quitting while bots run asks first and lists the Paper and Live bots that will stop. Motion can be set to Full, Reduced or Off under Settings, and nothing moves when the system is set to reduce motion.
 
@@ -230,7 +241,7 @@ One build for everyone. Every bot is **Paper** or **Live**, chosen when it is ma
 
 Real automated orders need all of these at once: a Live bot (chosen with the typed `LIVE` and the money at risk shown: margin, leverage cap, pilot), its per-session arm (the typed `LIVE` again after every restart; a Live bot comes back stopped), a Futures bot on a venue whose order path passed its test-network run (Binance), and a verified trade-only key in an unlocked vault. Pilot caps, the daily stop, the risk level's leverage cap and the kill switch apply to every Live bot. A DCA or Grid bot's first 3 Live cycles are a pilot, sized to about 100 USDT of position or to the exchange's smallest order if that is larger. Every 60 seconds the app reads each Live stop back from the exchange and places it again if it has disappeared; if that fails, it closes the position and tells you. **Stop new entries on all Live bots** in the top bar disarms every Live bot: nothing new opens, nothing is closed, and the stops on the exchange stay. A real position row on a Paper bot is held out of the book, so a line in a file cannot send an order. Paper and real results are never mixed.
 
-The manual **Close position** and **Close all** on the exchange tab are the exception in every build: they send real reduce-only market orders on any of the eight venues with an order path so you can flatten an account the desk is watching. They cannot open a position or move funds, and they sit behind a typed confirmation.
+The manual **Close position** and **Close all** on the exchange tab are the exception in every build: they send real reduce-only market orders on any of the seven venues with an order path in the release build so you can flatten an account the desk is watching. They cannot open a position or move funds, and they sit behind a typed confirmation.
 
 Try a Live bot on the **Binance Futures testnet** first (see [Configuration](#configuration)); the top bar then shows TESTNET.
 
@@ -355,7 +366,7 @@ Report security issues to <support@ribqa.com> with "security" in the subject, an
 src/                      React front end (pages, components, i18n in 9 languages, in-app guide and FAQ)
 src-tauri/src/bot/        position bots (TradingView, Pine, retired signal bots), DCA/Grid strategy engine, backtest
 src-tauri/src/vault/      encrypted key vault
-src-tauri/src/exchange/   Binance client and the venue layer for the other 14 venues (prices, signed account, orders)
+src-tauri/src/exchange/   Binance client and the venue layer for the other 13 venues (prices, signed account, orders)
 src-tauri/src/signal/     the retired signal stream: vetoes for positions the signal bots still hold
 src-tauri/src/membership/ sign-in and session refresh against ribqa.com
 crates/aleph-link         pairing and message protocol (shared)

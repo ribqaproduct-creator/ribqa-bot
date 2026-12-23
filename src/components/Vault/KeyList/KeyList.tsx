@@ -14,6 +14,7 @@ import { setControlMessage } from "@/lib/botControl";
 import { errorMessage } from "@/lib/ipc/bridge";
 import { softDelete, useHiddenIds } from "@/lib/softDelete";
 import { ED25519_EXCHANGES, Ed25519Setup, KeyTypeSwitch } from "../Ed25519Setup/Ed25519Setup";
+import { OkxRegionField, okxRegionAccepted } from "../OkxRegion/OkxRegion";
 import "./KeyList.css";
 
 /**
@@ -25,7 +26,8 @@ export function keySafetyNotes(c: CredentialMeta, t: (key: string, opts?: Record
   if (!s) return [];
   const out: { id: string; text: string; guide?: string }[] = [];
   if (s.noIpRestriction) {
-    out.push({ id: "ip", text: t("vault.ipOpen"), guide: c.exchangeId === "binance" ? t("vault.ipGuideBinance") : t("vault.ipGuide") });
+    const guide = c.exchangeId === "binance" ? "vault.ipGuideBinance" : c.exchangeId === "okx" ? "vault.ipGuideOkx" : "vault.ipGuide";
+    out.push({ id: "ip", text: t("vault.ipOpen"), guide: t(guide) });
   }
   if (s.rotate) {
     out.push({ id: "age", text: t(s.ageFrom === "exchange" ? "vault.rotateExchange" : "vault.rotateVault", { days: s.ageDays }) });
@@ -259,6 +261,9 @@ function RenewForm({ cred, busy, error, onCancel, onDone, onRenew }: EditProps &
   const [apiKey, setApiKey] = useState("");
   const [apiSecret, setApiSecret] = useState("");
   const [passphrase, setPassphrase] = useState("");
+  // OKX: the stored site, asked again for a key stored before regions existed.
+  const okx = cred.exchangeId === "okx";
+  const [region, setRegion] = useState(cred.region ?? "");
   const [tried, setTried] = useState(false);
   const edCapable = ED25519_EXCHANGES.has(cred.exchangeId);
   const [keyType, setKeyType] = useState<KeyType>(edCapable && cred.keyType === "ed25519" ? "ed25519" : "hmac");
@@ -267,7 +272,8 @@ function RenewForm({ cred, busy, error, onCancel, onDone, onRenew }: EditProps &
   const can =
     apiKey.trim() !== "" &&
     (ed25519 ? edReady : apiSecret.trim() !== "") &&
-    (ed25519 || !cred.hasPassphrase || passphrase.trim() !== "") &&
+    (ed25519 || !cred.hasPassphrase || passphrase !== "") &&
+    (!okx || okxRegionAccepted(region)) &&
     !busy;
 
   async function submit(e: FormEvent) {
@@ -280,9 +286,10 @@ function RenewForm({ cred, busy, error, onCancel, onDone, onRenew }: EditProps &
         label: cred.label,
         apiKey: apiKey.trim(),
         apiSecret: ed25519 ? "" : apiSecret.trim(),
-        passphrase: ed25519 ? undefined : passphrase.trim() || undefined,
+        passphrase: ed25519 ? undefined : passphrase || undefined,
         permission: "tradeOnly",
         keyType: ed25519 ? "ed25519" : "hmac",
+        ...(okx ? { region } : {}),
       });
       onDone();
     } catch {
@@ -295,6 +302,7 @@ function RenewForm({ cred, busy, error, onCancel, onDone, onRenew }: EditProps &
       <p className="ae-subtle">{ed25519 ? t("vault.renewHintEd25519") : t("vault.renewHint")}</p>
       {edCapable ? <KeyTypeSwitch value={keyType} onChange={setKeyType} disabled={busy} /> : null}
       {ed25519 ? <Ed25519Setup busy={busy} onReady={setEdReady} /> : null}
+      {okx ? <OkxRegionField value={region} onChange={setRegion} disabled={busy} /> : null}
       <TextField label={`${t("vault.apiKey")} *`} autoComplete="off" spellCheck={false} value={apiKey} onChange={(e) => setApiKey(e.target.value)} disabled={busy || (ed25519 && !edReady)} />
       {ed25519 ? null : (
         <TextField label={`${t("vault.apiSecret")} *`} type="password" autoComplete="off" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} disabled={busy} />

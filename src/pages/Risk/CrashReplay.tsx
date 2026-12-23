@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip } from "@/components/ui/Chip/Chip";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
@@ -22,7 +23,8 @@ import { sourceLabel } from "./PortfolioRisk";
 export function CrashReplay() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { riskView } = useDeskContext();
+  const { riskView, membership } = useDeskContext();
+  const signedIn = membership.view.authenticated;
   const [report, setReport] = useState<ReplayReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,15 +113,18 @@ export function CrashReplay() {
       aside={
         <span className="ae-toolbar">
           {report?.sample ? <Chip tone="accent">{t("riskview.sample")}</Chip> : null}
-          <Button variant="secondary" size="xs" disabled={busy} aria-busy={busy || undefined} onClick={() => void run()}>
-            {busy ? t("riskview.replay.running") : t("riskview.replay.run")}
-          </Button>
+          {signedIn ? (
+            <Button variant="secondary" size="xs" disabled={busy} aria-busy={busy || undefined} onClick={() => void run()}>
+              {busy ? t("riskview.replay.running") : t("riskview.replay.run")}
+            </Button>
+          ) : null}
         </span>
       }
     >
       {error ? <p className="ae-error">{error}</p> : null}
+      {!signedIn ? <SignInLine>{t("membership.needs.candles")}</SignInLine> : null}
       {!report ? (
-        <p className="ae-subtle">{t("riskview.replay.notRun")}</p>
+        signedIn ? <p className="ae-subtle">{t("riskview.replay.notRun")}</p> : null
       ) : (
         <>
           {books.length > 1 ? (

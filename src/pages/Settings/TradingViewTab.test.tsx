@@ -25,7 +25,7 @@ vi.mock("@/lib/ipc/tvlink/tvlink", async (orig) => ({
   },
 }));
 vi.mock("@/app/DeskProvider", () => ({
-  useDeskContext: () => ({ desk: { loaded: true, status: { tradingview: desk.tradingview, tradingviewRunning: desk.running } } }),
+  useDeskContext: () => ({ membership: { view: { authenticated: false } }, desk: { loaded: true, status: { tradingview: desk.tradingview, tradingviewRunning: desk.running } } }),
 }));
 
 const TV_BOT: BotConfig = {

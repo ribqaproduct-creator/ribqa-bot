@@ -71,10 +71,15 @@ pub struct Inputs {
     pub clock_offset_ms: Option<i64>,
     pub account: Option<Result<FuturesAccount, String>>,
     pub hedge_mode: Option<Result<bool, String>>,
+    /// The account settings a venue needs that the app never switches
+    /// (Bybit margin mode): Ok(None) ready, Ok(Some(key)) what to change,
+    /// Err unreadable. None: not read (no key, or a venue without them).
+    pub venue_account: Option<Result<Option<&'static str>, ()>>,
     /// Symbols with a position on the account that no live bot of this app holds.
     pub foreign_positions: Vec<String>,
     pub kill_switch: bool,
     pub btc_regime: Option<BtcRegime>,
+    /// The signed-in account's membership; None = signed out.
     pub membership: Option<MembershipHealth>,
     /// TradingView and Pine bots switched to real money (the retired signal
     /// bots cannot start, so they are not counted).
@@ -154,6 +159,13 @@ pub fn evaluate(i: &Inputs) -> Vec<Check> {
         Some(Ok(true)) => check("positionMode", Fail, Some("hedgeMode"), None),
         Some(Ok(false)) => check("positionMode", ok, Some("oneWay"), None),
     });
+    if let Some(r) = i.venue_account {
+        out.push(match r {
+            Ok(None) => check("venueAccount", ok, Some("accountReady"), None),
+            Ok(Some(key)) => check("venueAccount", Fail, Some(key), None),
+            Err(()) => check("venueAccount", Fail, Some("accountUnread"), None),
+        });
+    }
     if i.account.as_ref().is_some_and(|a| a.is_ok()) {
         out.push(if i.foreign_positions.is_empty() {
             check("positions", ok, None, Some("0".into()))
@@ -185,7 +197,10 @@ pub fn evaluate(i: &Inputs) -> Vec<Check> {
     out.push(match i.membership {
         Some(MembershipHealth::Active) => check("membership", ok, None, None),
         Some(MembershipHealth::Expiring) => check("membership", Warn, Some("expiring"), None),
-        _ => check("membership", Warn, Some("signedOut"), None),
+        // Real money needs an active account (`bot::account_gate`).
+        Some(MembershipHealth::Inactive) => check("membership", Fail, Some("inactive"), None),
+        Some(MembershipHealth::Unknown) => check("membership", Fail, Some("unread"), None),
+        None => check("membership", Fail, Some("signedOut"), None),
     });
     let bots = Some(format!("{} + {}", i.live_position_bots, i.live_strategy_bots));
     out.push(if i.halted_strategy_bots > 0 {
@@ -241,7 +256,7 @@ pub async fn live_preflight(app: AppHandle, venue: Option<String>) -> Result<Pre
         vault: crate::vault::vault_path(&app).ok().map(|p| vault.status(&p).state),
         kill_switch: status.kill_switch_tripped,
         btc_regime: Some(bots.btc_regime()),
-        membership: Some(app.state::<MembershipManager>().health_state()),
+        membership: Some(app.state::<MembershipManager>().view()).filter(|v| v.authenticated).map(|v| v.state),
         live_position_bots: [&status.tradingview, &status.pine]
             .iter()
             .filter(|c| c.as_ref().is_some_and(|c| c.live))
@@ -278,6 +293,9 @@ pub async fn live_preflight(app: AppHandle, venue: Option<String>) -> Result<Pre
         i.account = Some(account.map_err(|e| code(&cred.label, e)));
         // Bybit sets the mode per symbol; BTCUSDT stands for the account.
         i.hedge_mode = Some(exchange.hedge_mode(cred, "BTCUSDT").await.map_err(|e| code(&cred.label, e)));
+        if crate::exchange::venue::ccxt::is_ccxt_venue(&venue) {
+            i.venue_account = Some(exchange.venue_account_refusal(cred).await.map_err(|_| ()));
+        }
     }
     let checks = evaluate(&i);
     Ok(Preflight {
@@ -308,6 +326,7 @@ mod tests {
                 positions: vec![],
             })),
             hedge_mode: Some(Ok(false)),
+            venue_account: None,
             foreign_positions: vec![],
             kill_switch: false,
             btc_regime: Some(BtcRegime::Normal),
@@ -355,6 +374,22 @@ mod tests {
     }
 
     #[test]
+    fn live_without_an_active_account_is_not_ready_and_says_which() {
+        let row = |m: Option<MembershipHealth>| {
+            let mut i = ready();
+            i.membership = m;
+            let c = evaluate(&i);
+            let r = get(&c, "membership").clone();
+            (r.verdict, r.code)
+        };
+        assert_eq!(row(None), (Verdict::Fail, Some("signedOut".into())));
+        assert_eq!(row(Some(MembershipHealth::Inactive)), (Verdict::Fail, Some("inactive".into())));
+        assert_eq!(row(Some(MembershipHealth::Unknown)), (Verdict::Fail, Some("unread".into())));
+        assert_eq!(row(Some(MembershipHealth::Expiring)), (Verdict::Warn, Some("expiring".into())));
+        assert_eq!(row(Some(MembershipHealth::Active)), (Verdict::Ok, None));
+    }
+
+    #[test]
     fn a_missing_key_names_why_and_skips_account_rows() {
         let mut i = ready();
         i.key = None;
@@ -371,9 +406,24 @@ mod tests {
     }
 
     #[test]
+    fn an_account_setting_the_app_never_switches_is_read_and_named() {
+        assert!(evaluate(&ready()).iter().all(|c| c.id != "venueAccount"), "not read: no row");
+        let mut i = ready();
+        i.venue = "bybit".into();
+        i.venue_account = Some(Ok(None));
+        assert_eq!(get(&evaluate(&i), "venueAccount").verdict, Verdict::Ok);
+        i.venue_account = Some(Ok(Some("bybitNeedsIsolatedMargin")));
+        let c = get(&evaluate(&i), "venueAccount").clone();
+        assert_eq!((c.verdict, c.code.as_deref()), (Verdict::Fail, Some("bybitNeedsIsolatedMargin")));
+        i.venue_account = Some(Err(()));
+        let c = get(&evaluate(&i), "venueAccount").clone();
+        assert_eq!((c.verdict, c.code.as_deref()), (Verdict::Fail, Some("accountUnread")), "unreadable is never ready");
+    }
+
+    #[test]
     fn a_venue_without_a_dry_run_blocks_and_the_sandbox_dry_run_warns() {
         assert_eq!(get(&evaluate(&ready()), "venue").verdict, Verdict::Ok);
-        for venue in crate::exchange::venue::ccxt::CCXT_VENUES {
+        for venue in crate::exchange::orders::dry_run_venues() {
             let mut i = ready();
             i.venue = venue.into();
             let c = evaluate(&i);

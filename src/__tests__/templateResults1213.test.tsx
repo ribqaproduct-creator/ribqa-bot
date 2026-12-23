@@ -156,7 +156,7 @@ describe("A. template test figures carry 'Tested with the previous stop rule'", 
 
   it("New bot: the DCA card's Tested result says so", async () => {
     const el = await mount(<BotNewPage />);
-    const ev = [...el.querySelectorAll(".ae-newbot__evidence")].find((e) => e.textContent?.includes("per bot-month"))!;
+    const ev = [...el.querySelectorAll(".ae-newbot__evidence")].find((e) => e.textContent?.includes("a month per bot"))!;
     expect(ev.querySelector(TAG)?.textContent).toBe("Tested with the previous stop rule");
   });
 

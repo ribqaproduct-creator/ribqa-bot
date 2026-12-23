@@ -75,6 +75,11 @@ pub struct ExchangeCredential {
     /// Binance `ipRestrict` at the last check. None = unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ip_restricted: Option<bool>,
+    /// OKX: the account's region as the user chose it in the key form
+    /// (`venue::okx::region`). None on other exchanges, and on an OKX key
+    /// stored before 0.4.0 (live refused until it is added again).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
 }
 
 impl ExchangeCredential {
@@ -92,6 +97,7 @@ impl ExchangeCredential {
             key_type: self.key_type,
             exchange_created_at: self.exchange_created_at,
             ip_restricted: self.ip_restricted,
+            region: self.region.clone(),
             safety: self.safety(now),
             api_key_hint: key_hint(&self.api_key),
         }
@@ -189,6 +195,9 @@ pub struct CredentialMeta {
     /// IP restriction at the last check; None = unknown.
     #[serde(default)]
     pub ip_restricted: Option<bool>,
+    /// OKX region (`ExchangeCredential::region`).
+    #[serde(default)]
+    pub region: Option<String>,
     /// Warnings derived from the two above (never refusals).
     #[serde(default)]
     pub safety: super::key_safety::KeySafety,
@@ -382,13 +391,23 @@ pub enum VaultState {
     Unlocked,
 }
 
+/// Why the vault locked without the user asking for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LockReason {
+    /// The idle budget ran out.
+    Idle,
+    /// Too many wrong passwords in the Show key dialog.
+    WrongPassword,
+}
+
 /// Snapshot of vault state for the UI.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultStatus {
     pub state: VaultState,
     pub credential_count: usize,
-    /// Minutes of inactivity after which the vault locks itself.
+    /// Minutes of inactivity after which the vault locks itself; 0 = never.
     ///
     /// Reported rather than hardcoded in the UI so the panel states the budget
     /// the backend is actually enforcing. It is configurable
@@ -396,6 +415,10 @@ pub struct VaultStatus {
     /// "30 min" on a desk configured for 5 would be a lie about a security
     /// control.
     pub idle_timeout_minutes: u64,
+    /// Set while a vault that locked itself is still locked. None after a
+    /// start or a lock the user asked for.
+    #[serde(default)]
+    pub lock_reason: Option<LockReason>,
 }
 
 /// Hand-written so a stray `{:?}` can never print a key: the secret, the key
@@ -469,6 +492,7 @@ mod debug_tests {
             key_type: Default::default(),
             exchange_created_at: None,
             ip_restricted: None,
+            region: None,
         };
         let out = format!("{c:?}");
         for secret in ["KEY-abc123", "SECRET-xyz789", "PASS-1"] {
@@ -518,6 +542,7 @@ mod hint_tests {
             key_type: KeyType::Hmac,
             exchange_created_at: None,
             ip_restricted: None,
+            region: None,
         }
     }
 

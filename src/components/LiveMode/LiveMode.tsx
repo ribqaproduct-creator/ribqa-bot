@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
+import { AccountAction } from "@/components/Membership/SignInLine/SignInLine";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { FactList, type Fact } from "@/components/ui/Panel/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
@@ -15,8 +16,12 @@ import "./LiveMode.css";
 /**
  * Paper or Live on a creation screen. Paper is the default and Live is never
  * pre-selected by this control; Live is offered only when nothing blocks it,
- * and the blockers are listed under the control with what fixes them.
+ * and the blockers are listed under the control with what fixes them, below
+ * a line that says Paper needs none of it. Two blockers are statements, not
+ * needs (nothing can start; New trade is Paper only) and stand above it.
  */
+const STATEMENTS = new Set(["liveMode.blockers.tradingBlocked", "liveMode.blockers.tradeSignalsRetired"]);
+
 export function ModePicker({
   value,
   onChange,
@@ -32,7 +37,10 @@ export function ModePicker({
   liveNote?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const headId = useId();
   const texts = blockers.map((b) => t(b.key, b.params));
+  const statements = blockers.filter((b) => STATEMENTS.has(b.key));
+  const needs = blockers.filter((b) => !STATEMENTS.has(b.key));
   return (
     <div className="ae-livemode">
       <SegmentedControl
@@ -46,12 +54,30 @@ export function ModePicker({
           { value: "live", label: t("liveMode.live"), disabled: texts.length > 0, reason: texts.join(" · ") },
         ]}
       />
-      {value === "paper" && texts.length > 0 ? (
-        <ul className="ae-livemode__blockers" aria-label={t("liveMode.blockersTitle")}>
-          {texts.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
+      {value === "paper" ? statements.map((b) => (
+        <p key={b.key} className="ae-livemode__note">
+          {t(b.key, b.params)}
+        </p>
+      )) : null}
+      {value === "paper" && needs.length > 0 ? (
+        <>
+          <p id={headId} className="ae-livemode__note">
+            {t("liveMode.blockersTitle")}
+          </p>
+          <ul className="ae-livemode__blockers" aria-labelledby={headId}>
+            {needs.map((b) => (
+              <li key={b.key}>
+                {t(b.key, b.params)}
+                {b.account ? (
+                  <>
+                    {" "}
+                    <AccountAction />
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       {value === "live" && liveNote ? <p className="ae-livemode__note">{liveNote}</p> : null}
     </div>

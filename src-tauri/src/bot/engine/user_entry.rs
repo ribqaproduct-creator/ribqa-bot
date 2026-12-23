@@ -26,12 +26,12 @@ use crate::exchange::ExchangeManager;
 use crate::risk::RiskManager;
 
 use super::super::live_terms;
-use super::super::model::{BotKind, OpenPosition, TakeProfitTarget, TradeMode};
+use super::super::model::{BotConfig, BotKind, OpenPosition, TakeProfitTarget, TradeMode};
 use super::super::BotManager;
 use super::live::{self, live_trading_allowed};
 use super::tv_trade::{apply_fill, live_entry_refusal, pending_verdict, AlertOpen, AlertRefusal, Pending, ALERT_ID_PREFIX};
 use super::user_trade::{self, Level, PlanFor, TradeRequest};
-use super::{book, inflight, precheck};
+use super::{book, inflight, precheck, reconcile};
 
 /// Prefix of a Pine entry's synthetic id: a user trade (`manual-`), so the
 /// precheck never asks Sentinel about it and History labels it the user's.
@@ -80,6 +80,20 @@ pub fn signal_id(kind: BotKind, event_id: &str) -> String {
     let digest = Sha256::digest(event_id.as_bytes());
     let hex: String = digest.iter().take(12).map(|b| format!("{b:02x}")).collect();
     format!("{}{hex}", codes(kind).id_prefix)
+}
+
+/// Whether `kind`'s real entry may not be sent, or kept once it filled
+/// (pure): the daily stop tripped, the bot is not armed now, or a bot that
+/// trades on its own was stopped. A New trade is the user's own click on the
+/// Futures bot and needs only its arm.
+pub fn must_not_hold(kind: BotKind, tripped: bool, cfg: Option<&BotConfig>, running: bool) -> bool {
+    tripped || !cfg.is_some_and(|c| c.live) || (kind.is_user_driven() && !running)
+}
+
+/// `must_not_hold` on the bot as it is now (never a config read before a
+/// network call).
+pub fn must_not_hold_now(bots: &BotManager, kind: BotKind) -> bool {
+    must_not_hold(kind, bots.kill_switch_tripped(), bots.config_for(kind).as_ref(), bots.running_config(kind).is_some())
 }
 
 /// Opens one event's position on `kind`'s bot (the TradingView or the Pine
@@ -131,6 +145,12 @@ pub async fn open(app: &AppHandle, kind: BotKind, req: &TradeRequest, event_id: 
     // crash before the booking below is resolved at the next start.
     let record = inflight::InflightEntry::new(&pos, entry_client_id(&sig.id), Some(levels), super::now_ms());
     let guard = inflight::begin(app, &record).map_err(|k| AlertRefusal::from(k.to_string()))?;
+    // Asked again now that the record exists (F9): a Stop, Live off or
+    // "Close and make Paper" either sees the record or is seen here.
+    if must_not_hold_now(&bots, kind) {
+        guard.finish(&bots);
+        return Err(c.stopped.to_string().into());
+    }
     let opened = live::open_live_with(app, &tcfg, &sig, pos.entry, pos.notional_usdt, leverage, TakeProfitTarget::Tp1, Some(levels)).await;
     let open = match opened {
         Ok(o) => o,
@@ -151,7 +171,7 @@ pub async fn open(app: &AppHandle, kind: BotKind, req: &TradeRequest, event_id: 
     bots.ensure_loop(app.clone());
     // The daily stop, "Stop all live" or Stop (L1) can land while the order
     // was on the wire; their close-all ran on a book without this position.
-    if bots.kill_switch_tripped() || !bots.config_for(kind).is_some_and(|c| c.live) || bots.running_config(kind).is_none() {
+    if must_not_hold_now(&bots, kind) {
         book::close_now(app, &pos.signal_id, kind, "stopped").await;
     }
     Ok(AlertOpen { pos, requested_qty })
@@ -180,21 +200,36 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
     if bots.has_position(&planned.signal_id, kind) {
         return Pending::Filled(OrderFill { order_id: planned.entry_order_id.unwrap_or(0), avg_price: planned.entry, executed_qty: planned.qty });
     }
+    let client_id = entry_client_id(&planned.signal_id);
+    // Sent before a vault reset: the key may be another account's, so no
+    // exchange call is made for it (as `inflight::held_by_reset`).
+    if reconcile::opened_before_reset(super::now_ms().saturating_sub(age_ms), reconcile::vault_reset_at(app)) {
+        inflight::drop_entry(app, &client_id, &planned.symbol, Some(reconcile::NOTE_KEY_RESET_UNTRACKED)).await;
+        return Pending::Failed;
+    }
     let Some(cred) = app.state::<crate::vault::VaultManager>().credential(&planned.exchange_id) else {
         return Pending::Wait;
     };
     let exchange = app.state::<ExchangeManager>();
-    let client_id = entry_client_id(&planned.signal_id);
     let res = exchange.order_by_client_id(&cred, &planned.symbol, &client_id).await;
     let not_found = matches!(&res, Err(crate::exchange::model::BinanceKeyCheckError::Rejected { code: -2013, .. }));
     let verdict = pending_verdict(live::unknown_entry_lookup(res), not_found, age_ms);
     let Pending::Filled(fill) = verdict else {
         return verdict;
     };
+    // Filled does not mean still open, or still ours (F7): the in-flight
+    // resolver's own decision, before anything is sent.
+    let fill = match inflight::judge_filled(&exchange, &cred, planned, fill, age_ms).await {
+        inflight::Resolution::Adopt(f) => f,
+        inflight::Resolution::Wait => return Pending::Wait,
+        inflight::Resolution::Drop(note) => {
+            inflight::drop_entry(app, &client_id, &planned.symbol, note).await;
+            return Pending::Failed;
+        }
+    };
     let Ok(rules) = exchange.symbol_rules(&cred, &planned.symbol).await else {
         return Pending::Wait;
     };
-    let cfg = bots.config_for(kind);
     let leverage = planned.leverage.max(1);
     let fee = user_trade::round_trip_fee(kind);
     let mut sig = user_trade::synthetic_signal(
@@ -226,6 +261,7 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
             };
         }
     }
+    inflight::clear_half_adopted(&exchange, &cred, &planned.symbol).await;
     match live::protect_fill(&exchange, &bots, &cred, &sig, TakeProfitTarget::Tp1, &fill, fill.avg_price, rules.tick).await {
         Ok(p) => {
             let mut pos = planned.clone();
@@ -234,8 +270,10 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
             bots.pilot_used_saved(app, kind);
             bots.push_skip(&planned.symbol, codes(kind).late_fill, None);
             bots.ensure_loop(app.clone());
-            // A bot stopped meanwhile does not keep it.
-            if bots.kill_switch_tripped() || !cfg.is_some_and(|c| c.live) {
+            // A bot stopped meanwhile does not keep it (F16): asked now, not
+            // from a config read before the lookups. One left by the last run
+            // is kept under its stop (`close_after_adoption`).
+            if inflight::close_late_fill_now(&bots, kind, super::now_ms().saturating_sub(age_ms)) {
                 book::close_now(app, &planned.signal_id, kind, "stopped").await;
             }
             Pending::Filled(fill)
@@ -271,6 +309,27 @@ mod tests {
         assert_eq!(signal_id(BotKind::Tradingview, "41"), super::super::tv_trade::alert_signal_id("41"));
         assert_eq!(client_id(BotKind::Tradingview, "41"), super::super::tv_trade::alert_client_id("41"));
         assert_ne!(signal_id(BotKind::Pine, "41"), signal_id(BotKind::Tradingview, "41"));
+    }
+
+    #[test]
+    fn a_stopped_disarmed_or_tripped_bot_may_not_hold_a_real_entry() {
+        let mut armed = BotConfig::new_default(BotKind::Pine, "binance");
+        (armed.mode, armed.live) = (TradeMode::Live, true);
+        let off = BotConfig { live: false, ..armed.clone() };
+        assert!(!must_not_hold(BotKind::Pine, false, Some(&armed), true));
+        assert!(must_not_hold(BotKind::Pine, false, Some(&armed), false), "stopped by the user (F16)");
+        assert!(must_not_hold(BotKind::Pine, false, Some(&off), true), "Stop all live");
+        assert!(must_not_hold(BotKind::Pine, true, Some(&armed), true), "daily stop");
+        assert!(must_not_hold(BotKind::Pine, false, None, true));
+        // A New trade needs the arm, not a running bot.
+        assert!(!must_not_hold(BotKind::Futures, false, Some(&armed), false));
+        assert!(must_not_hold(BotKind::Futures, false, Some(&off), false));
+        // Checked between the record and the order.
+        let src = include_str!("user_entry.rs");
+        let body = &src[src.find("pub async fn open(").unwrap()..];
+        let begin = body.find("inflight::begin(").unwrap();
+        let check = begin + body[begin..].find("must_not_hold_now(").unwrap();
+        assert!(check < body.find("live::open_live_with(").unwrap());
     }
 
     #[test]

@@ -64,7 +64,8 @@ impl Clock for MonotonicClock {
 /// what happens when the budget is spent, belongs to `VaultManager`.
 pub struct IdleTimer {
     /// Settable from the UI (Settings → exchange keys → auto-lock), so it sits
-    /// behind its own lock; the expiry rule reads it on every check.
+    /// behind its own lock; the expiry rule reads it on every check. Zero:
+    /// the user chose never to lock, so nothing expires.
     budget: Mutex<Duration>,
     clock: Box<dyn Clock>,
     /// `None` means "nothing to expire" — the vault is locked or was never
@@ -106,6 +107,10 @@ impl IdleTimer {
     /// False when nothing was ever recorded, so a locked vault is never
     /// "expired" — it is already in the state expiry would produce.
     pub fn expired(&self) -> bool {
+        let budget = self.budget();
+        if budget.is_zero() {
+            return false;
+        }
         let guard = self.last_use_ms.lock().expect("idle mutex");
         match *guard {
             // `saturating_sub` rather than a bare subtraction: `Clock` promises
@@ -113,7 +118,7 @@ impl IdleTimer {
             // expired on this tick", not panic in a release build and silently
             // underflow in a debug one.
             Some(last) => {
-                self.clock.now_ms().saturating_sub(last) >= self.budget().as_millis() as u64
+                self.clock.now_ms().saturating_sub(last) >= budget.as_millis() as u64
             }
             None => false,
         }
@@ -229,6 +234,16 @@ mod tests {
         assert!(!t.expired());
         t.set_budget(Duration::from_millis(1_000));
         assert!(t.expired(), "idle past the new budget locks now");
+    }
+
+    #[test]
+    fn a_zero_budget_never_expires_and_a_new_one_counts_from_the_last_use() {
+        let (t, clock) = timer(0);
+        t.touch();
+        clock.advance(90 * 24 * 3_600_000);
+        assert!(!t.expired(), "the user chose never to lock");
+        t.set_budget(Duration::from_secs(60));
+        assert!(t.expired(), "choosing a time again applies at once");
     }
 
     #[test]

@@ -54,6 +54,14 @@ export function strategyStateKey(v: StrategyBotView, live: StrategyLiveView | nu
   return "stopped";
 }
 
+/**
+ * States the "Needs attention" panel lists: the bot stopped by itself and
+ * waits for the user. Reads the same key as the row, so a halted Live bot is
+ * never "Nothing needs attention" (owner's TESTNET, 22 Dec 2026).
+ */
+export const needsAttention = (k: BotStateKey): boolean =>
+  k === "halted" || k === "paused" || k === "ended" || k === "stoppedByKillSwitch";
+
 /** A TradingView, Pine or (retired) signal bot's state. */
 export function deskStateKey(row: BotRow): BotStateKey {
   if (row.running) return "running";

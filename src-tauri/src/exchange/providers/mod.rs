@@ -3,7 +3,8 @@
 //! public ticker APIs, not guessed. Signals are USDT pairs; venues without
 //! USDT perpetuals read the same coin's USDC (Hyperliquid, Deribit) or USD
 //! (Kraken Futures) perpetual. These plain REST tickers are the only data
-//! path of the seven price-data / paper venues (`venue::caps::PAPER_VENUES`):
+//! path of the six price-data / paper venues (`venue::caps::PAPER_VENUES`)
+//! and of Hyperliquid outside its test network:
 //! a ticker that does not answer marks the venue unhealthy, nothing is
 //! filled in.
 //!
@@ -46,7 +47,6 @@ const BITSO_PRICE: &[Seg] = &[Seg::Key("payload"), Seg::Key("last")];
 const COINDCX_PRICE: &[Seg] = &[Seg::SymbolKey];
 const BITGET_PRICE: &[Seg] = &[Seg::Key("data"), Seg::First, Seg::Key("lastPr")];
 const GATE_PRICE: &[Seg] = &[Seg::First, Seg::Key("last")];
-const KUCOIN_PRICE: &[Seg] = &[Seg::Key("data"), Seg::Key("price")];
 const HTX_PRICE: &[Seg] = &[Seg::Key("tick"), Seg::Key("close")];
 const BINGX_SPOT_PRICE: &[Seg] = &[Seg::Key("data"), Seg::First, Seg::Key("trades"), Seg::First, Seg::Key("price")];
 const BINGX_SWAP_PRICE: &[Seg] = &[Seg::Key("data"), Seg::Key("price")];
@@ -109,12 +109,6 @@ pub const CATALOG: &[ExchangeSpec] = &[
         name: "Gate",
         spot: Some(get("https://api.gateio.ws/api/v4/spot/tickers?currency_pair={sym}", SymbolStyle::Underscore, GATE_PRICE)),
         futures: Some(get("https://api.gateio.ws/api/v4/futures/usdt/tickers?contract={sym}", SymbolStyle::Underscore, GATE_PRICE)),
-    },
-    ExchangeSpec {
-        id: "kucoinfutures",
-        name: "KuCoin Futures",
-        spot: Some(get("https://api.kucoin.com/api/v1/market/orderbook/level1?symbol={sym}", SymbolStyle::Dash, KUCOIN_PRICE)),
-        futures: Some(get("https://api-futures.kucoin.com/api/v1/ticker?symbol={sym}", SymbolStyle::KucoinPerp, KUCOIN_PRICE)),
     },
     ExchangeSpec {
         id: "htx",

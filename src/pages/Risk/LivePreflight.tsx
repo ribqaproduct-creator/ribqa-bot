@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link } from "@/app/router/router";
 import { KEYS_PATH } from "@/app/router/routes";
+import { AccountAction } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
 import { Panel } from "@/components/ui/Panel/Panel";
@@ -22,7 +23,6 @@ const FIX: Partial<Record<PreflightCheckId, string>> = {
   keySafety: KEYS_PATH,
   account: KEYS_PATH,
   positions: "/positions?tab=exchange",
-  membership: "/account",
   stream: "/account",
   liveBots: "/bots",
 };
@@ -84,7 +84,12 @@ export function LivePreflight() {
         return (
           <>
             {text ?? NO_VALUE}
-            {fix ? (
+            {c.id === "membership" && c.verdict !== "ok" ? (
+              <>
+                {" "}
+                <AccountAction />
+              </>
+            ) : fix ? (
               <>
                 {" · "}
                 <Link to={fix} className="ae-link">

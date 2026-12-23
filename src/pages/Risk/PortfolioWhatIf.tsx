@@ -9,6 +9,8 @@ import type { TradePreview } from "@/lib/ipc/bot/bot";
 import { errorMessage } from "@/lib/ipc/bridge";
 import type { PreviewDto, StrategyConfig } from "@/lib/ipc/strategy/strategy";
 import { riskviewWhatIf, type WhatIf, type WhatIfBrief, type WhatIfCandidate } from "@/lib/ipc/riskview/riskview";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
+import { needsSignIn } from "@/lib/signIn";
 import { riskviewErrorText } from "@/lib/riskViewText";
 
 /** The New trade preview as a what-if candidate. */
@@ -107,7 +109,11 @@ export function PortfolioWhatIf({ candidate }: { candidate: WhatIfCandidate | nu
             {t("riskview.whatif.line", { before: brief(result.before), after: result.after ? brief(result.after) : t("riskview.level.unavailable") })}
           </p>
           <FactList rows={rows} />
-          {result.error ? <p className="ae-subtle">{riskviewErrorText(t, result.error)}</p> : null}
+          {needsSignIn(result.error) ? (
+            <SignInLine>{t("membership.needs.beta")}</SignInLine>
+          ) : result.error ? (
+            <p className="ae-subtle">{riskviewErrorText(t, result.error)}</p>
+          ) : null}
           {excluded > 0 ? <p className="ae-subtle">{t("riskview.excludedNote", { count: excluded })}</p> : null}
           <Link to="/risk?s=portfolio" className="ae-link ae-muted">
             {t("safety.section.portfolio")}

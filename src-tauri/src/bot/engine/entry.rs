@@ -78,6 +78,9 @@ impl EntryFeeds for DeskFeeds<'_> {
     fn membership_active(&self) -> bool {
         self.membership.view().active
     }
+    fn market_data_session(&self) -> bool {
+        self.membership.access_token().is_some()
+    }
     fn open_count_for(&self, kind: BotKind) -> usize {
         self.bots.open_count_for(kind)
     }

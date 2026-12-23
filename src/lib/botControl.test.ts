@@ -44,17 +44,19 @@ describe("refusal codes read as sentences", () => {
     expect(refusalFix(t, "liveKeyReplacedHeld", "/bots/sb_x")?.to).toBe("/positions?tab=exchange");
     expect(refusalFix(t, "budgetCapReached", "/bots/sb_x")?.to).toBe("/risk");
     expect(refusalFix(t, "paperOrderBelowSymbolMin", "/bots/sb_x")?.to).toBe("/bots/sb_x?tab=settings");
-    expect(refusalMessage(t, "membershipInactive", null).link?.to).toBe("/account");
+    expect(refusalMessage(t, "membershipInactive", null).link).toMatchObject({ to: "/account", account: true });
   });
 });
 
 describe("arming checks", () => {
   it("lists what blocks arming, each with its fix", () => {
     const t = i18n.t.bind(i18n);
-    const r = armItems(t, { vaultUnlocked: false, keyOk: false, venueOk: true, venueName: "Binance", tradingBlocked: false });
+    const r = armItems(t, { accountOk: false, vaultUnlocked: false, keyOk: false, venueOk: true, venueName: "Binance", tradingBlocked: false });
     expect(r.ready).toBe(false);
-    expect(r.items.filter((i) => i.ok === false).map((i) => i.text)).toEqual(["Vault unlocked", "Trade key for Binance saved"]);
+    expect(r.items.filter((i) => i.ok === false).map((i) => i.text)).toEqual(["Signed in to ribqa.com with an active account", "Vault unlocked", "Trade key for Binance saved"]);
     expect(r.items.every((i) => i.ok !== false || i.link)).toBe(true);
-    expect(armItems(t, { vaultUnlocked: true, keyOk: true, venueOk: true, venueName: "Binance", tradingBlocked: false }).ready).toBe(true);
+    const all = { accountOk: true, vaultUnlocked: true, keyOk: true, venueOk: true, venueName: "Binance", tradingBlocked: false };
+    expect(armItems(t, all).ready).toBe(true);
+    expect(armItems(t, { ...all, accountOk: false }).ready).toBe(false);
   });
 });

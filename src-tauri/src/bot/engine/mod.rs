@@ -181,14 +181,14 @@ async fn kill_switch_phase(app: &AppHandle) {
     // Signal bots only. A no-stop DCA ladder routinely sits deeper than a
     // 2% daily line; counting it here closed cycles the preset holds.
     let today_pnl = stats.today_pnl_quote;
-    let balance = if live_mode {
-        match live_equity(app).await {
-            // Start-of-day equity: today's realized result added back.
-            Some(wallet) => wallet - stats.today_pnl_quote,
-            None => risk.balance(),
-        }
-    } else {
-        risk.balance()
+    let wallet = if live_mode { live_equity(app).await } else { None };
+    // The last wallet this session read, of any age (F12).
+    let last_wallet = bots.cached_equity().map(|(value, _)| value);
+    let Some(balance) = daily_stop_balance(live_mode, wallet, last_wallet, risk.balance(), today_pnl) else {
+        // Said once a day; the check runs on every tick until it can.
+        let day = format!("dailyStop:{}", crate::tvlink::guard::utc_day(now_ms()));
+        bots.skip_once(BotKind::Futures, &day, "—", NOTE_WALLET_UNAVAILABLE, None);
+        return;
     };
     if balance <= 0.0 {
         return;
@@ -202,6 +202,21 @@ async fn kill_switch_phase(app: &AppHandle) {
             force_close_kinds(app, "dailyStop", &SIGNAL_KINDS).await;
         }
     }
+}
+
+/// No real wallet balance to judge the daily loss against yet.
+pub const NOTE_WALLET_UNAVAILABLE: &str = "liveWalletUnavailable";
+
+/// The start-of-day balance the daily stop measures against (pure). Real
+/// money: the wallet read now, else the last one read, with today's realized
+/// result added back; never the balance declared for the simulation, which
+/// would trip the stop too early or not at all (F12). None = no wallet was
+/// read yet, so the check waits. Paper: the declared balance.
+pub fn daily_stop_balance(live_mode: bool, wallet: Option<f64>, last_wallet: Option<f64>, declared: f64, today_pnl: f64) -> Option<f64> {
+    if !live_mode {
+        return Some(declared);
+    }
+    wallet.or(last_wallet).map(|w| w - today_pnl)
 }
 
 /// The bots the daily stop covers (strategy bots are outside it).

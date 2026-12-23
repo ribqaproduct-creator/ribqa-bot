@@ -197,6 +197,12 @@ pub struct TvSettings {
     /// (bot/engine/tv_passphrase.rs); the passphrase itself is never stored.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub passphrase_hash: Option<String>,
+    /// The stored passphrase had at least `tv_passphrase::MIN_CHARS`
+    /// characters when it was set (0.4.1). A hash does not show its length,
+    /// so one saved before reads false: it still checks every alert, and the
+    /// typed LIVE asks for it to be entered again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub passphrase_len_ok: bool,
     /// 0.3.19's format, kept only to be detected: salted SHA-256 (hex) and
     /// its salt. A bot with only these refuses every alert until the
     /// passphrase is entered again (`Verdict::ResetNeeded`).
@@ -228,6 +234,7 @@ impl Default for TvSettings {
             price_guard_pct: TV_PRICE_GUARD_DEFAULT_PCT,
             require_price: true,
             passphrase_hash: None,
+            passphrase_len_ok: false,
             passphrase_sha256: None,
             passphrase_salt: None,
             passphrase: None,
@@ -334,12 +341,22 @@ fn default_risk_pct() -> f64 {
     crate::bot::engine::sizing::DEFAULT_RISK_PCT
 }
 
+/// Reads a saved exchange id. KuCoin Futures was removed in 0.4.1; it never had
+/// an order path, so every bot and position saved on it is paper. Those rows
+/// go on at Binance prices. Left as they were, the bot would refuse every
+/// entry and an open paper position would never see a price again.
+fn listed_exchange<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let id = String::deserialize(d)?;
+    Ok(if id == "kucoinfutures" { "binance".into() } else { id })
+}
+
 /// Per-bot settings. `capital` is per-position, quote currency.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BotConfig {
     pub kind: BotKind,
     /// Catalog id of the exchange the bot trades on (`exchange::providers`).
+    #[serde(deserialize_with = "listed_exchange")]
     pub exchange_id: String,
     /// Max positions THIS bot may hold at once (1–20; risk level caps the
     /// total across all bots).
@@ -548,6 +565,7 @@ pub struct OpenPosition {
     pub signal_id: String,
     pub bot_kind: BotKind,
     /// Exchange the position lives on — decides which ticker to poll on close.
+    #[serde(deserialize_with = "listed_exchange")]
     pub exchange_id: String,
     pub symbol: String,
     /// Signal timeframe; one position per symbol+timeframe per bot.
@@ -810,6 +828,17 @@ pub const PILOT_NOTIONAL_USDT: f64 = 50.0;
 #[cfg(test)]
 mod validate_tests {
     use super::*;
+
+    #[test]
+    fn a_bot_saved_on_the_removed_kucoin_venue_goes_on_at_binance_prices() {
+        let read = |id: &str| {
+            let v = serde_json::to_value(BotConfig::new_default(BotKind::Tradingview, id)).unwrap();
+            serde_json::from_value::<BotConfig>(v).unwrap().exchange_id
+        };
+        assert_eq!(read("kucoinfutures"), "binance");
+        assert_eq!(read("htx"), "htx");
+        assert_eq!(read("binance"), "binance");
+    }
 
     fn cfg() -> BotConfig {
         BotConfig::new_default(BotKind::Futures, "binance")

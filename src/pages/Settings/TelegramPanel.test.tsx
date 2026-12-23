@@ -6,6 +6,8 @@ import i18n from "@/i18n";
 import { mock } from "@/lib/ipc/telegram/telegram.mock";
 import { TelegramPanel } from "./TelegramPanel";
 
+vi.mock("@/app/DeskProvider", () => ({ useDeskContext: () => ({ membership: { view: { authenticated: false } } }) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Built at run time so no token-shaped literal sits in the source.
@@ -232,6 +234,7 @@ describe("Settings, Notifications, Telegram panel: official bot", () => {
     expect(chip(el)).toBe("Signed out");
     expect(el.textContent).toContain("Signed out · notifications are paused.");
     expect(button(el, "Connect @SentinelAleph_bot")).toBeUndefined();
+    expect(button(el, "Sign in")).toBeTruthy();
   });
 
   it("blocked and unavailable are named, with the last error in the user's language", async () => {

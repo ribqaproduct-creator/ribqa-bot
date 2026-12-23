@@ -11,7 +11,7 @@ import "./App.css";
 
 /**
  * Composition root. Session state (membership + vault) is owned here. Until
- * every gate has passed, the gate screens sit on the Aurora backdrop under the
+ * the vault is open, its screens sit on the Aurora backdrop under the
  * gate bar (brand, language, theme); after that the desk takes the whole
  * window with its own sidebar, header and status bar.
  */
@@ -48,7 +48,7 @@ export default function App() {
     <div className="ae-app">
       <QuitGuard />
       <Aurora />
-      <TopBar membership={membership} cockpitExchange={cockpitExchange} />
+      <TopBar membership={membership} cockpitExchange={cockpitExchange} vaultLocked={vault.status.state === "locked"} />
       <main className="ae-stage">
         <Workspace membership={membership} vault={vault} />
       </main>

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useDeskContext } from "@/app/DeskProvider";
-import { Link, navigate } from "@/app/router/router";
+import { Link } from "@/app/router/router";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip, LiveChip, PaperChip } from "@/components/ui/Chip/Chip";
 import { DataTable, type DataColumn, type PriorityBreakpoints } from "@/components/ui/DataTable/DataTable";
@@ -297,14 +298,7 @@ export function TradingViewTab() {
     <>
       <Panel title={t("settings.tv.urlTitle")} aside={<StatusChip status={CHIP[phase]} label={t(`settings.tv.state.${phase}`)} />}>
         {phase === "signedOut" ? (
-          <>
-            <p className="ae-muted">{t("settings.tv.signedOut")}</p>
-            <div className="ae-tg__actions">
-              <Button size="sm" onClick={() => navigate("/account")}>
-                {t("settings.tv.signIn")}
-              </Button>
-            </div>
-          </>
+          <SignInLine>{t("settings.tv.signedOut")}</SignInLine>
         ) : phase === "unknown" ? (
           <p className="ae-error" role="alert">
             {localizeError(st.serverError ?? "tvBadResponse")}

@@ -17,6 +17,7 @@ export type PreflightCheckId =
   | "clock"
   | "account"
   | "positionMode"
+  | "venueAccount"
   | "positions"
   | "foreignTrades"
   | "killSwitch"

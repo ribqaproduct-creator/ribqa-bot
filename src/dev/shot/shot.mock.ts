@@ -8,7 +8,7 @@
  * (`live: false`), and the harness labels each screen "Sample data" so a
  * screenshot cannot be mistaken for a track record.
  *
- * The sample desk is a 0.4.0 one: a TradingView bot, DCA and Grid bots (one of
+ * The sample desk is a 0.4.1 one: a TradingView bot, DCA and Grid bots (one of
  * them Live, with its exchange stop read back), no signal bot. The declared
  * balance is large on purpose (1,234,567.89 USDT, and a 10-digit quantity on
  * the exchange tab) so a column too narrow for real figures shows up here.
@@ -16,13 +16,14 @@
 
 import type { DeskContextValue } from "@/app/DeskProvider";
 import type { MembershipController } from "@/components/Membership/useMembership";
+import { ANONYMOUS } from "@/lib/ipc/membership/membership";
 import type { BotDeskController } from "@/components/BotDesk/useBotDesk";
 import type { VaultController } from "@/components/Vault/useVault";
 import type { PnlController } from "@/components/PnlPanel/usePnl";
 import type { RiskController } from "@/components/RiskSelector/useRisk";
 import type { BotConfig, BotDeskStatus, OpenPosition, PositionAtStop, PositionMark } from "@/lib/ipc/bot/bot";
 import type { ExchangeInfo, ExchangeOpenOrder, FuturesAccount } from "@/lib/ipc/exchange/exchange";
-import type { RiskState } from "@/lib/ipc/risk/risk";
+import { RISK_LIMITS_TABLE, type RiskState } from "@/lib/ipc/risk/risk";
 import type { PnlStats, TradeRecord } from "@/lib/ipc/trades/trades";
 import type { StrategyBotView, StrategyConfig, StrategyLiveView } from "@/lib/ipc/strategy/strategy";
 import type { CrashReplayDto, MultiStartDto, PeriodResult } from "@/lib/ipc/strategy/backtest";
@@ -42,7 +43,7 @@ export const SAMPLE_BALANCE = 1_234_567.89;
 
 /** About screen sample: a typical Windows installation, the user folder anonymised. */
 export const SAMPLE_APP_INFO = {
-  version: "0.4.0",
+  version: "0.4.1",
   os: "windows",
   arch: "x86_64",
   tauri: "2.12.4",
@@ -69,6 +70,11 @@ export const SAMPLE_MEMBERSHIP: MembershipController = {
   busy: false,
   error: null,
   signIn: noop,
+  submitCode: () => Promise.resolve(),
+  backToPassword: () => undefined,
+  cancelSignIn: () => undefined,
+  sessionNotice: null,
+  dismissNotice: () => undefined,
   signOut: noop,
   refresh: noop,
 };
@@ -134,6 +140,7 @@ export const SAMPLE_TV_CONFIG: BotConfig = {
     priceGuardPct: 0.5,
     requirePrice: true,
     passphraseHash: "set",
+    passphraseLenOk: true,
   },
 };
 
@@ -565,6 +572,7 @@ function view(cfg: StrategyConfig, v: Partial<StrategyBotView> & Pick<StrategyBo
     deadReason: null,
     createdAt: now - 6 * DAY,
     presetId: cfg.presetId,
+    presetUnchanged: cfg.presetId !== null,
     markPrice: null,
     markTs: null,
     openCycle: null,
@@ -995,10 +1003,48 @@ export const SAMPLE_DESK_CONTEXT: DeskContextValue = {
     binanceFuturesBase: "https://fapi.binance.com",
     binanceIsProduction: true,
   },
-  version: "0.4.0",
+  version: "0.4.1",
   keyedExchanges: SAMPLE_EXCHANGES,
   accountExchanges: ["binance"],
   accountExchange: "binance",
+};
+
+/** ?shot=*-signed-out: the same desk with no ribqa.com account. */
+export const SAMPLE_SIGNED_OUT: MembershipController = { ...SAMPLE_MEMBERSHIP, view: ANONYMOUS };
+export const SAMPLE_SIGNED_OUT_CONTEXT: DeskContextValue = { ...SAMPLE_DESK_CONTEXT, membership: SAMPLE_SIGNED_OUT };
+
+/** The level a new install starts on (risk.ts, Rust `RiskLevel::Cautious`). */
+const FIRST_RISK: RiskController = {
+  ...SAMPLE_RISK,
+  state: { ...SAMPLE_RISK_STATE, limits: { level: "cautious", ...RISK_LIMITS_TABLE.cautious }, balance: 1000, maxCapitalQuote: 20, dailyLossOverridePct: null, effectiveDailyLossPct: 2 },
+};
+
+/** ?shot=first-launch: a new install. A vault, no key, no account, no bot, no trade. */
+export const SAMPLE_FIRST_LAUNCH_CONTEXT: DeskContextValue = {
+  ...SAMPLE_SIGNED_OUT_CONTEXT,
+  vault: { ...SAMPLE_VAULT, status: { ...SAMPLE_VAULT.status, credentialCount: 0 }, credentials: [] },
+  risk: FIRST_RISK,
+  strategy: {
+    ...SAMPLE_STRATEGY,
+    risk: null,
+    bots: [],
+    pnl: { totals: { cycles: 0, netQuote: 0, todayCycles: 0, todayQuote: 0 }, recent: [] },
+  },
+  pnl: { ...SAMPLE_PNL, stats: stats([]), byBot: [], trades: [] },
+  riskView: { snapshot: null, loading: false, error: null, refresh: noop },
+  desk: {
+    ...SAMPLE_DESK,
+    status: {
+      ...SAMPLE_DESK_STATUS,
+      openPositions: [],
+      tradingview: undefined,
+      tradingviewRunning: false,
+      recentSkips: [],
+    },
+  },
+  keyedExchanges: [],
+  accountExchanges: [],
+  accountExchange: null,
 };
 
 /**

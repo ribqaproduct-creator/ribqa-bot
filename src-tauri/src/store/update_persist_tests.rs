@@ -164,7 +164,7 @@ fn restore(store: &StoreManager, dir: &Path) -> StrategyManager {
     let live: HashSet<String> = stored
         .states
         .iter()
-        .filter(|(_, s)| s.enabled || s.synced_qty != 0.0 || s.last_real_qty != 0.0)
+        .filter(|(_, s)| crate::bot::strategy_live::needs_mirror(s))
         .map(|(id, _)| id.clone())
         .collect();
     let (bots, cycles, venues, cursors) = store

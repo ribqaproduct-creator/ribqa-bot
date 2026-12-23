@@ -62,7 +62,7 @@ interface DeskProviderProps {
   children: ReactNode;
 }
 
-/** Mounted only once the membership and vault gates have passed. */
+/** Mounted only once the vault is unlocked; the account may be signed out. */
 export function DeskProvider({ membership, vault, children }: DeskProviderProps) {
   const { t } = useTranslation();
   const risk = useRisk();

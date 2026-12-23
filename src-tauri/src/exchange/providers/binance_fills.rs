@@ -119,17 +119,25 @@ pub fn summarize_fills(
         fees += t.commission;
         fees_known &= t.commission_asset == "USDT";
         // Flat (within f64 noise of the step): the round trip is complete.
-        if out_qty >= in_qty - 1e-9 {
+        if out_qty > 0.0 && out_qty >= in_qty - flat_noise(in_qty) {
             break;
         }
     }
-    (in_qty > 0.0 && out_qty > 0.0).then(|| FillSummary {
+    // Part of the exit is not the trade (F14): its other fills are not in
+    // the list yet.
+    (in_qty > 0.0 && out_qty > 0.0 && out_qty >= in_qty - flat_noise(in_qty)).then(|| FillSummary {
         entry_price: in_notional / in_qty,
         entry_qty: in_qty,
         exit_price: out_notional / out_qty,
         exit_qty: out_qty,
         commission_usdt: fees_known.then_some(fees),
     })
+}
+
+/// Rounding left by adding up fills: far below any lot step, and in
+/// proportion, since a cheap coin trades in millions.
+fn flat_noise(qty: f64) -> f64 {
+    1e-9 * qty.max(1.0)
 }
 
 #[cfg(test)]
@@ -178,6 +186,21 @@ mod tests {
         trades[4].commission_asset = "BNB".into();
         let s = summarize_fills(&trades, false, Some(1000)).unwrap();
         assert_eq!(s.commission_usdt, None);
+    }
+
+    // F14: the list read right after a close can hold only its first fills.
+    // Part of the exit is not the trade.
+    #[test]
+    fn an_exit_not_listed_in_full_yet_has_no_summary() {
+        let fill = |id: i64, order_id: i64, side: Side, qty: f64| UserTrade {
+            id, order_id, side, price: 100.0, qty, commission: 0.01, commission_asset: "USDT".into(), time: id as u64,
+        };
+        let mut trades = vec![fill(1, 10, Side::Buy, 0.7), fill(2, 10, Side::Buy, 0.3), fill(3, 11, Side::Sell, 0.4)];
+        assert_eq!(summarize_fills(&trades, true, Some(10)), None, "0.4 of 1.0");
+        trades.push(fill(4, 11, Side::Sell, 0.35));
+        assert_eq!(summarize_fills(&trades, true, Some(10)), None);
+        trades.push(fill(5, 11, Side::Sell, 0.25));
+        assert!(close(summarize_fills(&trades, true, Some(10)).unwrap().exit_qty, 1.0));
     }
 
     #[test]

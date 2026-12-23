@@ -40,6 +40,7 @@ const ctx = vi.hoisted(() => ({
 }));
 vi.mock("@/app/DeskProvider", () => ({
   useDeskContext: () => ({
+    membership: { view: { authenticated: true, active: true, state: "active", cancelAtPeriodEnd: false } },
     desk: {
       loaded: true,
       busy: false,
@@ -116,7 +117,10 @@ describe("TradingView bot creation", () => {
     await typeInto(field(el, "Allow list"), "btcusdt, ETHUSDT");
     await typeInto(field(el, "Stale window"), "20");
     await act(async () => [...el.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Set new")!.click());
-    await typeInto(field(el, "New passphrase"), "pw1");
+    await typeInto(field(el, "New passphrase"), "short-one");
+    expect(el.textContent).toContain("Passphrase: 12 to 64 characters");
+    expect(button(el, "Save")!.disabled).toBe(true);
+    await typeInto(field(el, "New passphrase"), "test-phrase-1");
     await act(async () => button(el, "Save")!.click());
     expect(ctx.configure).toHaveBeenCalledTimes(1);
     const sent = ctx.configure.mock.calls[0][0] as BotConfig;
@@ -124,7 +128,7 @@ describe("TradingView bot creation", () => {
     expect(sent.symbols).toEqual(["BTCUSDT", "ETHUSDT"]);
     expect(sent.sizing).toBe("fixed");
     expect(sent.capital).toBe(33.33);
-    expect(sent.tv).toMatchObject({ name: "Trend A", maxSizeUsdt: 40, staleS: 20, priceGuardPct: 0.5, requirePrice: true, passphrase: "pw1" });
+    expect(sent.tv).toMatchObject({ name: "Trend A", maxSizeUsdt: 40, staleS: 20, priceGuardPct: 0.5, requirePrice: true, passphrase: "test-phrase-1" });
   });
 
   it("shows the budget one max-size alert needs, and says it on every budget error", async () => {
@@ -157,7 +161,20 @@ describe("TradingView bot creation", () => {
     el = await mount();
     const clear = [...el.querySelectorAll<HTMLElement>('[role="radio"]')].find((r) => r.textContent === "Remove")!;
     expect(clear.hasAttribute("disabled") || clear.getAttribute("aria-disabled") === "true").toBe(true);
-    expect(el.textContent).not.toContain("Real money needs a passphrase");
+    expect(el.textContent).not.toContain("Set one below before typing LIVE");
+    // S2: saved before 0.4.1, its length was never checked.
+    expect(el.textContent).toContain("Real money needs a passphrase of at least 12 characters.");
+    await act(async () => root?.unmount());
+    host?.remove();
+    ctx.status = status({ tradingview: { ...stored, tv: { ...tv, passphrase: undefined, passphraseHash: "argon2id$x", passphraseLenOk: true } } });
+    el = await mount();
+    expect(el.textContent).toContain("passes through ribqa.com");
+    await act(async () => root?.unmount());
+    host?.remove();
+    // A Paper bot goes on with the one it has.
+    ctx.status = status({ tradingview: { ...stored, mode: undefined, tv: { ...tv, passphrase: undefined, passphraseHash: "argon2id$x" } } });
+    el = await mount();
+    expect(el.textContent).not.toContain("at least 12 characters");
     await act(async () => root?.unmount());
     host?.remove();
     ctx.status = status({ tradingview: { ...stored, mode: undefined } });
@@ -190,6 +207,8 @@ describe("tvBotModel", () => {
     expect(formError({ ...f, priceGuardPct: 0 }, 5)?.key).toBe("guard");
     expect(formError({ ...f, allowList: "BTCUSD" }, 5)?.key).toBe("allowList");
     expect(formError({ ...f, passphraseAction: "set", passphrase: " " }, 5)?.key).toBe("passphrase");
+    expect(formError({ ...f, passphraseAction: "set", passphrase: " elevenchars " }, 5)).toEqual({ key: "passphrase", params: { min: 12, max: 64 } });
+    expect(formError({ ...f, passphraseAction: "set", passphrase: "twelve-chars" }, 5)).toBeNull();
   });
 
   it("sizes the minimum budget like the alert guard: max size / leverage, the risk level capping it", () => {

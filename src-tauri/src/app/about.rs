@@ -56,6 +56,9 @@ pub enum HelpLink {
     WebAccount,
     WebBilling,
     WebApiKeys,
+    /// The site's sign-up and password reset pages (the sign-in dialog).
+    Register,
+    ForgotPassword,
     /// The site's chart page (the Pine bot's "Open on chart"; nothing is sent with it).
     Chart,
     /// The site's Terms of Use, Privacy Policy and its trading risk notice
@@ -70,7 +73,7 @@ pub enum HelpLink {
     Security,
 }
 
-pub const REPO_URL: &str = "https://github.com/sentinelaleph/AlephEdge";
+pub const REPO_URL: &str = "https://github.com/ribqaproduct-creator/ribqa-bot";
 pub const LICENCE_URL: &str = "https://polyformproject.org/licenses/perimeter/1.0.1";
 pub const SUPPORT_EMAIL: &str = "support@ribqa.com";
 
@@ -81,6 +84,8 @@ pub fn help_url(link: HelpLink, api_base: &str) -> String {
         HelpLink::WebAccount => format!("{}/account", api_base.trim_end_matches('/')),
         HelpLink::WebBilling => format!("{}/account/billing", api_base.trim_end_matches('/')),
         HelpLink::WebApiKeys => format!("{}/account/api-keys", api_base.trim_end_matches('/')),
+        HelpLink::Register => format!("{}/register", api_base.trim_end_matches('/')),
+        HelpLink::ForgotPassword => format!("{}/forgot-password", api_base.trim_end_matches('/')),
         HelpLink::Chart => format!("{}/chart", api_base.trim_end_matches('/')),
         HelpLink::Terms => format!("{}/terms", api_base.trim_end_matches('/')),
         HelpLink::Privacy => format!("{}/privacy", api_base.trim_end_matches('/')),
@@ -119,6 +124,8 @@ mod tests {
         assert_eq!(help_url(HelpLink::WebAccount, "https://ribqa.com"), "https://ribqa.com/account");
         assert_eq!(help_url(HelpLink::WebBilling, "https://ribqa.com/"), "https://ribqa.com/account/billing");
         assert_eq!(help_url(HelpLink::WebApiKeys, "https://ribqa.com"), "https://ribqa.com/account/api-keys");
+        assert_eq!(help_url(HelpLink::Register, "https://ribqa.com/"), "https://ribqa.com/register");
+        assert_eq!(help_url(HelpLink::ForgotPassword, "https://ribqa.com"), "https://ribqa.com/forgot-password");
         assert_eq!(help_url(HelpLink::Chart, "https://ribqa.com/"), "https://ribqa.com/chart");
         assert_eq!(help_url(HelpLink::Terms, "https://ribqa.com"), "https://ribqa.com/terms");
         assert_eq!(help_url(HelpLink::Privacy, "https://ribqa.com/"), "https://ribqa.com/privacy");
@@ -127,8 +134,8 @@ mod tests {
 
     #[test]
     fn fixed_links_are_the_public_ones() {
-        assert_eq!(help_url(HelpLink::Source, "x"), "https://github.com/sentinelaleph/AlephEdge");
-        assert_eq!(help_url(HelpLink::Releases, "x"), "https://github.com/sentinelaleph/AlephEdge/releases");
+        assert_eq!(help_url(HelpLink::Source, "x"), "https://github.com/ribqaproduct-creator/ribqa-bot");
+        assert_eq!(help_url(HelpLink::Releases, "x"), "https://github.com/ribqaproduct-creator/ribqa-bot/releases");
         assert_eq!(help_url(HelpLink::Support, "x"), "mailto:support@ribqa.com");
         assert_eq!(help_url(HelpLink::Security, "x"), "mailto:support@ribqa.com?subject=security");
     }

@@ -42,8 +42,16 @@ pub fn generation_of(caps: &VenueCaps, id: i64, client_order_id: Option<&str>) -
 }
 
 /// The params of a protective order of `kind` at trigger `px`.
-pub fn protective_params(caps: &VenueCaps, kind: Protective, px: f64, client_id: &str) -> Params {
+/// `contracts`: the position's size in the venue's own unit, printed at the
+/// lot (BingX needs it on a closePosition stop, below).
+pub fn protective_params(caps: &VenueCaps, kind: Protective, px: f64, client_id: &str, contracts: &str) -> Params {
     let mut p = match kind {
+        // ccxt 4.5.85's woo.createOrder reads only triggerPrice / stopPrice
+        // (features: stopLossPrice false). A stopLossPrice was dropped and the
+        // "stop" went out as a plain reduce-only MARKET order: it closed the
+        // position at once. triggerPrice makes it a STOP algo order; which
+        // side of the level fires it is WOO X's rule (dry run step 3).
+        _ if caps.id == "woo" => Params::new().with_float("triggerPrice", px),
         Protective::Stop => Params::new().with_float("stopLossPrice", px),
         Protective::TakeProfit => Params::new().with_float("takeProfitPrice", px),
     };
@@ -51,8 +59,32 @@ pub fn protective_params(caps: &VenueCaps, kind: Protective, px: f64, client_id:
     // ccxt: "true to close the entire position with a TP/SL order, in which
     // case the quantity is not sent". BingX refuses it together with
     // reduceOnly. (Bitget's pos_loss needs no extra param.)
+    // BingX's own docs make `quantity` mandatory on STOP_MARKET and
+    // TAKE_PROFIT_MARKET even with closePosition=true, so it is sent here;
+    // ccxt 4.5.85 merges params last (`bingx.rs` create_order_request,
+    // `self.extend(request, params)`). workingType CONTRACT_PRICE = last
+    // price (default MARK_PRICE; plan 4.4).
+    // https://github.com/bingx-api/api-ai-skills/blob/main/skills/swap-trade/api-reference.md
+    // Bitget: triggerType fill_price = last price (ccxt's default is
+    // mark_price; plan 4.4), https://www.bitget.com/docs/catalog/classic-contract-plan/classic-contract-plan
+    if caps.id == "bitget" {
+        p = p.with_str("triggerType", "fill_price");
+    }
+    // Gate: trigger.price_type 0 = latest deal price (1 mark, 2 index).
+    // ccxt 4.5.85 defaults to 0 already; sent so the choice never rests on
+    // a library default. https://www.gate.com/docs/developers/apiv4/en/#create-a-price-triggered-order-2
+    if caps.id == "gate" {
+        p = p.with_int("price_type", 0);
+    }
+    // Deribit: trigger last_price (or index_price, mark_price); ccxt's
+    // default is last_price, sent for the same reason.
+    if caps.id == "deribit" {
+        p = p.with_str("trigger", "last_price");
+    }
+    // WOO X sends nothing: its algo orders trigger on MARKET_PRICE (last
+    // price) only (`caps`).
     if caps.stop == StopKind::ClosesPosition && caps.id == "bingx" {
-        return p.with_bool("closePosition", true);
+        return p.with_bool("closePosition", true).with_str("quantity", contracts).with_str("workingType", "CONTRACT_PRICE");
     }
     p.with_bool("reduceOnly", true)
 }
@@ -198,18 +230,40 @@ mod tests {
             _ => Value::Null,
         };
         let bingx = caps("bingx").unwrap();
-        let p = || protective_params(bingx, Protective::Stop, 100.5, "c1");
+        let p = || protective_params(bingx, Protective::Stop, 100.5, "c1", "0.0030");
         assert_eq!(get(p(), "closePosition"), Value::Bool(true));
+        // Mandatory per BingX's docs even with closePosition (ccxt drops its own).
+        assert_eq!(get(p(), "quantity"), Value::from("0.0030"));
+        assert_eq!(get(p(), "workingType"), Value::from("CONTRACT_PRICE"), "last price");
+        let tp = protective_params(bingx, Protective::TakeProfit, 120.0, "c2", "0.0030");
+        assert_eq!((get(tp.clone(), "quantity"), get(tp, "takeProfitPrice")), (Value::from("0.0030"), Value::Float(120.0)));
         assert_eq!(get(p(), "reduceOnly"), Value::Null, "BingX refuses closePosition with reduceOnly");
         assert_eq!(get(p(), "stopLossPrice"), Value::Float(100.5));
         let bitget = caps("bitget").unwrap();
-        assert_eq!(get(protective_params(bitget, Protective::Stop, 1.0, "c"), "reduceOnly"), Value::Bool(true));
+        assert_eq!(get(protective_params(bitget, Protective::Stop, 1.0, "c", "1"), "reduceOnly"), Value::Bool(true));
+        assert_eq!(get(protective_params(bitget, Protective::Stop, 1.0, "c", "1"), "triggerType"), Value::from("fill_price"), "last price");
         let gate = caps("gate").unwrap();
-        let g = || protective_params(gate, Protective::TakeProfit, 2.0, "t-c");
+        let g = || protective_params(gate, Protective::TakeProfit, 2.0, "t-c", "1");
         assert_eq!(get(g(), "reduceOnly"), Value::Bool(true));
         assert_eq!(get(g(), "takeProfitPrice"), Value::Float(2.0));
         assert_eq!(get(g(), "closeOrder"), Value::Null);
+        assert_eq!(get(g(), "quantity"), Value::Null, "only BingX gets a quantity param");
         assert_eq!(get(g(), "clientOrderId"), Value::from("t-c"));
+        assert_eq!(get(g(), "price_type"), Value::Int(0), "Gate: last deal price");
+        let deribit = caps("deribit").unwrap();
+        assert_eq!(get(protective_params(deribit, Protective::Stop, 1.0, "c", "1"), "trigger"), Value::from("last_price"));
+        // Only the venue that reads each key gets it.
+        assert_eq!(get(protective_params(bitget, Protective::Stop, 1.0, "c", "1"), "price_type"), Value::Null);
+        assert_eq!(get(protective_params(bitget, Protective::Stop, 1.0, "c", "1"), "trigger"), Value::Null);
+        // WOO X: ccxt drops stopLossPrice there (a market close at once).
+        let woo = caps("woo").unwrap();
+        for kind in [Protective::Stop, Protective::TakeProfit] {
+            let w = || protective_params(woo, kind, 3.5, "1", "1");
+            assert_eq!(get(w(), "triggerPrice"), Value::Float(3.5));
+            assert_eq!(get(w(), "stopLossPrice"), Value::Null);
+            assert_eq!(get(w(), "takeProfitPrice"), Value::Null);
+            assert_eq!(get(w(), "reduceOnly"), Value::Bool(true));
+        }
     }
 
     #[test]

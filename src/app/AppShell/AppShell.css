@@ -552,7 +552,8 @@ button.ae-header__scope:active {
     padding: 0 var(--space-2);
   }
   .ae-header__global .ae-cockpit,
-  .ae-header__account {
+  .ae-header__account,
+  .ae-header__signin {
     display: none;
   }
   .ae-header__heading {
@@ -806,7 +807,19 @@ a.ae-alerts__row:hover {
 
 /* Rail: where the icon list fits the window, let tooltips escape the list
    (a scrolling list would clip them; shorter windows keep the scroll). */
-@media (min-height: 720px) {
+@media (max-height: 860px) {
+  .ae-sidebar[data-mode="rail"] .ae-navitem,
+  .ae-sidebar[data-mode="rail"] .ae-sidebar__new {
+    height: 28px;
+  }
+}
+@media (max-height: 739px) {
+  /* The hidden tooltips must not add a sideways scrollbar. */
+  .ae-sidebar[data-mode="rail"] .ae-sidebar__scroll {
+    overflow-x: hidden;
+  }
+}
+@media (min-height: 740px) {
   .ae-sidebar[data-mode="rail"] .ae-sidebar__scroll {
     overflow: visible;
   }

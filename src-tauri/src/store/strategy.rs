@@ -911,6 +911,55 @@ mod tests {
         assert!(r.is_err(), "CHECK(paper = 1) must reject a live row");
     }
 
+    /// DCA Long Stop is no longer offered, but bots made from it before must
+    /// restore with their settings, run and export.
+    #[test]
+    fn a_bot_of_the_template_no_longer_offered_restores_runs_and_exports() {
+        use crate::bot::strategy::model::BotRunState;
+        use crate::bot::strategy::{presets, StrategyManager};
+        let c = db();
+        let mut b = sample_bot();
+        b.cfg = presets::dca_long_stop().config;
+        b.cfg.symbol = "BTCUSDT".into();
+        let mut old = b.clone();
+        old.id = "sb_beforerulel".into();
+        old.cfg.params = presets::legacy_params("dca_long_stop", &b.cfg.params);
+        for x in [&b, &old] {
+            save_bot(&c, x, 1).unwrap();
+        }
+        let loaded = load_bots(&c).unwrap();
+        assert_eq!(loaded.len(), 2);
+
+        let m = StrategyManager::new();
+        m.load(loaded, vec![], vec![], vec![]);
+        for (x, unchanged) in [(&b, true), (&old, false)] {
+            m.resume(&x.id, BotRunState::Armed);
+            let v = m.view(&x.id).unwrap();
+            assert_eq!(v.preset_id.as_deref(), Some("dca_long_stop"));
+            assert_eq!((v.name.as_str(), v.run_state), ("DCA Long Stop", "armed"));
+            assert_eq!(v.preset_unchanged, unchanged);
+        }
+
+        let StrategyParams::Dca(p) = &b.cfg.params else { panic!() };
+        let bars = minute_bars(&[(100.0, 100.5, 99.5, 100.2)]);
+        let st = CycleStart {
+            bot_id: &b.id,
+            seq: 1,
+            side: b.cfg.side,
+            budget: 1000.0,
+            leverage: 1.0,
+            size_factor: 1.0,
+            costs: FUTURES_SIM,
+            max_duration_min: None,
+            lot_step: None,
+        };
+        let cyc = CycleState::open_dca(&st, p, &bars[0]).unwrap();
+        let orders: Vec<(u32, SimOrder)> = cyc.open_orders().into_iter().map(|o| (1, o)).collect();
+        persist_tick(&c, &TickWrite { bot: &b, cycles: vec![&cyc], orders, fills: vec![], equity: vec![] }, 2).unwrap();
+        let (cycles, _) = export_csv(&c).unwrap();
+        assert!(cycles.contains(&b.id), "{cycles}");
+    }
+
     #[test]
     fn bot_round_trip_and_archive_keeps_cycles() {
         let c = db();

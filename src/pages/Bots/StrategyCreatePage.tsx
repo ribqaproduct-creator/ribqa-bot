@@ -6,10 +6,12 @@ import type { LiveTerms, TradeMode } from "@/lib/ipc/bot/bot";
 import { exchangeName } from "@/lib/ipc/exchange/exchange";
 import { hasProtectiveLevel, liveBlockers } from "@/lib/liveMode";
 import { liveVenueAllowed, tradeVenues } from "@/lib/venues";
-import { strategyErrorText } from "@/lib/strategyText";
+import { presetIdName, strategyErrorText } from "@/lib/strategyText";
 import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { navigate, useRoute } from "@/app/router/router";
+import { withQuery } from "@/app/router/routes";
+import { presetOffered } from "@/pages/Presets/presetUi";
 import { Button } from "@/components/ui/Button/Button";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
@@ -40,6 +42,13 @@ import { PortfolioWhatIf, strategyCandidate } from "@/pages/Risk/PortfolioWhatIf
 
 const DEFAULT_SYMBOL = "BTCUSDT";
 
+/** A failed load: i18n key + params; `replacedBy` when the template has a replacement to offer. */
+interface LoadError {
+  key: string;
+  params?: Record<string, string>;
+  replacedBy?: string;
+}
+
 /** The ?symbol= pair as the pair field would hold it ("ethusdt" -> "ETHUSDT"); null when empty. */
 export function querySymbol(raw: string | null): string | null {
   const s = (raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -59,7 +68,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const route = useRoute();
-  const { strategy, desk, vault, catalog } = useDeskContext();
+  const { strategy, desk, vault, catalog, membership } = useDeskContext();
   const [mode, setMode] = useState<TradeMode>("paper");
   /** A Live create waiting for the typed LIVE: its config, start flag and answer. */
   const [pending, setPending] = useState<{ cfg: StrategyConfig; startAfter: boolean; terms: LiveTerms } | null>(null);
@@ -72,10 +81,12 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
   const [initial, setInitial] = useState<StrategyConfig | null>(null);
   const [preset, setPreset] = useState<Preset | null>(null);
   const [templates, setTemplates] = useState<Preset[] | null>(null);
+  /** What this link opens; a config loaded for another link is never shown. */
+  const linkKey = [kind, presetId, from, symbol].join("|");
   /** The loaded config before the opening budget is fitted to the cap. */
-  const [loaded, setLoaded] = useState<{ cfg: StrategyConfig; minBudget: number | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ link: string; cfg: StrategyConfig; minBudget: number | null } | null>(null);
   /** i18n key + params of a failed load (translated at render, so a language switch never resets the form). */
-  const [loadError, setLoadError] = useState<{ key: string; params?: Record<string, string> } | null>(null);
+  const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [summary, setSummary] = useState<FormPreview | null>(null);
   const [formActions, setFormActions] = useState<FormActions | null>(null);
   const count = strategy.bots?.filter((b) => b.kind === kind).length ?? 0;
@@ -92,7 +103,9 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
       if (presetId) {
         const p = all?.find((x) => x.id === presetId);
         if (!p) throw { key: "strategy.form.presetUnknown", params: { id: presetId } };
-        return { cfg: presetStartConfig(p, kind, symbol), preset: p, templates: all };
+        // Links from the server's list can still name a replaced template.
+        if (p.replacedBy) throw { key: "strategy.preset.replaced.note", params: { id: p.id }, replacedBy: p.replacedBy };
+        return { cfg: presetStartConfig(p, kind, symbol), preset: p, templates: all?.filter(presetOffered) ?? null };
       }
       if (from) {
         const d = await strategyDetail(from);
@@ -100,11 +113,11 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
         // A clone of a preset bot keeps the parity check: a changed setting
         // drops the link, an unchanged one keeps it.
         const p = d.config.presetId ? (all?.find((x) => x.id === d.config.presetId) ?? null) : null;
-        return { cfg: { ...d.config, name: t("strategy.form.copyName", { name: d.config.name }).slice(0, 40) }, preset: p, templates: all };
+        return { cfg: { ...d.config, name: t("strategy.form.copyName", { name: d.config.name }).slice(0, 40) }, preset: p, templates: all?.filter(presetOffered) ?? null };
       }
       const pair = symbol ?? DEFAULT_SYMBOL;
       const cfg = await strategyDefault(kind, "binance", pair);
-      return { cfg: { ...cfg, name: `${kind === "dca" ? "DCA" : "Grid"} ${pair} #${count + 1}` }, preset: null, templates: all };
+      return { cfg: { ...cfg, name: `${kind === "dca" ? "DCA" : "Grid"} ${pair} #${count + 1}` }, preset: null, templates: all?.filter(presetOffered) ?? null };
     };
     load()
       .then(async (r) => {
@@ -112,13 +125,13 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
         // never the flat 5 USDT one (8 Dec 2026).
         const floor = await strategyBudgetFloor(r.cfg).catch(() => null);
         if (!alive) return;
-        setLoaded({ cfg: r.cfg, minBudget: floor ? saveMinimum({ status: "ready", floor }) : null });
+        setLoaded({ link: linkKey, cfg: r.cfg, minBudget: floor ? saveMinimum({ status: "ready", floor }) : null });
         setPreset(r.preset);
         setTemplates(r.templates);
       })
       .catch((e: unknown) => {
         if (!alive) return;
-        if (e && typeof e === "object" && "key" in e) setLoadError(e as { key: string; params?: Record<string, string> });
+        if (e && typeof e === "object" && "key" in e) setLoadError(e as LoadError);
         else setLoadError({ key: `strategy.errors.${errorMessage(e, "botUnknown").split("|")[0]}` });
       });
     return () => {
@@ -133,7 +146,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
   const risk = strategy.risk;
   const riskFailed = risk === null && strategy.loadError !== null;
   useEffect(() => {
-    if (!loaded || initial || (!risk && !riskFailed)) return;
+    if (!loaded || loaded.link !== linkKey || initial || (!risk && !riskFailed)) return;
     if (!risk) {
       setInitial(loaded.cfg);
       return;
@@ -141,7 +154,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
     // The form then fits the order count when no budget the cap allows
     // clears the minimum, and says so next to the Budget field.
     setInitial({ ...loaded.cfg, budget: openingDefault(loaded.cfg.budget, loaded.minBudget, freeUnderCap(risk)).budget });
-  }, [loaded, initial, risk, riskFailed]);
+  }, [loaded, linkKey, initial, risk, riskFailed]);
 
   // Real orders go to the first venue with a verified trade-only key that
   // passed its dry run (Binance first); decisions use Binance prices.
@@ -150,6 +163,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
   const draft = summary?.cfg ?? initial;
   const blockers = draft
     ? liveBlockers({
+        accountOk: membership.view.active,
         futures: draft.market === "futures" && draft.exchangeId === "binance",
         keyOk: venues.includes(venue),
         venueOk: liveVenueAllowed(desk.status.liveVenues, venue),
@@ -238,15 +252,25 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
   ];
 
   if (loadError) {
+    const { params, replacedBy } = loadError;
+    // Templates are named, never shown by their raw id.
+    const names = { name: params?.id ? presetIdName(t, params.id) : "", other: replacedBy ? presetIdName(t, replacedBy) : "" };
     return (
       <PageShell title={title} crumbs={crumbs} single>
         <EmptyState
-          tone="error"
-          title={t(loadError.key, { ...loadError.params, defaultValue: loadError.key.split(".").pop() })}
+          tone={replacedBy ? "default" : "error"}
+          title={t(loadError.key, { ...params, ...names, defaultValue: loadError.key.split(".").pop() })}
           actions={
-            <Button variant="secondary" size="sm" onClick={() => navigate(listPath)}>
-              {t(kind === "dca" ? "nav.dcaBots" : "nav.gridBots")}
-            </Button>
+            <>
+              {replacedBy ? (
+                <Button size="sm" onClick={() => navigate(withQuery(route.path, { preset: replacedBy, symbol }), { replace: true })}>
+                  {t("strategy.preset.replaced.open", { other: names.other })}
+                </Button>
+              ) : null}
+              <Button variant="secondary" size="sm" onClick={() => navigate(listPath)}>
+                {t(kind === "dca" ? "nav.dcaBots" : "nav.gridBots")}
+              </Button>
+            </>
           }
         />
       </PageShell>

@@ -42,3 +42,15 @@
 .ae-addkey > .ae-btn {
   align-self: flex-start;
 }
+
+/* The trade-only rule, the venue's permission names and its key expiry rule,
+   read out with the key field (aria-describedby). */
+.ae-addkey__help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ae-addkey__help > p {
+  margin: 0;
+}

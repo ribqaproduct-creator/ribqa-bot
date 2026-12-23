@@ -107,16 +107,17 @@ describe("Before you trade page (live fixture of 17 Oct 2026)", () => {
     expect(text).toMatch(/ATR 14 days.*n=14 daily bars/);
   });
 
-  it("lists the 12 templates in order, Proven only for T01, and opens New bot from a row", async () => {
+  it("lists the 12 templates in order, Under review only for T01, nothing Proven, and opens New bot from a row", async () => {
     const el = await mount();
     const table = [...el.querySelectorAll("table")].find((t) => t.textContent?.includes("T12"))!;
     const ids = [...table.querySelectorAll("tbody tr")].map((r) => /T\d\d/.exec(r.textContent ?? "")?.[0]).filter(Boolean);
     expect(ids).toEqual(["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12"]);
     const chips = [...table.querySelectorAll(".ae-chip")].map((c) => c.textContent);
-    expect(chips.filter((c) => c === "Proven")).toHaveLength(1);
+    expect(chips.filter((c) => c === "Under review")).toHaveLength(1);
+    expect(el.textContent).not.toMatch(/Proven =|Ghost|95% CI|bot-month/);
     expect(chips.filter((c) => c === "Experimental")).toHaveLength(11);
     const first = [...table.querySelectorAll("tbody tr")].find((r) => r.textContent?.includes("T01"))!;
-    expect(first.textContent).toContain("Proven");
+    expect(first.textContent).toContain("Under review");
     const open = [...first.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.title === "Open in New bot")!;
     await act(async () => open.click());
     expect(window.location.hash).toBe("#/bots/dca/new?preset=dca_long_classic");
@@ -230,7 +231,7 @@ describe("Before you trade in Turkish: no English prose from the payload", () =>
       expect(text).not.toMatch(ENGLISH_WORDS);
       // Said from codes and numbers instead.
       expect(el.querySelector('[data-testid="byt-bar"]')!.textContent).toContain("Veto eşiği karşılanmadı: n=60 için 56,7%");
-      expect(el.querySelector('[data-testid="byt-claim-rule"]')!.textContent).toContain("Kanıtlanmış = yalnız büyük coin listesinde");
+      expect(el.querySelector('[data-testid="byt-claim-rule"]')!.textContent).toContain("İncelemede: 90 günlük hacme göre ilk");
       expect(text).toContain("DataHub'da bybit mumları yok");
       expect(text).toContain("Hiç başarıyla okunamadı, bu yüzden burada yok: upbit.");
       expect(el.querySelector('[data-testid="byt-farm-noranking"]')!.textContent).toContain("T0'dan bu yana 30 günün 0,02 günü");

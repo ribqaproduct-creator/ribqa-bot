@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { LeverageRiskDialog, needsLiquidationConfirm } from "./LeverageRiskDialog";
 import { Button } from "@/components/ui/Button/Button";
 import { ReadOnlyField } from "@/components/ui/ReadOnlyField/ReadOnlyField";
-import { Panel } from "@/components/ui/Panel/Panel";
+import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { errorMessage } from "@/lib/ipc/bridge";
@@ -35,13 +35,13 @@ import { budgetErrors, fitOrders, fitWanted, liveLine, minimumLine, openingDefau
 import { stopLossLine } from "./stopLossLine";
 import { StopPlanNote } from "./stopPlanLine";
 import { formatDecimalInput } from "@/lib/decimal";
-import { StrategyLevelsTable } from "./StrategyPreviewPanel";
+import { StrategyLevelsTable, worstCaseFact } from "./StrategyPreviewPanel";
 import { GridSuggest } from "./GridSuggest";
 import { pairListText, presetPairCheck } from "./presetPair";
 import { presetsLive, type LiveTemplate } from "@/lib/ipc/strategy/presetsLive";
-import { EvidenceBadge, presetEvidence, presetNote, PreviousStopTag, provenFirst } from "@/pages/Presets/presetUi";
+import { EvidenceBadge, presetEvidence, presetNote, PreviousStopTag, provenFirst, ReviewNote } from "@/pages/Presets/presetUi";
 import "./StrategyForm.css";
-import { TrendMismatchNote } from "@/components/Desk/MarketTrend";
+import { MarketFitNote } from "@/components/Desk/MarketTrend";
 
 /** Wire-type ceilings of the Rust config (u8 / u16 / u32). Not bounds. */
 const U8 = 255;
@@ -562,6 +562,9 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         {t("strategy.budgetFloor.fill")}
       </button>
     ) : null;
+  // Only for a budget that fits: past the cap the field already says why not.
+  const budgetShare = available !== null && startFits && cfg.budget > 0 ? (cfg.budget / available) * 100 : null;
+  const worst = !backtest && preview ? worstCaseFact(t, preview, locale) : null;
   const budgetHint = (
     <>
       <span className="ae-sfield__line">
@@ -573,7 +576,10 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         return live ? <span className="ae-sfield__line">{live}</span> : null;
       })()}
       {available !== null && !backtest ? (
-        <span className="ae-sfield__line">{t("strategy.hint.budgetAvailable", { value: usdt(Math.max(0, available)) })}</span>
+        <span className="ae-sfield__line">
+          {t("strategy.hint.budgetAvailable", { value: usdt(Math.max(0, available)) })}
+          {budgetShare !== null ? ` · ${t("strategy.hint.budgetShare", { pct: formatNumber(budgetShare, locale, { maximumFractionDigits: 1 }) })}` : null}
+        </span>
       ) : null}
       {fit?.kind === "fitted" ? (
         <span className="ae-sfield__line" data-testid="budget-fit" role="status">
@@ -660,6 +666,12 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         {preset ? (
           <p className="ae-sform__evidence">
             <EvidenceBadge p={preset} />
+            {presetEvidence(preset) === "proven" ? (
+              <>
+                {" "}
+                <PreviousStopTag p={preset} /> <ReviewNote p={preset} />
+              </>
+            ) : null}
           </p>
         ) : null}
         {preset && presetNote(t, preset) ? (
@@ -670,14 +682,14 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         {preset ? (
           <p className="ae-banner" data-tone={!presetParity || pair.state === "outside" ? "warn" : "info"}>
             {!presetParity
-              ? t("strategy.form.presetDiffers", { id: preset.id })
+              ? t("strategy.form.presetDiffers", { name: presetName(t, preset) })
               : preset.universe.rule === "btcOnly"
-                ? t("strategy.form.fromPresetPairChecked", { id: preset.id, universe })
+                ? t("strategy.form.fromPresetPairChecked", { name: presetName(t, preset), universe })
                 : pair.state === "inList"
-                  ? t("strategy.form.fromPresetPairInList", { id: preset.id, symbol: cfg.symbol.trim().toUpperCase(), month: pair.month, list: pairListText(pair.list) })
+                  ? t("strategy.form.fromPresetPairInList", { name: presetName(t, preset), symbol: cfg.symbol.trim().toUpperCase(), month: pair.month, list: pairListText(pair.list) })
                   : pair.state === "outside"
                     ? [
-                        t("strategy.form.presetPairOutside", { id: preset.id, symbol: cfg.symbol.trim().toUpperCase(), month: pair.month, list: pairListText(pair.list) }),
+                        t("strategy.form.presetPairOutside", { name: presetName(t, preset), symbol: cfg.symbol.trim().toUpperCase(), month: pair.month, list: pairListText(pair.list) }),
                         wide
                           ? t("strategy.form.presetPairOutsideWide", {
                               n: wide.topN,
@@ -690,7 +702,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
                       ]
                         .filter(Boolean)
                         .join(" ")
-                    : t("strategy.form.fromPreset", { id: preset.id, universe })}
+                    : t("strategy.form.fromPreset", { name: presetName(t, preset), universe })}
             {presetParity && pair.state === "outside" && wide ? <PreviousStopTag p={preset} /> : null}
           </p>
         ) : !edit && !backtest ? (
@@ -713,9 +725,10 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
           </p>
         ) : null}
         {backtest ? null : (
-          <TrendMismatchNote
-            long={cfg.side === "long"}
-            short={cfg.side === "short"}
+          <MarketFitNote
+            side={cfg.side}
+            // Figures only while the settings are the template's own.
+            templateId={preset && presetParity ? preset.id : null}
             gate={
               cfg.params.kind === "grid" && cfg.side === "long"
                 ? { on: cfg.pauseInBtcDowntrend ?? false, set: (pauseInBtcDowntrend) => set({ pauseInBtcDowntrend }) }
@@ -835,6 +848,12 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
               </>
             ) : null}
           </div>
+          {/* Shown only where the page folds its summary panel away (StrategyForm.css). */}
+          {worst ? (
+            <div className="ae-sform__worst" data-testid="form-worst-case">
+              <FactList rows={[worst]} />
+            </div>
+          ) : null}
         </Panel>
 
         {p.kind === "dca" ? (

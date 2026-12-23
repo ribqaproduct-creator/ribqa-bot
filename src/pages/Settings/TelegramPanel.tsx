@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { osContext } from "@/lib/platform";
+import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
@@ -282,9 +283,7 @@ function OfficialBody(props: { st: TelegramStatus; busy: boolean; locale: string
       <p className="ae-subtle ae-tg__privacy">{t("settings.telegram.privacy")}</p>
 
       {signedOut ? (
-        <p className="ae-tg__note" role="status">
-          {t("settings.telegram.signedOut")}
-        </p>
+        <SignInLine>{t("settings.telegram.signedOut")}</SignInLine>
       ) : null}
       {!signedOut && unavailable ? (
         <p className="ae-tg__note" role="status">

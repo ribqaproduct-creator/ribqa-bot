@@ -19,3 +19,49 @@
 .ae-trendchip:hover {
   border-color: var(--border-strong, var(--text-subtle));
 }
+
+/* Bot note: text left, wrapping under itself; the mark keeps its size. */
+.ae-banner.ae-fitnote {
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.ae-banner.ae-fitnote > .ae-fitnote__text:last-child {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ae-fitnote__mark {
+  flex: none;
+  margin-top: 3px;
+}
+.ae-fitnote__more {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+}
+.ae-fitnote__more[open] {
+  display: block;
+  margin: var(--space-1) 0 0;
+}
+.ae-fitnote__more summary {
+  width: fit-content;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.ae-fitnote__more p {
+  margin: var(--space-1) 0 0;
+}
+/* The same facts on one row line or card. */
+.ae-fitline {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+.ae-fitline[data-tone="warn"] {
+  color: var(--warn-text);
+}
+.ae-fitline .ae-fitnote__mark {
+  margin: 0 4px 0 0;
+  vertical-align: -2px;
+}

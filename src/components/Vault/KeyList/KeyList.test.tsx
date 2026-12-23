@@ -141,6 +141,35 @@ describe("KeyList", () => {
     });
   });
 
+  it("renews an OKX key with its passphrase as typed and an accepted site", async () => {
+    const onRenew = vi.fn().mockResolvedValue(undefined);
+    const okx: CredentialMeta = { ...KEY, exchangeId: "okx", label: "o", hasPassphrase: true };
+    const el = await mount(<KeyList credentials={[okx]} busy={false} onRemove={() => undefined} onRenew={onRenew} onRename={vi.fn()} />);
+    await act(async () => button(el, "Renew").click());
+    const inputs = el.querySelectorAll<HTMLInputElement>(".ae-keylist__form input");
+    expect(inputs.length).toBe(3);
+    await type(inputs[0], "k2");
+    await type(inputs[1], "s2");
+    await type(inputs[2], " p 2 ");
+    const submit = button(el, "Save new key");
+    // A key stored before regions existed: the site is asked again.
+    expect(submit.disabled).toBe(true);
+    const site = el.querySelector('[data-testid="okx-region"]') as HTMLSelectElement;
+    const pick = async (v: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+      await act(async () => {
+        setter.call(site, v);
+        site.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    await pick("eea");
+    expect(submit.disabled).toBe(true);
+    await pick("global");
+    expect(submit.disabled).toBe(false);
+    await act(async () => submit.click());
+    expect(onRenew).toHaveBeenCalledWith(expect.objectContaining({ exchangeId: "okx", label: "o", apiKey: "k2", passphrase: " p 2 ", region: "global" }));
+  });
+
   it("renews with an Ed25519 key made in Rust: public key shown, no secret field, nothing secret sent", async () => {
     ed.pending.mockResolvedValue(null);
     ed.generate.mockResolvedValue(PEM);

@@ -54,7 +54,7 @@
     "closeSignIn": "Tutup jendela masuk",
     "signedOut": "Belum masuk",
     "notice": {
-      "ended": "Sesi ribqa.com Anda berakhir. Bot Paper tetap berjalan. Bot Live tidak membuka apa pun yang baru sampai Anda masuk.",
+      "ended": "Sesi ribqa.com Anda berakhir. Ini terjadi saat Anda mengaktifkan login dua langkah atau mengganti kata sandi, atau setelah 7 hari tanpa membuka aplikasi. Bot Paper tetap berjalan. Bot Live tidak membuka apa pun yang baru sampai Anda masuk.",
       "resuming": "ribqa.com tidak dapat dijangkau, jadi Anda belum masuk. Aplikasi mencoba lagi setiap menit. Bot Paper tetap berjalan."
     },
     "needs": {
@@ -640,6 +640,10 @@
     "realBadgeTooltip": "Uang nyata: order ini ditempatkan di akun bursa Anda.",
     "retry": "Coba lagi",
     "exchangeListFailed": "Tidak dapat memuat daftar bursa."
+  },
+  "pageError": {
+    "title": "Halaman ini tidak dapat ditampilkan",
+    "detail": "Bot Anda tidak terpengaruh dan tetap berjalan. Buka halaman lain dari menu, atau coba lagi."
   },
   "checklist": {
     "title": "Memulai",
@@ -3903,12 +3907,6 @@
       "next": "Berikutnya",
       "stale": "DataHub menandai snapshot funding ini sebagai usang."
     },
-    "knife": {
-      "title": "Koin yang turun terhadap BTC",
-      "none": "Tidak ada koin dalam {{hours}} jam terakhir.",
-      "more": "{{n}} lagi",
-      "unavailable": "Tidak tersedia: ribqa.com tidak mengirim data ini."
-    },
     "models": {
       "title": "Model bot dan hasil ujinya",
       "template": "Templat",
@@ -4076,6 +4074,7 @@
       "unknown": "Penjelasan ini tidak tersedia di versi aplikasi ini.",
       "listJoin": " dan ",
       "proven_majors_v1": "Sedang ditinjau: {{names}}, pada {{top}} perpetual USDT teratas menurut volume 90 hari. Semua templat lain eksperimental. Tidak ada templat yang disarankan untuk hari ini.",
+      "site_status_v1": "Sedang ditinjau: {{names}}. Semua templat lain eksperimental. Tidak ada templat yang disarankan untuk hari ini.",
       "top30_worst_bot_v1": "{{name}} diukur pada lima perpetual USDT yang paling banyak diperdagangkan. Pengaturan yang sama pada {{top}} teratas, rata-rata per bot per bulan di tiga periode uji: {{train}}, {{valid}}, {{test}}; bot terburuk turun {{dd}}.",
       "fixed_template_order_v1": "Templat ditampilkan dalam urutan tetap T01 sampai T12 di setiap sumber dan tidak pernah diurutkan berdasarkan hasil.",
       "partial_month_open_v1": "Pengulangan Oktober menambahkan bulan parsial ({{month}}, {{days}} hari) yang semua siklusnya masih terbuka dan rata-ratanya negatif, sehingga syarat 'setiap bulan uji positif' tidak terpenuhi; pemeriksaan dibaca ulang pada satu bulan penuh ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "Bacaan mencapai ambang praregistrasinya.",
       "chart_info_only_bar_open": "Hanya informasi: ambang praregistrasi bacaan masih terbuka.",
       "news_machine_translated_v1": "Baris terjemahan adalah terjemahan mesin dari baris berbahasa Inggris; angka dan tickernya diperiksa terhadapnya.",
-      "news_newer_run_failed_v1": "Proses ringkasan terbaru ({{time}}) tidak menghasilkan ringkasan; ringkasan sebelumnya ditampilkan.",
-      "rs96_falling_knife_v1": "Pemindai tidak memberi long pada koin yang turun lebih dari 5,4% terhadap BTC dalam 96 jam terakhir. Long yang dipublikasikan dalam kondisi itu: 0 dari 21 menang pada 23-30 Okt 2026 (bersih -3,44% masing-masing); pada 191 sebelumnya hasil bersihnya -1,02% dibanding -0,23% untuk sisanya. Hanya diuji pada long sinyal, bukan pada bot DCA atau Grid.",
-      "rs96_falling_knife_v2": "Pemindai tidak memberi long pada koin yang turun lebih dari 5,4% terhadap BTC dalam 96 jam terakhir. Long yang dipublikasikan dalam kondisi itu: 0 dari 21 menang pada 23-30 Okt 2026 (bersih -3,44% masing-masing); pada 191 sebelumnya hasil bersihnya -1,02% dibanding -0,23% untuk sisanya. Pada bot DCA Long Classic filter yang sama menurunkan hasil (uji lab, Des 2024 hingga Jan 2026)."
+      "news_newer_run_failed_v1": "Proses ringkasan terbaru ({{time}}) tidak menghasilkan ringkasan; ringkasan sebelumnya ditampilkan."
     },
     "bar": {
       "notMet": "Ambang veto tidak tercapai: {{hit}} pada n={{n}} (perlu {{needed}} dan {{margin}} pp di atas kedua pembanding).",

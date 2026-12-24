@@ -54,7 +54,7 @@
     "closeSignIn": "Đóng cửa sổ đăng nhập",
     "signedOut": "Chưa đăng nhập",
     "notice": {
-      "ended": "Phiên ribqa.com của bạn đã kết thúc. Bot mô phỏng vẫn chạy. Bot ở chế độ Thật không mở gì mới cho đến khi bạn đăng nhập.",
+      "ended": "Phiên ribqa.com của bạn đã kết thúc. Điều này xảy ra khi bạn bật đăng nhập hai bước hoặc đổi mật khẩu, hoặc sau 7 ngày không mở ứng dụng. Bot mô phỏng vẫn chạy. Bot ở chế độ Thật không mở gì mới cho đến khi bạn đăng nhập.",
       "resuming": "Không kết nối được ribqa.com nên bạn chưa được đăng nhập. Ứng dụng thử lại mỗi phút. Bot mô phỏng vẫn chạy."
     },
     "needs": {
@@ -640,6 +640,10 @@
     "realBadgeTooltip": "Tiền thật: lệnh này được đặt trên tài khoản sàn của bạn.",
     "retry": "Thử lại",
     "exchangeListFailed": "Không tải được danh sách sàn."
+  },
+  "pageError": {
+    "title": "Không hiển thị được trang này",
+    "detail": "Bot của bạn không bị ảnh hưởng và vẫn đang chạy. Hãy mở trang khác từ menu hoặc thử lại."
   },
   "checklist": {
     "title": "Bắt đầu",
@@ -3903,12 +3907,6 @@
       "next": "Kế tiếp",
       "stale": "DataHub đánh dấu dữ liệu funding này là cũ."
     },
-    "knife": {
-      "title": "Coin giảm so với BTC",
-      "none": "Không có coin nào trong {{hours}} giờ qua.",
-      "more": "thêm {{n}}",
-      "unavailable": "Không có: ribqa.com không gửi số liệu này."
-    },
     "models": {
       "title": "Mẫu bot và kết quả kiểm thử",
       "template": "Mẫu",
@@ -4076,6 +4074,7 @@
       "unknown": "Giải thích này không có trong phiên bản ứng dụng này.",
       "listJoin": " và ",
       "proven_majors_v1": "Đang xem xét: {{names}}, trên {{top}} hợp đồng vĩnh cửu USDT đứng đầu theo khối lượng 90 ngày. Mọi mẫu khác đều là thử nghiệm. Không có mẫu nào được gợi ý cho hôm nay.",
+      "site_status_v1": "Đang xem xét: {{names}}. Mọi mẫu khác đều là thử nghiệm. Không có mẫu nào được gợi ý cho hôm nay.",
       "top30_worst_bot_v1": "{{name}} được đo trên năm hợp đồng vĩnh cửu USDT giao dịch nhiều nhất. Cùng cài đặt trên {{top}} cặp đứng đầu, trung bình mỗi bot mỗi tháng trong ba giai đoạn kiểm thử: {{train}}, {{valid}}, {{test}}; bot tệ nhất sụt {{dd}}.",
       "fixed_template_order_v1": "Các mẫu được liệt kê theo thứ tự cố định T01 đến T12 ở mọi nguồn và không bao giờ sắp xếp theo kết quả.",
       "partial_month_open_v1": "Lần chạy lại tháng Mười thêm một tháng chưa trọn ({{month}}, {{days}} ngày) trong đó mọi giao dịch vẫn còn mở và mức trung bình âm, nên điều kiện 'mọi tháng kiểm tra đều dương' không còn đúng; các kiểm tra sẽ được đọc lại trên một tháng trọn ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "Lần đọc đã đạt ngưỡng đăng ký trước.",
       "chart_info_only_bar_open": "Chỉ để tham khảo: ngưỡng đăng ký trước của lần đọc vẫn đang mở.",
       "news_machine_translated_v1": "Các dòng đã dịch là bản dịch máy của dòng tiếng Anh; số liệu và mã ticker đã được đối chiếu với nó.",
-      "news_newer_run_failed_v1": "Lần chạy bản tóm tắt mới nhất ({{time}}) không tạo được tóm tắt; bản tóm tắt trước được hiển thị.",
-      "rs96_falling_knife_v1": "Máy quét không đưa ra lệnh long với coin đã giảm hơn 5,4% so với BTC trong 96 giờ qua. Các long đã công bố trong trạng thái đó: 0 trên 21 thắng trong 23-30/10/2026 (ròng -3,44% mỗi lệnh); 191 lệnh trước đó ròng -1,02% so với -0,23% của phần còn lại. Chỉ được kiểm tra trên long tín hiệu, không phải bot DCA hay Grid.",
-      "rs96_falling_knife_v2": "Máy quét không đưa ra lệnh long với coin đã giảm hơn 5,4% so với BTC trong 96 giờ qua. Các long đã công bố trong trạng thái đó: 0 trên 21 thắng trong 23-30/10/2026 (ròng -3,44% mỗi lệnh); 191 lệnh trước đó ròng -1,02% so với -0,23% của phần còn lại. Trên bot DCA Long Classic, cùng bộ lọc này làm giảm lợi nhuận (kiểm tra lab, 12/2024 đến 01/2026)."
+      "news_newer_run_failed_v1": "Lần chạy bản tóm tắt mới nhất ({{time}}) không tạo được tóm tắt; bản tóm tắt trước được hiển thị."
     },
     "bar": {
       "notMet": "Chưa đạt ngưỡng phủ quyết: {{hit}} tại n={{n}} (cần {{needed}} và cao hơn cả hai mốc so sánh {{margin}} điểm %).",

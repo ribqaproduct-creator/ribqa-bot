@@ -37,6 +37,7 @@ import { useVaultActivity } from "@/components/Vault/vaultActivity";
 import { Header } from "./Header";
 import { isTyping, shellShortcut } from "@/lib/shortcuts";
 import { currentPlatform } from "@/lib/platform";
+import { PageErrorBoundary } from "@/components/PageError/PageErrorBoundary";
 import { TermsScreen } from "@/components/Terms/TermsScreen";
 import { termsCoverPage, useTerms } from "@/components/Terms/useTerms";
 import { NUMBER_SHORTCUTS } from "./navModel";
@@ -331,7 +332,7 @@ export function AppShell() {
                 {termsCoverPage(terms.state, route.id) === "terms" ? (
                   <TermsScreen onAccept={terms.accept} />
                 ) : termsCoverPage(terms.state, route.id) === "page" ? (
-                  renderRoute(route)
+                  <PageErrorBoundary>{renderRoute(route)}</PageErrorBoundary>
                 ) : null}
               </div>
             ) : null}

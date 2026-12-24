@@ -65,9 +65,9 @@ export function testSplit(t: LabTemplate) {
   return t.splits.find((s) => s.split === "test") ?? null;
 }
 
-/** "Proven" only for the template the payload marks proven. */
-export function isProven(t: LabTemplate): boolean {
-  return t.claim === "proven";
+/** Under review: the status on ribqa.com/edge/tested. "proven" is the old code for it. */
+export function isUnderReview(t: Pick<LabTemplate, "claim">): boolean {
+  return t.claim === "under_review" || t.claim === "proven";
 }
 
 /** New bot form of a template (the Presets page's path). */

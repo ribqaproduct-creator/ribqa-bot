@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { PageErrorBoundary } from "./components/PageError/PageErrorBoundary";
 import { MotionRoot } from "./app/MotionRoot/MotionRoot";
 import { motionStore } from "./lib/motionPolicy";
 import { ThemeProvider } from "./theme/ThemeProvider";
@@ -29,7 +30,9 @@ function render(content: React.ReactNode) {
       {/* The motion level (Settings, Motion, and the OS reduce setting) for
           CSS (data-motion) and framer-motion alike. */}
       <MotionRoot>
-        <ThemeProvider>{content}</ThemeProvider>
+        <ThemeProvider>
+          <PageErrorBoundary onRetry={() => window.location.reload()}>{content}</PageErrorBoundary>
+        </ThemeProvider>
       </MotionRoot>
     </React.StrictMode>,
   );

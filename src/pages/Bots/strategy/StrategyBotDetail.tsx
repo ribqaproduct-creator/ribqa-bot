@@ -58,7 +58,8 @@ import { useControlBusy } from "@/lib/botControl";
 import { StopPauseBanner } from "./StopPauseBanner";
 import { NoStopNotice } from "./NoStopNotice";
 import { useStrategyLive } from "./useStrategyLive";
-import { paperBelowLiveLine, type FloorState } from "./budgetFloor";
+import { freeBudget, paperBelowLiveLine, type FloorState } from "./budgetFloor";
+import { useLiveSummary } from "./useLiveSummary";
 import "../bots.css";
 
 const TABS = ["overview", "cycles", "orders", "fills", "real", "settings", "log"] as const;
@@ -168,6 +169,8 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
       alive = false;
     };
   }, [configKey, isLive]);
+  // Real money is on: no form is mounted, so the Summary card reads for itself.
+  const liveSummary = useLiveSummary(isLive && tab === "settings" ? configKey : "", view.id);
   const paperWarn = !isLive && config ? paperBelowLiveLine(t, floor, locale, config.symbol, config.budget) : null;
 
   const onSave = useCallback(
@@ -377,11 +380,11 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
   const right =
     tab === "settings" && detail ? (
       <StrategyPreviewPanel
-        minBudget={summary?.minBudget ?? null}
-        preview={summary?.preview ?? null}
-        error={summary?.error ?? null}
-        cfg={summary?.cfg ?? detail.config}
-        available={summary?.available ?? null}
+        minBudget={(isLive ? liveSummary : summary)?.minBudget ?? null}
+        preview={(isLive ? liveSummary : summary)?.preview ?? null}
+        error={(isLive ? liveSummary : summary)?.error ?? null}
+        cfg={isLive ? detail.config : (summary?.cfg ?? detail.config)}
+        available={isLive ? freeBudget(strategy.risk, view) : (summary?.available ?? null)}
       />
     ) : (
       <>

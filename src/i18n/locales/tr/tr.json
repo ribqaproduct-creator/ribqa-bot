@@ -54,7 +54,7 @@
     "closeSignIn": "Giriş penceresini kapat",
     "signedOut": "Giriş yapılmadı",
     "notice": {
-      "ended": "ribqa.com oturumunuz sona erdi. Simülasyon botları çalışmaya devam ediyor. Canlı botlar siz giriş yapana kadar yeni işlem açmaz.",
+      "ended": "ribqa.com oturumunuz sona erdi. İki adımlı doğrulamayı açtığınızda, şifrenizi değiştirdiğinizde veya uygulama 7 gün açılmadığında olur. Simülasyon botları çalışmaya devam ediyor. Canlı botlar siz giriş yapana kadar yeni işlem açmaz.",
       "resuming": "ribqa.com'a ulaşılamadı, bu yüzden henüz giriş yapılmadı. Uygulama her dakika yeniden dener. Simülasyon botları çalışmaya devam ediyor."
     },
     "needs": {
@@ -640,6 +640,10 @@
     "realBadgeTooltip": "Gerçek para: bu emir borsa hesabınızda verildi.",
     "retry": "Tekrar dene",
     "exchangeListFailed": "Borsa listesi yüklenemedi."
+  },
+  "pageError": {
+    "title": "Bu sayfa gösterilemedi",
+    "detail": "Botlarınız etkilenmedi, çalışmaya devam ediyor. Menüden başka bir sayfa açın ya da tekrar deneyin."
   },
   "checklist": {
     "title": "Başlarken",
@@ -3903,12 +3907,6 @@
       "next": "Sonraki",
       "stale": "DataHub bu fonlama verisini eski olarak işaretliyor."
     },
-    "knife": {
-      "title": "BTC'ye karşı düşen coinler",
-      "none": "Son {{hours}} saatte coin yok.",
-      "more": "{{n}} tane daha",
-      "unavailable": "Kullanılamıyor: ribqa.com bu okumayı göndermedi."
-    },
     "models": {
       "title": "Bot modelleri ve test sonuçları",
       "template": "Şablon",
@@ -4076,6 +4074,7 @@
       "unknown": "Bu açıklama bu uygulama sürümünde yok.",
       "listJoin": " ve ",
       "proven_majors_v1": "İncelemede: 90 günlük hacme göre ilk {{top}} USDT sürekli vadelide {{names}}. Diğer tüm şablonlar deneyseldir. Bugün için şablon önerilmez.",
+      "site_status_v1": "İncelemede: {{names}}. Diğer tüm şablonlar deneyseldir. Bugün için şablon önerilmez.",
       "top30_worst_bot_v1": "{{name}}, en çok işlem gören beş USDT sürekli vadelide ölçüldü. Aynı ayarlar ilk {{top}} paritede, üç test döneminde bot başına aylık ortalama: {{train}}, {{valid}}, {{test}}; en kötü bot {{dd}} düştü.",
       "fixed_template_order_v1": "Şablonlar her kaynakta sabit T01-T12 sırasıyla listelenir, hiçbir sonuca göre sıralanmaz.",
       "partial_month_open_v1": "Ekim yeniden çalıştırması, tüm işlemlerin hâlâ açık olduğu ve ortalamanın negatif olduğu kısmi bir ay ({{month}}, {{days}} gün) ekledi; bu yüzden 'her test ayı pozitif' koşulu tutmadı. Kontroller tam bir ayda ({{next}}) yeniden okunacak.",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "Okuma ön kayıtlı eşiğini karşıladı.",
       "chart_info_only_bar_open": "Yalnız bilgi amaçlı: okumanın ön kayıtlı eşiği henüz açık.",
       "news_machine_translated_v1": "Çevrilmiş satırlar İngilizce satırın makine çevirisidir; rakamları ve sembolleri ona göre kontrol edildi.",
-      "news_newer_run_failed_v1": "En yeni özet çalışması ({{time}}) özet üretemedi; önceki özet gösteriliyor.",
-      "rs96_falling_knife_v1": "Tarayıcı, son 96 saatte BTC'ye göre %5,4'ten fazla düşen bir coinde long vermez. Bu durumdaki yayınlanmış long'lar: 23-30 Ekim 2026'da 21'in 0'ı kazandı (her biri net -%3,44); önceki 191 tanesi, diğerlerinin -%0,23'üne karşı net -%1,02 getirdi. Yalnızca sinyal long'larında test edildi, DCA veya Grid botlarında değil.",
-      "rs96_falling_knife_v2": "Tarayıcı, son 96 saatte BTC'ye göre %5,4'ten fazla düşen bir coinde long vermez. Bu durumdaki yayınlanmış long'lar: 23-30 Ekim 2026'da 21'in 0'ı kazandı (her biri net -%3,44); önceki 191 tanesi, diğerlerinin -%0,23'üne karşı net -%1,02 getirdi. DCA Long Klasik botlarında aynı filtre getiriyi düşürdü (laboratuvar testi, Aralık 2024 - Ocak 2026)."
+      "news_newer_run_failed_v1": "En yeni özet çalışması ({{time}}) özet üretemedi; önceki özet gösteriliyor."
     },
     "bar": {
       "notMet": "Veto eşiği karşılanmadı: n={{n}} için {{hit}} (gereken {{needed}} ve iki karşılaştırmanın da {{margin}} puan üstü).",

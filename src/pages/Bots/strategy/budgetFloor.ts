@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { formatNumber, formatPrice } from "@/lib/format";
-import type { BudgetFloor, StrategyConfig } from "@/lib/ipc/strategy/strategy";
+import type { BudgetFloor, StrategyBotView, StrategyConfig, StrategyRiskView } from "@/lib/ipc/strategy/strategy";
 
 /**
  * The minimum budget the DCA / Grid form shows under the Budget field, as
@@ -203,4 +203,11 @@ export function fitWanted(o: { budgetTyped: boolean; ordersTyped: boolean; budge
   if (o.ordersTyped) return false;
   if (!o.budgetTyped) return o.openingFit;
   return o.budget < o.min - 1e-9 && o.declined !== o.budget;
+}
+
+/** Strategy budget still free under the cap, this bot's own reservation added back; null while unknown. */
+export function freeBudget(risk: StrategyRiskView | null, bot: StrategyBotView | null | undefined): number | null {
+  if (!risk) return null;
+  const own = bot && (bot.acceptingNewCycles || bot.openCycle) ? bot.budget : 0;
+  return (risk.balance * risk.budgetCapPct) / 100 - risk.reservedBudget + own;
 }

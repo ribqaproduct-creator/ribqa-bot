@@ -120,14 +120,6 @@ export interface Market {
     };
   };
   funding: Leaf & { datahub_stale: boolean; rows: FundingRow[] };
-  /** schema_minor 3: coins the scanner withheld a long on in the last window_hours (rs96 gate). Absent on older servers. */
-  falling_knife?: Leaf & {
-    window_hours: number;
-    coins: { symbol: string; withheld_at: string }[];
-    total: number;
-    rule: string;
-    rule_code?: string;
-  };
 }
 
 export interface LabSplit {
@@ -144,7 +136,7 @@ export interface LabTemplate {
   kind: "dca" | "grid";
   side: "long" | "short" | "neutral";
   universe: { rule: "topUsdtPerpsByQuoteVolume" | "btcOnly"; rank_from: number; top_n: number };
-  claim: "proven" | "experimental";
+  claim: "under_review" | "proven" | "experimental";
   app_verdict: "presetReady" | "failed";
   fail_reasons: string[];
   splits: LabSplit[];

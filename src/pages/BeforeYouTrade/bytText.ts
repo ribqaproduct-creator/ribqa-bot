@@ -18,6 +18,7 @@
 import type { TFunction } from "i18next";
 import type { BeforeYouTrade, ChartRead, CodedReason, FarmRanking, LabTemplate, Presets } from "@/lib/ipc/beforeYouTrade/beforeYouTrade";
 import { formatNumber, formatPercent, formatSignedPercent, formatTableTime } from "@/lib/format";
+import { isUnderReview } from "./bytModel";
 
 type Args = Record<string, unknown>;
 export interface Coded {
@@ -260,8 +261,6 @@ export const TEXT_CODES = [
   // schema_minor 2
   "news_machine_translated_v1",
   "news_newer_run_failed_v1",
-  "rs96_falling_knife_v1",
-  "rs96_falling_knife_v2",
 ] as const;
 const KNOWN_TEXT = new Set<string>(TEXT_CODES);
 
@@ -322,9 +321,14 @@ export function provenSet(p: Presets): { ids: string[]; top: number | null } {
   return { ids, top };
 }
 
-/** "proven = …": the claim rule. */
+/** Which templates are under review: the claim rule. */
 export function claimRuleText(t: TFunction, p: Presets): string {
   const code = p.claim_rule_code ?? (p.claim_rule?.startsWith("proven = ") ? "proven_majors_v1" : "unknown");
+  // Since 21 Dec 2026 the server sends each template's status from ribqa.com/edge/tested.
+  if (code === "site_status_v1") {
+    const names = p.lab.templates.filter(isUnderReview).map((x) => presetName(t, x.preset_id));
+    return names.length ? t("byt.text.site_status_v1", { names: listOf(t, names) }) : t("byt.text.unknown");
+  }
   const { ids, top } = provenSet(p);
   if (code !== "proven_majors_v1" || top === null || !ids.length) return t("byt.text.unknown");
   return t("byt.text.proven_majors_v1", { names: listOf(t, ids.map((id) => presetName(t, id))), top });

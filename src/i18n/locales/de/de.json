@@ -13,6 +13,10 @@
     "retry": "Erneut versuchen",
     "exchangeListFailed": "Die Börsenliste konnte nicht geladen werden."
   },
+  "pageError": {
+    "title": "Diese Seite konnte nicht angezeigt werden",
+    "detail": "Deine Bots sind nicht betroffen und laufen weiter. Öffne eine andere Seite im Menü oder versuche es erneut."
+  },
   "checklist": {
     "title": "Erste Schritte",
     "allDone": "Alles bereit · Simulation läuft",
@@ -72,7 +76,7 @@
     "closeSignIn": "Anmeldung schließen",
     "signedOut": "Nicht angemeldet",
     "notice": {
-      "ended": "Ihre ribqa.com-Sitzung ist beendet. Simulations-Bots laufen weiter. Live-Bots eröffnen nichts Neues, bis Sie sich anmelden.",
+      "ended": "Ihre ribqa.com-Sitzung ist beendet. Das geschieht, wenn Sie die Zwei-Faktor-Anmeldung einschalten oder Ihr Passwort ändern, oder nach 7 Tagen ohne die App. Simulations-Bots laufen weiter. Live-Bots eröffnen nichts Neues, bis Sie sich anmelden.",
       "resuming": "ribqa.com war nicht erreichbar, daher sind Sie noch nicht angemeldet. Die App versucht es jede Minute erneut. Simulations-Bots laufen weiter."
     },
     "needs": {
@@ -3903,12 +3907,6 @@
       "next": "Nächste",
       "stale": "DataHub markiert diesen Funding-Stand als veraltet."
     },
-    "knife": {
-      "title": "Coins mit Verlust gegenüber BTC",
-      "none": "Kein Coin in den letzten {{hours}} Stunden.",
-      "more": "{{n}} weitere",
-      "unavailable": "Nicht verfügbar: ribqa.com hat diesen Messwert nicht gesendet."
-    },
     "models": {
       "title": "Bot-Modelle und ihre Testergebnisse",
       "template": "Vorlage",
@@ -4076,6 +4074,7 @@
       "unknown": "Diese Erklärung ist in dieser App-Version nicht verfügbar.",
       "listJoin": " und ",
       "proven_majors_v1": "In Prüfung: {{names}}, auf den Top {{top}} USDT-Perpetuals nach 90-Tage-Volumen. Jede andere Vorlage ist experimentell. Für heute wird keine Vorlage vorgeschlagen.",
+      "site_status_v1": "In Prüfung: {{names}}. Jede andere Vorlage ist experimentell. Für heute wird keine Vorlage vorgeschlagen.",
       "top30_worst_bot_v1": "{{name}} wurde auf den fünf meistgehandelten USDT-Perpetuals gemessen. Dieselben Einstellungen auf den Top {{top}}, im Schnitt pro Bot und Monat in den drei Testzeiträumen: {{train}}, {{valid}}, {{test}}; der schlechteste Bot fiel um {{dd}}.",
       "fixed_template_order_v1": "Vorlagen stehen in jeder Quelle in fester Reihenfolge T01 bis T12 und werden nie nach einem Ergebnis sortiert.",
       "partial_month_open_v1": "Der Neulauf im Oktober fügte einen Teilmonat hinzu ({{month}}, {{days}} Tage), in dem jeder Zyklus noch offen und der Mittelwert negativ war; „jeder Testmonat positiv“ galt daher nicht. Die Prüfungen werden an einem vollen Monat erneut gelesen ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "Die Auswertung hat ihre vorab registrierte Schwelle erreicht.",
       "chart_info_only_bar_open": "Nur zur Information: Die vorab registrierte Schwelle der Auswertung ist noch offen.",
       "news_machine_translated_v1": "Übersetzte Zeilen sind maschinelle Übersetzungen der englischen Zeile; Zahlen und Ticker wurden mit ihr abgeglichen.",
-      "news_newer_run_failed_v1": "Der neueste Zusammenfassungslauf ({{time}}) hat keine Zusammenfassung erzeugt; die vorherige wird angezeigt.",
-      "rs96_falling_knife_v1": "Der Scanner gibt kein Long für einen Coin aus, der in den letzten 96 Stunden mehr als 5,4 % gegenüber BTC verloren hat. Veröffentlichte Longs in diesem Zustand: 0 von 21 gewonnen, 23.–30. Okt. 2026 (netto -3,44 % je Trade); bei 191 früheren lag das Netto bei -1,02 % gegenüber -0,23 % für die übrigen. Nur an Signal-Longs getestet, nicht an DCA- oder Grid-Bots.",
-      "rs96_falling_knife_v2": "Der Scanner gibt kein Long für einen Coin aus, der in den letzten 96 Stunden mehr als 5,4 % gegenüber BTC verloren hat. Veröffentlichte Longs in diesem Zustand: 0 von 21 gewonnen, 23.–30. Okt. 2026 (netto -3,44 % je Trade); bei 191 früheren lag das Netto bei -1,02 % gegenüber -0,23 % für die übrigen. Bei Bots mit DCA Long Klassisch senkte derselbe Filter die Rendite (Labortest, Dez. 2024 bis Jan. 2026)."
+      "news_newer_run_failed_v1": "Der neueste Zusammenfassungslauf ({{time}}) hat keine Zusammenfassung erzeugt; die vorherige wird angezeigt."
     },
     "bar": {
       "notMet": "Veto-Schwelle nicht erreicht: {{hit}} bei n={{n}} (nötig: {{needed}} und {{margin}} pp über beiden Vergleichswerten).",

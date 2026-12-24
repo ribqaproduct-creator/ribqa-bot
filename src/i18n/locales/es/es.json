@@ -54,7 +54,7 @@
     "closeSignIn": "Cerrar el inicio de sesión",
     "signedOut": "Sin iniciar sesión",
     "notice": {
-      "ended": "Tu sesión de ribqa.com terminó. Los bots en papel siguen funcionando. Los bots en Real no abren nada nuevo hasta que inicies sesión.",
+      "ended": "Tu sesión de ribqa.com terminó. Ocurre al activar el inicio de sesión en dos pasos o cambiar la contraseña, o tras 7 días sin usar la app. Los bots en papel siguen funcionando. Los bots en Real no abren nada nuevo hasta que inicies sesión.",
       "resuming": "No se pudo conectar con ribqa.com, así que aún no has iniciado sesión. La app lo intenta de nuevo cada minuto. Los bots en papel siguen funcionando."
     },
     "needs": {
@@ -640,6 +640,10 @@
     "realBadgeTooltip": "Dinero real: esta orden se colocó en tu cuenta del exchange.",
     "retry": "Reintentar",
     "exchangeListFailed": "No se pudo cargar la lista de exchanges."
+  },
+  "pageError": {
+    "title": "No se pudo mostrar esta página",
+    "detail": "Tus bots no se ven afectados y siguen en marcha. Abre otra página desde el menú o inténtalo de nuevo."
   },
   "checklist": {
     "title": "Primeros pasos",
@@ -3903,12 +3907,6 @@
       "next": "Próximo",
       "stale": "DataHub marca esta instantánea de funding como desactualizada."
     },
-    "knife": {
-      "title": "Monedas que caen frente a BTC",
-      "none": "Ninguna moneda en las últimas {{hours}} horas.",
-      "more": "{{n}} más",
-      "unavailable": "No disponible: ribqa.com no envió esta lectura."
-    },
     "models": {
       "title": "Modelos de bot y sus resultados de prueba",
       "template": "Plantilla",
@@ -4076,6 +4074,7 @@
       "unknown": "Esta explicación no está disponible en esta versión de la app.",
       "listJoin": " y ",
       "proven_majors_v1": "En revisión: {{names}}, en los {{top}} perpetuos USDT con más volumen en 90 días. Las demás plantillas son experimentales. No se sugiere ninguna plantilla para hoy.",
+      "site_status_v1": "En revisión: {{names}}. Las demás plantillas son experimentales. No se sugiere ninguna plantilla para hoy.",
       "top30_worst_bot_v1": "{{name}} se midió en los cinco perpetuos USDT más negociados. Los mismos ajustes en los {{top}} primeros, media por bot y mes en los tres periodos de prueba: {{train}}, {{valid}}, {{test}}; el peor bot cayó {{dd}}.",
       "fixed_template_order_v1": "Las plantillas se listan en el orden fijo T01 a T12 en todas las fuentes y nunca se ordenan por resultado.",
       "partial_month_open_v1": "La repetición de octubre añadió un mes parcial ({{month}}, {{days}} días) en el que todas las operaciones seguían abiertas y la media era negativa, así que 'todos los meses de prueba positivos' no se cumplió; los controles se vuelven a leer con un mes completo ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "La lectura alcanzó su umbral prerregistrado.",
       "chart_info_only_bar_open": "Solo informativo: el umbral prerregistrado de la lectura sigue abierto.",
       "news_machine_translated_v1": "Las líneas traducidas son traducciones automáticas de la línea en inglés; sus cifras y tickers se comprobaron con ella.",
-      "news_newer_run_failed_v1": "La ejecución más reciente del resumen ({{time}}) no produjo resumen; se muestra el resumen anterior.",
-      "rs96_falling_knife_v1": "El escáner no da un largo en una moneda que cayó más de un 5,4 % frente a BTC en las últimas 96 horas. Largos publicados en ese estado: 0 de 21 ganaron del 23 al 30 oct 2026 (neto -3,44 % cada uno); en 191 anteriores el neto fue -1,02 % frente a -0,23 % del resto. Probado solo en largos de señales, no en bots DCA ni Grid.",
-      "rs96_falling_knife_v2": "El escáner no da un largo en una moneda que cayó más de un 5,4 % frente a BTC en las últimas 96 horas. Largos publicados en ese estado: 0 de 21 ganaron del 23 al 30 oct 2026 (neto -3,44 % cada uno); en 191 anteriores el neto fue -1,02 % frente a -0,23 % del resto. En los bots DCA Long Classic el mismo filtro redujo la rentabilidad (prueba de laboratorio, dic 2024 a ene 2026)."
+      "news_newer_run_failed_v1": "La ejecución más reciente del resumen ({{time}}) no produjo resumen; se muestra el resumen anterior."
     },
     "bar": {
       "notMet": "Umbral de veto no alcanzado: {{hit}} con n={{n}} (se necesitaba {{needed}} y {{margin}} pp sobre ambas referencias).",

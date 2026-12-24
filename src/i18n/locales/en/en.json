@@ -13,6 +13,10 @@
     "retry": "Try again",
     "exchangeListFailed": "Could not load the exchange list."
   },
+  "pageError": {
+    "title": "This page could not be shown",
+    "detail": "Your bots are not affected and keep running. Open another page from the menu, or try again."
+  },
   "checklist": {
     "title": "Getting started",
     "allDone": "All set · paper trading running",
@@ -72,7 +76,7 @@
     "closeSignIn": "Close sign-in",
     "signedOut": "Not signed in",
     "notice": {
-      "ended": "Your ribqa.com session ended. Paper bots keep running. Live bots open nothing new until you sign in.",
+      "ended": "Your ribqa.com session ended. This happens when you turn on two-factor sign-in or change your password, or after 7 days without the app. Paper bots keep running. Live bots open nothing new until you sign in.",
       "resuming": "ribqa.com could not be reached, so you are not signed in yet. The app tries again every minute. Paper bots keep running."
     },
     "needs": {
@@ -3903,12 +3907,6 @@
       "next": "Next",
       "stale": "DataHub marks this funding snapshot as stale."
     },
-    "knife": {
-      "title": "Coins falling against BTC",
-      "none": "No coin in the last {{hours}} hours.",
-      "more": "{{n}} more",
-      "unavailable": "Unavailable: ribqa.com did not send this reading."
-    },
     "models": {
       "title": "Bot models and their test results",
       "template": "Template",
@@ -4076,6 +4074,7 @@
       "unknown": "This explanation is not available in this app version.",
       "listJoin": " and ",
       "proven_majors_v1": "Under review: {{names}}, on the top {{top}} USDT perpetuals by 90-day volume. Every other template is experimental. No template is suggested for today.",
+      "site_status_v1": "Under review: {{names}}. Every other template is experimental. No template is suggested for today.",
       "top30_worst_bot_v1": "{{name}} was measured on the five most traded USDT perpetuals. The same settings on the top {{top}}, average per bot and month in the three test periods: {{train}}, {{valid}}, {{test}}; the worst bot fell {{dd}}.",
       "fixed_template_order_v1": "Templates are listed in fixed T01 to T12 order in every source and never sorted by a result.",
       "partial_month_open_v1": "The October re-run added a partial month ({{month}}, {{days}} days) in which every cycle was still open and the mean was negative, so 'every test month positive' did not hold; the checks are read again on a full month ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "The read met its pre-registered bar.",
       "chart_info_only_bar_open": "Information only: the read's pre-registered bar is still open.",
       "news_machine_translated_v1": "Translated lines are machine translations of the English line; their figures and tickers were checked against it.",
-      "news_newer_run_failed_v1": "The newest digest run ({{time}}) produced no summary; the previous digest is shown.",
-      "rs96_falling_knife_v1": "The scanner does not give a long on a coin that fell more than 5.4% against BTC over the last 96 hours. Published longs in that state: 0 of 21 won 23-30 Oct 2026 (net -3.44% each); over 191 earlier ones they netted -1.02% against -0.23% for the rest. Tested on signal longs only, not on DCA or Grid bots.",
-      "rs96_falling_knife_v2": "The scanner does not give a long on a coin that fell more than 5.4% against BTC over the last 96 hours. Published longs in that state: 0 of 21 won 23-30 Oct 2026 (net -3.44% each); over 191 earlier ones they netted -1.02% against -0.23% for the rest. On DCA Long Classic bots the same filter lowered returns (lab test, Dec 2024 to Jan 2026)."
+      "news_newer_run_failed_v1": "The newest digest run ({{time}}) produced no summary; the previous digest is shown."
     },
     "bar": {
       "notMet": "Veto bar not met: {{hit}} at n={{n}} (needed {{needed}} and {{margin}} pp over both baselines).",

@@ -8,8 +8,8 @@ import coded from "@/lib/ipc/beforeYouTrade/beforeYouTrade.coded.fixture.json";
 import { requestedLangs } from "@/lib/ipc/beforeYouTrade/beforeYouTrade.mock";
 import type { BeforeYouTrade, ChartRead, FarmRanking, ListingRow } from "@/lib/ipc/beforeYouTrade/beforeYouTrade";
 import { BeforeYouTradePage } from "./BeforeYouTradePage";
-import { chartReadHiddenReason, dominanceLabelKey, farmRankingShown, impactLine, newsTranslation, reactionCell, shownStatus, statusTone, templateFormPath, templatesInOrder } from "./bytModel";
-import { barText, legacyReasonCode, REASON_CODES, reasonText, sayText, statusText, TEXT_CODES } from "./bytText";
+import { chartReadHiddenReason, dominanceLabelKey, farmRankingShown, impactLine, isUnderReview, newsTranslation, reactionCell, shownStatus, statusTone, templateFormPath, templatesInOrder } from "./bytModel";
+import { barText, claimRuleText, legacyReasonCode, REASON_CODES, reasonText, sayText, statusText, TEXT_CODES } from "./bytText";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 window.matchMedia ??= ((query: string) =>
@@ -464,49 +464,25 @@ describe("language of the request and a failed newest digest run", () => {
   });
 });
 
-// ---------------------------------------------------------------- schema_minor 3
+// ---------------------------------------------------------------- statuses of ribqa.com/edge/tested
 
-describe("Coins falling against BTC (schema_minor 3)", () => {
-  it("lists the withheld coins with the rule in the reader's language, and is absent on an older server", async () => {
-    window.history.replaceState({}, "", "/?byt=knife#/before-you-trade");
-    let el = await mount();
-    const row = el.querySelector('[data-testid="byt-knife"]')!;
-    expect(row).not.toBeNull();
-    expect(row.textContent).toContain("Coins falling against BTC");
-    expect(row.textContent).toContain("BLURUSDT · PEPEUSDT · 1 more");
-    expect(row.textContent).toContain("Tested on signal longs only, not on DCA or Grid bots.");
-    act(() => root!.unmount());
-    host!.remove();
+describe("template status (claim_rule_code site_status_v1)", () => {
+  const p = structuredClone(PAYLOAD.presets);
+  p.claim_rule_code = "site_status_v1";
+  p.proven_ids = [];
+  p.lab.templates = p.lab.templates.map((x) => ({ ...x, claim: ["dca_long_classic", "dca_long_safe"].includes(x.preset_id) ? "under_review" : "experimental" }));
 
-    await act(async () => {
-      await i18n.changeLanguage("tr");
-    });
-    el = await mount();
-    expect(el.querySelector('[data-testid="byt-knife"]')!.textContent).toContain("BTC'ye karşı düşen coinler");
-    act(() => root!.unmount());
-    host!.remove();
-    await act(async () => {
-      await i18n.changeLanguage("en");
-    });
-
-    window.history.replaceState({}, "", "/#/before-you-trade");
-    el = await mount();
-    expect(el.querySelector('[data-testid="byt-knife"]')).toBeNull();
+  it("a template under review on the site is under review here", () => {
+    expect(p.lab.templates.filter(isUnderReview).map((x) => x.template_id)).toEqual(["T01", "T02"]);
   });
 
-  it("says Unavailable when a schema_minor 3 server stops sending it (engine off after 22 Dec 2026)", async () => {
-    window.history.replaceState({}, "", "/?byt=knifegone#/before-you-trade");
-    const el = await mount();
-    const row = el.querySelector('[data-testid="byt-knife"]')!;
-    expect(row).not.toBeNull();
-    expect(row.textContent).toContain("Coins falling against BTC");
-    expect(row.textContent).toContain("Unavailable: ribqa.com did not send this reading.");
-    window.history.replaceState({}, "", "/#/before-you-trade");
-  });
-
-  it("knows both rule codes (v2 states the DCA lab result, 15 Nov 2026)", () => {
-    expect(TEXT_CODES).toContain("rs96_falling_knife_v1");
-    expect(TEXT_CODES).toContain("rs96_falling_knife_v2");
-    expect(i18n.t("byt.text.rs96_falling_knife_v2")).toContain("DCA Long Classic bots the same filter lowered returns");
+  it("names them in every language", async () => {
+    for (const lng of ["en", "de", "es", "hi", "id", "pt-BR", "ru", "tr", "vi"]) {
+      const t = i18n.getFixedT(lng);
+      const text = claimRuleText(t, p);
+      expect(text, lng).not.toBe(t("byt.text.unknown"));
+      expect(text, lng).toContain(t("strategy.preset.names.dca_long_safe"));
+      expect(text, lng).not.toMatch(/\{\{|top 0/);
+    }
   });
 });

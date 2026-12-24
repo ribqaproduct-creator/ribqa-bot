@@ -30,6 +30,7 @@ import { pilotLine, strategyErrorText } from "@/lib/strategyText";
 import { hasProtectiveLevel } from "@/lib/liveMode";
 import { liveVenueAllowed, tradeVenues } from "@/lib/venues";
 import { isLiveView, useStrategyLive } from "./useStrategyLive";
+import { useKeyRefused } from "./useKeyRefused";
 import { CrashReplayLine } from "./CrashReplay";
 
 const EXCHANGE_PATH = "/positions?tab=exchange";
@@ -75,13 +76,16 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
     ? live.venue
     : (venuePick ?? venues.find((v) => liveVenueAllowed(liveVenues, v)) ?? venues[0] ?? "binance");
   const venueName = (id: string) => exchangeName(id, catalog.exchanges);
-  const keyOk = venues.includes(venue);
+  const key = vault.credentials.find((c) => c.exchangeId === venue && c.permission === "tradeOnly");
+  // Asked only while the "Before real money" list is on screen.
+  const keyRefused = useKeyRefused(venue, key && futures && !enabled ? `${key.addedAt}:${key.updatedAt ?? 0}` : "");
+  const keyOk = venues.includes(venue) && !keyRefused;
   const venueOk = liveVenueAllowed(liveVenues, venue);
   const stopOk = config ? hasProtectiveLevel(config) : false;
   const idleOk = view.openCycle === null;
   const requirements = [
     { ok: accountOk, label: t("strategy.live.req.account"), to: null, go: "", account: true },
-    { ok: keyOk, label: t("strategy.live.req.key"), to: KEYS_PATH, go: t("strategy.live.goKeys") },
+    { ok: keyOk, label: keyRefused ? t("preflight.codes.binanceKeyRejected", { exchange: venueName(venue) }) : t("strategy.live.req.key"), to: KEYS_PATH, go: t("strategy.live.goKeys") },
     { ok: stopOk, label: t("strategy.live.req.stop"), to: settingsPath, go: t("strategy.live.goSettings") },
     { ok: idleOk, label: t("strategy.live.req.idle"), to: null, go: "" },
   ];

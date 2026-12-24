@@ -32,7 +32,7 @@ import {
   dominanceLabelKey,
   farmRankingShown,
   impactLine,
-  isProven,
+  isUnderReview,
   newsTranslation,
   reactionCell,
   shownStatus,
@@ -281,11 +281,6 @@ function MarketBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
   const range = m.volatility.range_24h;
   const atr = m.volatility.atr14_1d;
   const f = m.funding;
-  // The row reads engine output that ends after the 22 Dec 2026 read; a
-  // server that stops sending it (or sends it malformed) shows Unavailable,
-  // an older server (before schema_minor 3) never had the row.
-  const k = m.falling_knife && Array.isArray(m.falling_knife.coins) ? m.falling_knife : undefined;
-  const knifeExpected = (v.payload.schema_minor ?? 0) >= 3 || m.falling_knife !== undefined;
   const fundingCols: DataColumn<(typeof f.rows)[number]>[] = [
     { id: "symbol", header: t("table.symbol"), cell: (r) => r.symbol },
     { id: "rate", header: t("byt.funding.rate"), numeric: true, cell: (r) => t("byt.funding.perInterval", { rate: formatSignedPercent(r.rate_pct, locale, 4), hours: r.interval_hours }) },
@@ -332,30 +327,6 @@ function MarketBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           <Reason leaf={f} />
         )}
       </Row>
-      {!k && knifeExpected ? (
-        <Row title={t("byt.knife.title")} now={now} testId="byt-knife">
-          <p className="ae-subtle">{t("byt.knife.unavailable")}</p>
-        </Row>
-      ) : null}
-      {k ? (
-        <Row title={t("byt.knife.title")} leaf={k} now={now} testId="byt-knife">
-          {k.status === "ok" ? (
-            <>
-              {k.coins.length > 0 ? (
-                <p>
-                  {k.coins.map((c) => c.symbol).join(" · ")}
-                  {k.total > k.coins.length ? ` · ${t("byt.knife.more", { n: k.total - k.coins.length })}` : ""}
-                </p>
-              ) : (
-                <p className="ae-subtle">{t("byt.knife.none", { hours: k.window_hours })}</p>
-              )}
-              <p className="ae-byt__reason">{sayText(t, k.rule_code, k.rule)}</p>
-            </>
-          ) : (
-            <Reason leaf={k} />
-          )}
-        </Row>
-      ) : null}
     </Panel>
   );
 }
@@ -392,7 +363,7 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           <button type="button" className="ae-link ae-byt__linkbtn ae-byt__tname" title={t("byt.models.open")} onClick={() => navigate(templateFormPath(r))}>
             {templateName(t, r.preset_id, farmById.get(r.template_id)?.name)}
           </button>
-          <Chip tone="warn">{t(isProven(r) ? "byt.models.proven" : "byt.models.experimental")}</Chip>
+          <Chip tone="warn">{t(isUnderReview(r) ? "byt.models.proven" : "byt.models.experimental")}</Chip>
         </span>
       ),
     },
@@ -593,10 +564,12 @@ function NewsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
   const lang = i18n.resolvedLanguage ?? "en";
   const locale = localeForLanguage(lang);
   const n = v.payload.news;
+  // The server sent null for an empty digest until 25 Dec 2026.
+  const lines = n.lines ?? [];
   const translatedNote = sayText(t, n.translation_code ?? "news_machine_translated_v1", null);
-  const shownTranslated = n.lines.filter((l) => newsTranslation(l, lang) !== null).length;
+  const shownTranslated = lines.filter((l) => newsTranslation(l, lang) !== null).length;
   // The source-language note stays while any shown line is still in English.
-  const anyEnglish = n.lines.some((l) => l.text && newsTranslation(l, lang) === null);
+  const anyEnglish = lines.some((l) => l.text && newsTranslation(l, lang) === null);
   const types = n.impact.types ?? [];
   const lineCols: DataColumn<NewsLine>[] = [
     {
@@ -624,13 +597,13 @@ function NewsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
             {sayText(t, n.newer_run_code, null, { time: n.newer_run_at ? formatTableTime(n.newer_run_at, locale, now) : NO_VALUE })}
           </p>
         ) : null}
-        {n.status === "ok" || n.lines.length ? (
-          <DataTable label={t("byt.news.title")} columns={lineCols} rows={n.lines} rowKey={(l) => l.url || l.text} empty={<p className="ae-subtle">{t("byt.noData")}</p>} />
+        {n.status === "ok" || lines.length ? (
+          <DataTable label={t("byt.news.title")} columns={lineCols} rows={lines} rowKey={(l) => l.url || l.text} empty={<p className="ae-subtle">{t("byt.noData")}</p>} />
         ) : (
           <Reason leaf={n} />
         )}
         <p className="ae-subtle">
-          {t("byt.news.count", { shown: n.lines.length, total: n.lines_total })}
+          {t("byt.news.count", { shown: lines.length, total: n.lines_total })}
           {n.withheld_lines > 0 ? ` ${t("byt.news.withheld", { count: n.withheld_lines })}` : ""} {shownTranslated ? `${translatedNote} ` : ""}
           {anyEnglish || !shownTranslated ? `${t("byt.news.sourceLanguage")} ` : ""}
           {sayText(t, n.disclosure_code, n.disclosure)}

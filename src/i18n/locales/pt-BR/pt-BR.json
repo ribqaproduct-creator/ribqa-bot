@@ -54,7 +54,7 @@
     "closeSignIn": "Fechar o login",
     "signedOut": "Sem login",
     "notice": {
-      "ended": "Sua sessão no ribqa.com terminou. Os bots simulados continuam rodando. Os bots em Real não abrem nada novo até você entrar.",
+      "ended": "Sua sessão no ribqa.com terminou. Isso acontece quando você ativa o login em duas etapas ou troca a senha, ou após 7 dias sem usar o app. Os bots simulados continuam rodando. Os bots em Real não abrem nada novo até você entrar.",
       "resuming": "Não foi possível acessar o ribqa.com, por isso você ainda não entrou. O app tenta de novo a cada minuto. Os bots simulados continuam rodando."
     },
     "needs": {
@@ -640,6 +640,10 @@
     "realBadgeTooltip": "Dinheiro real: esta ordem foi colocada na sua conta da corretora.",
     "retry": "Tentar novamente",
     "exchangeListFailed": "Não foi possível carregar a lista de corretoras."
+  },
+  "pageError": {
+    "title": "Não foi possível mostrar esta página",
+    "detail": "Seus bots não são afetados e continuam rodando. Abra outra página pelo menu ou tente de novo."
   },
   "checklist": {
     "title": "Primeiros passos",
@@ -3903,12 +3907,6 @@
       "next": "Próximo",
       "stale": "O DataHub marca este retrato de funding como desatualizado."
     },
-    "knife": {
-      "title": "Moedas caindo frente ao BTC",
-      "none": "Nenhuma moeda nas últimas {{hours}} horas.",
-      "more": "mais {{n}}",
-      "unavailable": "Indisponível: o ribqa.com não enviou esta leitura."
-    },
     "models": {
       "title": "Modelos de bot e seus resultados de teste",
       "template": "Preset",
@@ -4076,6 +4074,7 @@
       "unknown": "Esta explicação não está disponível nesta versão do app.",
       "listJoin": " e ",
       "proven_majors_v1": "Em revisão: {{names}}, nos {{top}} perpétuos USDT com maior volume em 90 dias. Todos os outros presets são experimentais. Nenhum preset é sugerido para hoje.",
+      "site_status_v1": "Em revisão: {{names}}. Todos os outros presets são experimentais. Nenhum preset é sugerido para hoje.",
       "top30_worst_bot_v1": "{{name}} foi medido nos cinco perpétuos USDT mais negociados. As mesmas configurações nos {{top}} primeiros, média por bot e mês nos três períodos de teste: {{train}}, {{valid}}, {{test}}; o pior bot caiu {{dd}}.",
       "fixed_template_order_v1": "Os presets aparecem na ordem fixa T01 a T12 em todas as fontes e nunca são ordenados por resultado.",
       "partial_month_open_v1": "A nova execução de outubro acrescentou um mês parcial ({{month}}, {{days}} dias) em que todas as operações ainda estavam abertas e a média era negativa, então 'todos os meses de teste positivos' não se manteve; as verificações são lidas de novo com um mês completo ({{next}}).",
@@ -4095,9 +4094,7 @@
       "chart_bar_met": "A leitura atingiu seu critério pré-registrado.",
       "chart_info_only_bar_open": "Apenas informativo: o critério pré-registrado da leitura ainda está aberto.",
       "news_machine_translated_v1": "As linhas traduzidas são traduções automáticas da linha em inglês; seus números e tickers foram conferidos com ela.",
-      "news_newer_run_failed_v1": "A execução mais recente do resumo ({{time}}) não gerou resumo; o resumo anterior é exibido.",
-      "rs96_falling_knife_v1": "O scanner não dá long em uma moeda que caiu mais de 5,4% frente ao BTC nas últimas 96 horas. Longs publicados nesse estado: 0 de 21 ganharam de 23 a 30 out 2026 (líquido -3,44% cada); em 191 anteriores o líquido foi -1,02% contra -0,23% do restante. Testado apenas em longs de sinais, não em bots DCA ou Grid.",
-      "rs96_falling_knife_v2": "O scanner não dá long em uma moeda que caiu mais de 5,4% frente ao BTC nas últimas 96 horas. Longs publicados nesse estado: 0 de 21 ganharam de 23 a 30 out 2026 (líquido -3,44% cada); em 191 anteriores o líquido foi -1,02% contra -0,23% do restante. Nos bots DCA Long Classic o mesmo filtro reduziu o retorno (teste de laboratório, dez 2024 a jan 2026)."
+      "news_newer_run_failed_v1": "A execução mais recente do resumo ({{time}}) não gerou resumo; o resumo anterior é exibido."
     },
     "bar": {
       "notMet": "Critério de veto não atingido: {{hit}} com n={{n}} (eram necessários {{needed}} e {{margin}} pp acima das duas referências).",

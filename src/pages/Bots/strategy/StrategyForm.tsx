@@ -31,7 +31,7 @@ import {
 } from "@/lib/ipc/strategy/strategy";
 import { configErrorText, presetName, strategyErrorText, universeText } from "@/lib/strategyText";
 import { CheckRow, FieldShell, NumField, Segmented } from "./formControls";
-import { budgetErrors, fitOrders, fitWanted, liveLine, minimumLine, openingDefault, orderCount, saveMinimum, withOrders, type FloorState } from "./budgetFloor";
+import { budgetErrors, fitOrders, fitWanted, freeBudget, liveLine, minimumLine, openingDefault, orderCount, saveMinimum, withOrders, type FloorState } from "./budgetFloor";
 import { stopLossLine } from "./stopLossLine";
 import { StopPlanNote } from "./stopPlanLine";
 import { formatDecimalInput } from "@/lib/decimal";
@@ -481,12 +481,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
 
   const symbolKnown = symbols === null || symbols.length === 0 || symbols.includes(cfg.symbol);
   const presetParity = preset ? matchesPreset(cfg, preset) : null;
-  const available =
-    strategy.risk !== null
-      ? (strategy.risk.balance * strategy.risk.budgetCapPct) / 100 -
-        strategy.risk.reservedBudget +
-        (bot && (bot.acceptingNewCycles || bot.openCycle) ? bot.budget : 0)
-      : null;
+  const available = freeBudget(strategy.risk, bot);
 
   // What Rust checks on save: the cap alone for a bot that reserves nothing
   // (create, a stopped flat bot), with every other reservation for one that

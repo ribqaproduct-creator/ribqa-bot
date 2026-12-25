@@ -12,6 +12,7 @@ import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { Section } from "@/components/ui/Section/Section";
 import { localeForLanguage } from "@/i18n";
 import { formatUsdt, NO_VALUE } from "@/lib/format";
+import { useHiddenIds } from "@/lib/softDelete";
 import { exchangeName } from "@/lib/ipc/exchange/exchange";
 import { runStateText } from "@/lib/strategyText";
 import { allBotRows, botRowName, deletableRows, signalCapitalAllocated, type BotRow, type BotType } from "./botRows";
@@ -139,7 +140,18 @@ export function BotsPage() {
   const runningSelected = rows.filter((r) => selected.has(r.id) && r.running);
   const deletableSelected = deletableRows(rows.filter((r) => selected.has(r.id)));
   const retiredCount = all.filter((r) => r.retired).length;
-  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  // "Select all" sits on the retired bots' section and means its rows only.
+  const hidden = useHiddenIds();
+  const signalIds = signalRows.map((r) => r.id).filter((id) => !hidden.has(id));
+  const allSelected = signalIds.length > 0 && signalIds.every((id) => selected.has(id));
+  const toggleSignalRows = () => {
+    const next = new Set(selected);
+    for (const id of signalIds) {
+      if (allSelected) next.delete(id);
+      else next.add(id);
+    }
+    setSelected(next);
+  };
 
   const left = (
     <>
@@ -353,7 +365,7 @@ export function BotsPage() {
                   <input
                     type="checkbox"
                     checked={allSelected}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+                    onChange={toggleSignalRows}
                   />
                   {t("botsList.selectAll")}
                 </label>

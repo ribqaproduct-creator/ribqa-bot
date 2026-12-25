@@ -125,7 +125,7 @@ General rules:
 
 ## Templates and their test results {#templates}
 
-Every template on [Templates](#/presets) was tested on 2 years of Binance futures data with the same simulator. Fees, slippage and the worst order of moves inside each candle are included. Every figure is per bot-month: a new 1000 USDT bot per pair each month, with a cycle still open at month end left to run on until it closes. It is not one bot kept running for months. Results are split into three periods:
+Every template on [Templates](#/presets) was tested on 2 years of Binance futures data with the same simulator. Fees, slippage and the worst order of moves inside each candle are included. Every figure is per bot per month: a new 1000 USDT bot per pair each month, with a cycle still open at month end left to run on until it closes. It is not one bot kept running for months. Results are split into three periods:
 
 - **Training (TRAIN):** October 2024 to June 2025.
 - **Validation (VALID):** July 2025 to January 2026.
@@ -133,7 +133,7 @@ Every template on [Templates](#/presets) was tested on 2 years of Binance future
 
 A template is marked **Passed checks** only if:
 
-1. The average return per bot-month is positive in all three periods.
+1. The average return per bot per month is positive in all three periods.
 2. In the test period the lower end of the 95% confidence interval is above zero.
 3. All 8 test months are positive.
 4. Nothing was liquidated.
@@ -146,16 +146,16 @@ A template that misses even one is marked **Did not pass**, with the checks it m
 
 **2 of 12** templates passed all four checks:
 
-| Template | Test period, per bot-month | Worst bot drawdown |
+| Template | Test period, per bot per month | Worst bot drawdown |
 |---|---|---|
 | DCA Long Classic | +1.90% | −20.7% |
 | DCA Long Wide | +1.45% | −15.8% |
 
-**Re-run on 9 October 2026.** On the same test window (to 27 September) both still pass; the figures above are from that re-run. With October added, both miss one check, "every test month positive": in October's first 8.5 days, with the majors down 1 to 15% and every cycle still open, Classic was at −0.44% and Wide at −0.14% per bot-month. They are marked **Under review** and the checks are read again on 1 November, when October is complete. No other template passed, and none of the six new candidates tested that day became a template.
+**Re-run on 9 October 2026.** On the same test window (to 27 September) both still pass; the figures above are from that re-run. With October added, both miss one check, "every test month positive": in October's first 8.5 days, with the majors down 1 to 15% and every cycle still open, Classic was at −0.44% and Wide at −0.14% per bot per month. They are marked **Under review** and the checks are read again on 1 November, when October is complete. No other template passed, and none of the six new candidates tested that day became a template.
 
 The other templates:
 
-- **DCA Long Quick** did very well in the test period (+5.63% per bot-month) but lost 6.84% per bot-month in validation. A short ladder spends the budget early in a sharp drop.
+- **DCA Long Quick** did very well in the test period (+5.63% per bot per month) but lost 6.84% per bot per month in validation. A short ladder spends the budget early in a sharp drop.
 - **DCA Long BTC** made money in two periods and lost slightly in validation.
 - **DCA Long Altcoins** lost money in the test; its worst bot lost 97% of its budget.
 - **DCA Long with Stop** sold at the bottom because of the stop and missed the recovery; it lost in validation.
@@ -166,12 +166,12 @@ The other templates:
 
 | Column | Meaning |
 |---|---|
-| Test per bot-month | Average return per bot-month in the test period, % of budget |
+| Test per bot per month | Average return per bot per month in the test period, % of budget |
 | 95% interval | The confidence interval of that average. The narrower and further from zero, the more reliable |
 | Months positive | Profitable test months / all test months |
 | Drawdown | The deepest drawdown of the worst bot in the test period |
 | Verdict | Passed checks or Did not pass |
-| Ghost since 8 Oct | The template run forward on the server since 8 Oct 2026, simulated, no money involved. Total return since the start, not per month. Not ranked before 30 days |
+| Simulated since 8 Oct | The template run forward on the server since 8 Oct 2026, simulated, no money involved. Total return since the start, not per month. Not ranked before 30 days |
 
 **Using a template keeps its link only while your bot matches it.** Name and budget are free; any other change drops the link, and the form says so. The banner names the pairs the template was tested on. BTC-only templates need BTCUSDT. For templates tested on a ranked list (the top 5 by volume, or the altcoin template's pairs ranked 6 to 15), the banner says your pair is not checked against that list.
 
@@ -305,7 +305,7 @@ Every bot is **Paper** or **Live**, chosen in the **Mode** panel of its creation
 **What it needs**
 
 1. Choose **Live** in the Mode panel; it is offered only when the points below hold, and lists what is missing.
-2. A verified **Binance trade key** in [Settings → Exchange keys](#/settings?tab=keys): Futures on, withdrawals off. Keys that can withdraw are refused. Real money is Binance only for now: the other 8 order venues have not yet passed an end-to-end run on their own test networks, so switching real money on for them is refused. Their keys still work for the account view and for closing positions. Six more venues give price data and paper trading only.
+2. A verified **Binance trade key** in [Settings → Exchange keys](#/settings?tab=keys): Futures on, withdrawals off. Keys that can withdraw are refused. Real money is Binance only for now: the other 6 order venues have not yet passed an end-to-end run on their own test networks, so switching real money on for them is refused. Their keys still work for the account view and for closing positions. Seven more venues give price data and paper trading only.
 3. The bot's market must be **Futures**.
 4. A protective level: the leverage stop (on by default), a stop loss for DCA, a stop-out for Grid, or a drawdown stop for either. The exchange stop rests at that level.
 5. No open paper cycle, and no position on the symbol in your Binance account.

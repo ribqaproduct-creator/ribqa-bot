@@ -197,17 +197,23 @@ export function BacktestPage() {
     // `t` only words an error; a language switch must not reset the form.
   }, [presetId, fromRun, typeParam]);
 
+  /** The last type asked for wins; a slower answer for another one is dropped. */
+  const switchSeq = useRef(0);
   const switchKind = async (k: StrategyKind) => {
-    if (k === kind) return;
+    // After a failed load the same type is a retry.
+    if (k === kind && !loadError) return;
+    const asked = ++switchSeq.current;
     try {
       const cfg = await strategyDefault(k, "binance", form?.cfg.symbol || DEFAULT_SYMBOL);
+      if (asked !== switchSeq.current) return;
+      setLoadError(null);
       setKind(k);
       setPreset(null);
       setInitial({ ...cfg, market: form?.cfg.market ?? cfg.market, name: `${k === "dca" ? "DCA" : "Grid"} ${cfg.symbol}` });
       setForm(null);
       setFormKey((n) => n + 1);
     } catch (e) {
-      setLoadError(strategyErrorText(t, errorMessage(e, "botUnknown")));
+      if (asked === switchSeq.current) setLoadError(strategyErrorText(t, errorMessage(e, "botUnknown")));
     }
   };
 

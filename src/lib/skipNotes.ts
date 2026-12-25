@@ -62,6 +62,7 @@ export function isBotFailure(reason: string): boolean {
     // Opened by the app before that reset, no longer in its record.
     reason === "liveKeyResetUntracked" ||
     reason === "storeWriteFailed" ||
+    reason === "enginePassFailed" ||
     reason === "storeReadFailed" ||
     // Saved bot data restore could not read (it stays on disk, unused).
     reason === "restoreRowUnreadable" ||

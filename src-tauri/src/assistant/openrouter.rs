@@ -27,6 +27,8 @@ pub trait Chat {
 
 pub struct OpenRouter {
     pub key: ApiKey,
+    /// `BASE`; a test serves its own.
+    pub base: String,
 }
 
 fn client() -> &'static reqwest::Client {
@@ -56,7 +58,7 @@ impl Chat for OpenRouter {
         let auth = format!("Bearer {}", self.key.expose());
         async move {
             let resp = client()
-                .post(format!("{BASE}/chat/completions"))
+                .post(format!("{}/chat/completions", self.base))
                 .header("Authorization", auth)
                 .header("X-Title", "ribqa bot")
                 .header("X-OpenRouter-Title", "ribqa bot")
@@ -65,11 +67,12 @@ impl Chat for OpenRouter {
                 .await
                 .map_err(|_| "orUnavailable".to_string())?;
             let status = resp.status().as_u16();
-            let v: Value = resp.json().await.map_err(|_| "orBadResponse".to_string())?;
+            // The status first: an error reply may be an HTML page, and "bad
+            // response" would hide the real reason (a refused key, no credits).
             if !(200..300).contains(&status) {
                 return Err(status_code(status));
             }
-            Ok(v)
+            resp.json().await.map_err(|_| "orBadResponse".to_string())
         }
     }
 }
@@ -111,14 +114,11 @@ pub fn parse_models(body: &Value) -> Result<Vec<ModelInfo>, String> {
 }
 
 pub async fn fetch_models() -> Result<Vec<ModelInfo>, String> {
-    let v: Value = client()
-        .get(format!("{BASE}/models"))
-        .send()
-        .await
-        .map_err(|_| "orUnavailable".to_string())?
-        .json()
-        .await
-        .map_err(|_| "orBadResponse".to_string())?;
+    let resp = client().get(format!("{BASE}/models")).send().await.map_err(|_| "orUnavailable".to_string())?;
+    if !resp.status().is_success() {
+        return Err(status_code(resp.status().as_u16()));
+    }
+    let v: Value = resp.json().await.map_err(|_| "orBadResponse".to_string())?;
     parse_models(&v)
 }
 
@@ -276,6 +276,28 @@ mod tests {
 
     fn block_on<F: Future>(f: F) -> F::Output {
         tauri::async_runtime::block_on(f)
+    }
+
+    // A refused key behind a proxy: the reply is HTML, and its status still
+    // says what is wrong.
+    #[test]
+    fn an_error_status_wins_over_a_body_that_is_not_json() {
+        use std::io::{Read, Write};
+        let ask = |status: &'static str, body: &'static str| {
+            let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let base = format!("http://{}", server.local_addr().unwrap());
+            std::thread::spawn(move || {
+                let (mut s, _) = server.accept().unwrap();
+                let _ = s.read(&mut [0u8; 4096]);
+                let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            });
+            let key = ApiKey::parse(&format!("sk-or-{}", "x".repeat(24))).unwrap();
+            tauri::async_runtime::block_on(OpenRouter { key, base }.complete(json!({})))
+        };
+        assert_eq!(ask("401 Unauthorized", "<html>no</html>").unwrap_err(), "orKeyRejected");
+        assert_eq!(ask("502 Bad Gateway", "").unwrap_err(), "orHttp|502");
+        assert_eq!(ask("200 OK", "<html>").unwrap_err(), "orBadResponse");
+        assert_eq!(ask("200 OK", "{}").unwrap(), json!({}));
     }
 
     #[test]

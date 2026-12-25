@@ -6,11 +6,9 @@ import "./LensMark.css";
  * How the mark moves.
  * - "signature": the ring draws, the dot appears, then small dots around the
  *   ring pulse once in sequence (~1.2 s). Runs once per mount, never loops.
- * - "running": a slow, subtle pulse of the dot. Only while at least one bot
- *   is actually running; the caller decides that from real bot state.
  * - "static": no motion.
  */
-export type LensMarkAnimation = "signature" | "running" | "static";
+export type LensMarkAnimation = "signature" | "static";
 
 interface LensMarkProps {
   /** Rendered width and height in CSS px. */

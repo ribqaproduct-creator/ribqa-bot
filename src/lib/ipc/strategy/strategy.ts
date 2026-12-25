@@ -146,6 +146,13 @@ export interface OpenCycleView {
   fundingUnknown: boolean;
 }
 
+/**
+ * The open cycle's result now, after what it already paid and booked (entry
+ * fees, funding, a grid's closed steps): the figure `mtmPct` is a percent of.
+ * `unrealizedQuote` alone is only the price move of what is still held.
+ */
+export const openCycleNet = (c: Pick<OpenCycleView, "cashQuote" | "unrealizedQuote">): number => c.cashQuote + c.unrealizedQuote;
+
 export interface StrategyBotView {
   id: string;
   kind: StrategyKind;
@@ -806,11 +813,17 @@ export interface StrategyLiveView {
   staleStops?: number[];
   /** The symbol the mirror trades. */
   symbol?: string | null;
+  /** The bot's name, kind and side, a deleted bot's too. */
+  label?: { name: string; kind: StrategyKind; side: StrategySide } | null;
   lastSyncMs: number;
   /** Closed cycles' cash flow from real fills, before fees. */
   realizedGrossUsdt: number;
-  /** 0.05% taker estimate over every real fill. */
+  /** Commission over every real fill: Binance's own for settled cycles, the 0.05% taker estimate for the rest. */
   feesEstUsdt: number;
+  /** No part of `feesEstUsdt` is an estimate. */
+  feesReal?: boolean;
+  /** Funding received (+) or paid (-) over the settled cycles. */
+  fundingUsdt?: number;
   fills: number;
   /** Each mirrored cycle's real result, newest first (strategy_live.rs real_cycles; absent before 0.4.0). */
   cycles?: RealCycle[];
@@ -834,9 +847,14 @@ export interface RealCycle {
   lastFillMs: number;
   /** Cash flow before fees, USDT: the result once `closed`. */
   grossUsdt: number;
-  /** 0.05% taker estimate (the exchange's own fee is not read back). */
+  /** Binance's own commission when `feesReal`, else the 0.05% taker estimate. */
   feesEstUsdt: number;
-  /** grossUsdt - feesEstUsdt. */
+  feesReal?: boolean;
+  /** Settled, but part of the commission was charged in this asset (BNB): that part is an estimate. */
+  feeAsset?: string | null;
+  /** Funding received (+) or paid (-); null until the cycle is settled. */
+  fundingUsdt?: number | null;
+  /** grossUsdt - feesEstUsdt + fundingUsdt. */
   netUsdt: number;
   maxNotionalUsdt: number;
   fills: number;

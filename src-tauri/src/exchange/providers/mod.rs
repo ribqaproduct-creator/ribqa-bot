@@ -19,6 +19,7 @@
 mod binance_auth;
 pub mod binance_fills;
 pub mod binance_income;
+pub mod binance_brackets;
 pub(crate) mod binance_http;
 pub mod binance_sign;
 pub mod binance_parse;

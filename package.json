@@ -1,6 +1,6 @@
 {
   "name": "aleph-edge",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "ribqa bot: automated trading bots on your own computer (Tauri desktop)",
   "type": "module",
   "private": true,
@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
-    "@types/qrcode": "^1.5.6",
     "framer-motion": "^14.3.1",
     "i18next": "^26.7.2",
     "i18next-browser-languagedetector": "^8.0.2",
@@ -32,6 +31,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

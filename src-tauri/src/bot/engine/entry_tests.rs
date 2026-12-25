@@ -249,3 +249,12 @@ fn a_bot_takes_only_signals_for_its_own_market() {
     assert!(market_mismatch(BotKind::Pump, &s).is_none());
     assert!(market_mismatch(BotKind::Spot, &s).is_some());
 }
+
+// A pass that breaks off is said once per ten minutes, not every 4 seconds.
+#[test]
+fn a_failed_pass_is_said_now_and_then() {
+    use super::failed_pass_due;
+    assert!(failed_pass_due(0, 5));
+    assert!(!failed_pass_due(1_000, 5_000));
+    assert!(failed_pass_due(1_000, 601_000));
+}

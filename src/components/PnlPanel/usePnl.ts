@@ -22,6 +22,12 @@ export interface PnlController {
   /** The same stats per signal bot (same scope); null while loading. */
   byBot: BotStats[] | null;
   /**
+   * Live build: the per-bot stats of both scopes, so a Live bot's row shows
+   * its real result whatever scope History lists. Null while loading, absent
+   * in a build where every trade is simulated.
+   */
+  byBotScopes?: Record<PnlScope, BotStats[]> | null;
+  /**
    * True in a live build: stats are fetched per scope and never summed
    * across real and simulated money.
    */
@@ -47,6 +53,7 @@ export function usePnl(split: boolean | null): PnlController {
   const { t } = useTranslation();
   const [stats, setStats] = useState<PnlStats | null>(null);
   const [byBot, setByBot] = useState<BotStats[] | null>(null);
+  const [byBotScopes, setByBotScopes] = useState<Record<PnlScope, BotStats[]> | null>(null);
   const [scope, setScope] = useState<PnlScope>("simulated");
   const [trades, setTrades] = useState<TradeRecord[]>([]);
   const [exportedTo, setExportedTo] = useState<string | null>(null);
@@ -63,14 +70,19 @@ export function usePnl(split: boolean | null): PnlController {
     let timer: number | undefined;
     const statsCall = (): Promise<PnlStats | null> =>
       split === null ? Promise.resolve(null) : tradesStats(split ? scope === "real" : undefined);
-    const byBotCall = (): Promise<BotStats[] | null> =>
-      split === null ? Promise.resolve(null) : tradesStatsByBot(split ? scope === "real" : undefined);
+    const byBotCall = async (): Promise<{ shown: BotStats[] | null; scopes: Record<PnlScope, BotStats[]> | null }> => {
+      if (split === null) return { shown: null, scopes: null };
+      if (!split) return { shown: await tradesStatsByBot(undefined), scopes: null };
+      const [real, simulated] = await Promise.all([tradesStatsByBot(true), tradesStatsByBot(false)]);
+      return { shown: scope === "real" ? real : simulated, scopes: { real, simulated } };
+    };
     const tick = async () => {
       try {
         const [s, b, t] = await Promise.all([statsCall(), byBotCall(), tradesList(50)]);
         if (alive.current && live) {
           setStats(s);
-          setByBot(b);
+          setByBot(b.shown);
+          setByBotScopes(b.scopes);
           setTrades(t);
         }
       } catch {
@@ -103,5 +115,5 @@ export function usePnl(split: boolean | null): PnlController {
     }
   }, [t]);
 
-  return { stats, byBot, split: split === true, scope, setScope, trades, exportedTo, exportError, exportCsv };
+  return { stats, byBot, byBotScopes: split ? byBotScopes : undefined, split: split === true, scope, setScope, trades, exportedTo, exportError, exportCsv };
 }

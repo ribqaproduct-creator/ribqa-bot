@@ -311,3 +311,41 @@ fn the_view_names_the_gate_holding_new_cycles() {
     mgr.put_bot(b.clone());
     assert_eq!(mgr.view(&b.id).unwrap().held_by, None, "a removed bot leaves nothing behind");
 }
+
+// The drawdown stop is not stored with the cycle: without it a restart would
+// rest the real stop at the farther stop loss until the first new bar.
+#[test]
+fn a_restored_cycle_knows_its_drawdown_stop_at_once() {
+    let mut b = sample_bot();
+    b.cfg.max_drawdown_pct = Some(2.0);
+    let cyc = open_cycle(&b, 100.0);
+    assert_eq!(cyc.core.dd_floor, None);
+    let before = cyc.protective_stop();
+    let mgr = StrategyManager::new();
+    mgr.load(vec![b.clone()], vec![cyc], Vec::new(), Vec::new());
+    let stop = mgr.live_target(&b.id).unwrap().2.expect("a drawdown stop");
+    assert!(before.is_none_or(|p| stop > p), "nearer than the stop loss alone");
+    assert_eq!(mgr.live_stop_exit(&b.id), Some(super::model::ExitReason::Ddstop));
+}
+
+// A bot row that counts a closed cycle never reaches the disk before that
+// cycle does: the refused write goes first, in order, and is not repeated.
+#[test]
+fn refused_writes_wait_and_go_in_order() {
+    use super::engine::{write_in_order, OwnedTick};
+    let tick = |realized: f64, cycles: Vec<CycleState>| {
+        let mut bot = sample_bot();
+        bot.realized_quote = realized;
+        OwnedTick { bot, cycles, orders: Vec::new(), fills: Vec::new(), equity: Vec::new() }
+    };
+    let c = rusqlite::Connection::open_in_memory().unwrap();
+    let queue = [tick(5.0, vec![open_cycle(&sample_bot(), 100.0)]), tick(6.0, Vec::new())];
+    let (done, error) = write_in_order(&c, &queue, 1);
+    assert_eq!(done, 0, "no table yet: nothing was written");
+    assert!(error.is_some());
+    crate::store::strategy::migrate(&c).unwrap();
+    assert_eq!(write_in_order(&c, &queue, 1), (2, None));
+    let bots = crate::store::strategy::load_bots(&c).unwrap();
+    assert_eq!((bots.len(), bots[0].realized_quote), (1, 6.0));
+    assert_eq!(crate::store::strategy::load_open_cycles(&c).unwrap().len(), 1);
+}

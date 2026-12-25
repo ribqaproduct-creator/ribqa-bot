@@ -41,6 +41,15 @@ export function appHideToTray(): Promise<void> {
   return inTauri() ? invoke<void>("app_hide_to_tray") : Promise.resolve();
 }
 
+/**
+ * The question Rust asked for is on the screen. Without this answer Rust
+ * takes the UI for dead: the X hides the window by itself after 3 s, and the
+ * next Quit goes through without the warning.
+ */
+export function appPromptShown(prompt: "quit" | "close"): Promise<void> {
+  return inTauri() ? invoke<void>("app_prompt_shown", { prompt }) : Promise.resolve();
+}
+
 /** The tray menu in the UI's language. */
 export function appTrayLabels(open: string, quit: string): Promise<void> {
   return inTauri() ? invoke<void>("app_tray_labels", { open, quit }) : Promise.resolve();

@@ -60,15 +60,6 @@ export function TvMessageBuilder({ onCopy, copyLabel }: { onCopy: (text: string)
               ]}
             />
           )}
-          <Segmented
-            label={t(k("market"))}
-            value={f.market}
-            onChange={(market) => set({ market })}
-            options={[
-              { value: "futures", label: t("filters.market.futures") },
-              { value: "spot", label: t("filters.market.spot") },
-            ]}
-          />
         </div>
         {entry ? (
           <div className="ae-tvb__row">

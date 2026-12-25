@@ -10,7 +10,7 @@
  */
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeskContextProvider, type DeskContextValue } from "@/app/DeskProvider";
 import { deriveAlerts } from "@/app/alerts";
 import i18n from "@/i18n";
@@ -25,6 +25,16 @@ import { BotsPage } from "@/pages/Bots/BotsPage";
 import { StrategyBotDetail } from "@/pages/Bots/strategy/StrategyBotDetail";
 import { useStrategyLive } from "@/pages/Bots/strategy/useStrategyLive";
 import { PositionsPage } from "@/pages/Positions/PositionsPage";
+
+/** One closed simulated cycle for the Cycles tab: +8.73 at full size. */
+vi.mock("@/lib/ipc/strategy/strategy", async (orig) => ({
+  ...(await orig<typeof import("@/lib/ipc/strategy/strategy")>()),
+  strategyDetail: async () => null,
+  strategyStats: async () => null,
+  strategyCycles: async (id: string) => [
+    { botId: id, seq: 1, openedAt: Date.now() - 3_600_000, closedAt: Date.now() - 60_000, exitReason: "tp", anchorPrice: 100, sizeFactor: 1, avgEntry: 100, maxNotional: 800, soFilled: 0, gridClosingFills: null, realizedQuote: 9, feesQuote: 0.27, fundingQuote: 0, pnlPctBudget: 0.873, maxAdversePct: 0, fundingUnknown: false },
+  ],
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -206,6 +216,30 @@ describe("2. the bot's State panel and the bot list show the last closed cycle",
     expect(value.getAttribute("data-tone")).toBe("up");
   });
 
+  it("Cycles tab: a Live bot's simulated P&L is named so, its real result has its own column", async () => {
+    window.location.hash = "#/bots/sb_live?tab=cycles";
+    const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 4_000 });
+    try {
+      await mount(
+        <DeskContextProvider value={deskWith([liveBot], [])}>
+          <LiveViews views={[liveView([tpCycle])]} />
+          <StrategyBotDetail view={liveBot} />
+        </DeskContextProvider>,
+      );
+      await act(async () => new Promise((r) => setTimeout(r, 400)));
+    } finally {
+      if (cw) Object.defineProperty(HTMLElement.prototype, "clientWidth", cw);
+      else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+    const heads = [...host!.querySelectorAll("th")].map((h) => h.textContent);
+    expect(heads).toContain("P&L USDT (app's estimate)");
+    expect(heads).toContain("P&L USDT (real)");
+    expect(host!.textContent).toContain("+0.48");
+    expect(heads).not.toContain("P&L USDT");
+    expect(host!.querySelector("[data-testid=sim-note]")?.textContent).toContain("The app's estimate");
+  });
+
   it("State: a Paper bot's loss, with its share of the budget", async () => {
     window.location.hash = "#/bots/sb_paper";
     await mount(
@@ -278,7 +312,7 @@ describe("3. Positions: a closed cycle does not vanish silently", () => {
   it("the summary counts a Live cycle still syncing apart, with no money", () => {
     const s = closedToday([paperRow()], [liveView([tpCycle, { ...slCycle, closed: false }])], new Set(["sb_live"]), NOW);
     expect(s.paper).toEqual({ count: 1, net: 2 });
-    expect(s.live).toEqual({ count: 1, net: 0.48, pending: 1 });
+    expect(s.live).toEqual({ count: 1, net: 0.48, pending: 1, settled: false });
     // A row of a Live bot in the paper list is never counted as paper money.
     const mixed = closedToday([paperRow({ botId: "sb_live", seq: 1, pnlQuote: 8.73 })], [liveView([tpCycle])], new Set(["sb_live"]), NOW);
     expect(mixed.paper.count).toBe(0);
@@ -292,5 +326,13 @@ describe("4. the alert says what the day's closed cycles made", () => {
     expect(alert.count).toBe(3);
     expect(alert.detail).toContain("Paper cycles: 1, +2.00 USDT");
     expect(alert.detail).toMatch(/Live cycles: 2, [-−]0\.72 USDT \(real\), fees estimated/);
+  });
+
+  it("says estimated only while a cycle still is", () => {
+    const settled = { feesReal: true, fundingUsdt: -0.01 };
+    const views = (second: Partial<RealCycle>) => [liveView([{ ...tpCycle, ...settled }, { ...slCycle, ...second }])];
+    const detail = (v: StrategyLiveView[]) => deriveAlerts(deskWith([liveBot], []), t, null, NOW, v).find((a) => a.key === "cycleClosed")!.detail;
+    expect(detail(views(settled))).toContain("(real), after fees and funding");
+    expect(detail(views({}))).toContain("(real), fees estimated");
   });
 });

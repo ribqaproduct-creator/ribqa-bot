@@ -15,7 +15,7 @@ import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { StatusChip } from "@/components/ui/StatusChip/StatusChip";
 import { localeForLanguage } from "@/i18n";
 import { formatPnl, formatPrice, formatTableTime, NO_VALUE } from "@/lib/format";
-import { errorMessage } from "@/lib/ipc/bridge";
+import { rawError } from "@/lib/ipc/bridge";
 import {
   parseStrategyError,
   strategyArmLive,
@@ -100,7 +100,8 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
   };
 
   const fail = (e: unknown) => {
-    const raw = errorMessage(e, "liveExchangeCheckFailed");
+    // The code as Rust sent it: the fix link is chosen by it, the text is worded from it.
+    const raw = rawError(e, "liveExchangeCheckFailed");
     setError({ code: parseStrategyError(raw).code, text: strategyErrorText(t, raw) });
   };
 
@@ -192,7 +193,12 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
               : NO_VALUE,
           },
           { label: t("strategy.live.realized"), value: live ? `${usd(live.realizedGrossUsdt)} USDT` : NO_VALUE },
-          { label: t("strategy.live.fees"), value: live ? `${usd(-live.feesEstUsdt)} USDT` : NO_VALUE },
+          { label: t(live?.feesReal ? "strategy.live.feesReal" : "strategy.live.fees"), value: live ? `${usd(-live.feesEstUsdt)} USDT` : NO_VALUE },
+          {
+            label: t("strategy.live.funding"),
+            // Read per closed cycle: with none read yet there is no figure, not 0.
+            value: live?.fundingUsdt !== undefined && live.cycles?.some((c) => c.fundingUsdt != null) ? `${usd(live.fundingUsdt)} USDT` : NO_VALUE,
+          },
           { label: t("strategy.live.fills"), value: live ? String(live.fills) : NO_VALUE },
           { label: t("strategy.live.lastSync"), value: live && live.lastSyncMs > 0 ? formatTableTime(live.lastSyncMs, locale) : NO_VALUE },
         ]
@@ -204,8 +210,7 @@ export function StrategyLivePanel({ view, config }: { view: StrategyBotView; con
     try {
       setViews(await strategyEndPilot(view.id));
     } catch (e) {
-      const raw = errorMessage(e, "liveExchangeCheckFailed");
-      setError({ code: parseStrategyError(raw).code, text: strategyErrorText(t, raw) });
+      fail(e);
     } finally {
       setBusy(false);
     }

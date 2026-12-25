@@ -7,8 +7,8 @@
 //!   buys on the way, liquidation at the margin.
 //! - Crash replay: today's book through the real hourly paths of past crash
 //!   windows (`replay`).
-//! - What-if: the stress at BTC -20% before and after a candidate bot or
-//!   trade (`whatif`).
+//! - What-if: the stress at BTC -20% before and after a candidate bot
+//!   (`whatif`).
 //! - Concentration and BTC dependency, with threshold checks that alert in
 //!   the app and once per crossing on Telegram (`stress`, `alerts`).
 //!

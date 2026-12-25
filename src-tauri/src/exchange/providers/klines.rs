@@ -8,6 +8,8 @@
 use reqwest::{Client, RequestBuilder};
 use serde_json::Value;
 
+use super::binance_http;
+
 const SPOT_BASE: &str = "https://api.binance.com";
 pub const MAX_LIMIT: u16 = 500;
 
@@ -82,6 +84,12 @@ pub fn parse_klines(body: &Value, now_ms: u64) -> Result<Vec<Kline>, String> {
     Ok(out)
 }
 
+/// A public futures read as JSON, under the shared rate-limit hold.
+async fn futures_json(req: RequestBuilder) -> Result<Value, String> {
+    let body = binance_http::public_send(req).await.map_err(|e| binance_http::public_error(&e))?;
+    serde_json::from_str(&body).map_err(|e| e.to_string())
+}
+
 /// Closed 1m bars from `start_ms`.
 pub async fn fetch_closed_klines(
     client: &Client,
@@ -90,11 +98,13 @@ pub async fn fetch_closed_klines(
     start_ms: Option<u64>,
     now_ms: u64,
 ) -> Result<Vec<Kline>, String> {
-    let res = klines_request(client, futures, symbol, start_ms, MAX_LIMIT)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    let body: Value = res.json().await.map_err(|e| e.to_string())?;
+    let req = klines_request(client, futures, symbol, start_ms, MAX_LIMIT);
+    let body: Value = if futures {
+        futures_json(req).await?
+    } else {
+        // The spot host counts its own limit.
+        req.send().await.map_err(|e| e.to_string())?.json().await.map_err(|e| e.to_string())?
+    };
     let raw_len = body.as_array().map_or(0, Vec::len);
     let bars = parse_klines(&body, now_ms)?;
     Ok(drop_forming_tail(bars, raw_len, MAX_LIMIT, now_ms))
@@ -145,12 +155,7 @@ pub async fn fetch_funding(client: &Client, symbol: &str, start_ms: u64, end_ms:
 
 /// `fetch_funding` with a page size (the backtest pages long windows).
 pub async fn fetch_funding_limit(client: &Client, symbol: &str, start_ms: u64, end_ms: u64, limit: u16) -> Result<Vec<(u64, f64)>, String> {
-    let res = funding_request_limit(client, symbol, start_ms, end_ms, limit)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    let body: Value = res.json().await.map_err(|e| e.to_string())?;
-    parse_funding(&body)
+    parse_funding(&futures_json(funding_request_limit(client, symbol, start_ms, end_ms, limit)).await?)
 }
 
 #[cfg(test)]

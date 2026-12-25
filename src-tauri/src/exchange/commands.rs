@@ -36,13 +36,16 @@ pub async fn exchange_status(
 /// positions), read with the vaulted key. Binance-only today; the vault must be
 /// unlocked and hold a key for the exchange. The secret is read in-process and
 /// never leaves the device.
+///
+/// The Dashboard and Positions call this on a timer, so the read is quiet: it
+/// does not count as a use of the vault, which would keep it unlocked forever.
 #[tauri::command]
 pub async fn exchange_account(
     vault: State<'_, VaultManager>,
     exchange: State<'_, ExchangeManager>,
     exchange_id: String,
 ) -> Result<FuturesAccount, String> {
-    let cred = binance_credential(&vault, &exchange_id)?;
+    let cred = order_path(&exchange_id).and_then(|()| vault.credential_quiet(&exchange_id).ok_or_else(no_key))?;
     exchange
         .futures_account(&cred)
         .await
@@ -112,12 +115,20 @@ fn binance_credential(
     vault: &VaultManager,
     exchange_id: &str,
 ) -> Result<ExchangeCredential, String> {
-    if !super::has_order_path(exchange_id) {
-        return Err("exchangeBinanceOnly".to_string());
+    order_path(exchange_id)?;
+    vault.credential(exchange_id).ok_or_else(no_key)
+}
+
+fn order_path(exchange_id: &str) -> Result<(), String> {
+    if super::has_order_path(exchange_id) {
+        Ok(())
+    } else {
+        Err("exchangeBinanceOnly".to_string())
     }
-    vault
-        .credential(exchange_id)
-        .ok_or_else(|| "noVaultedKey".to_string())
+}
+
+fn no_key() -> String {
+    "noVaultedKey".to_string()
 }
 
 /// Maps a Binance call error to a stable code the UI localizes (`errors.*`);
@@ -137,6 +148,25 @@ fn explain(label: &str, e: BinanceKeyCheckError) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Dashboard and Positions poll the account and the open orders: a read that
+    // counted as a use kept the vault unlocked for good. The closes are the
+    // user's own action and do count.
+    #[test]
+    fn the_polled_reads_do_not_count_as_a_use_of_the_vault() {
+        let body = |src: &str, name: &str| {
+            let from = src.find(&format!("pub async fn {name}(")).unwrap();
+            let rest = &src[from..];
+            rest[..rest.find("\n}").unwrap()].to_string()
+        };
+        let here = include_str!("commands.rs").replace("\r\n", "\n");
+        let orders = include_str!("../bot/exchange_orders.rs").replace("\r\n", "\n");
+        for polled in [body(&here, "exchange_account"), body(&orders, "exchange_open_orders")] {
+            assert!(polled.contains("vault.credential_quiet("), "{polled}");
+            assert!(!polled.contains("binance_credential(") && !polled.contains("vault.credential("), "{polled}");
+        }
+        assert!(body(&here, "exchange_close_position").contains("binance_credential("));
+    }
 
     #[test]
     fn a_close_without_the_typed_word_is_refused() {

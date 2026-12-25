@@ -4,10 +4,12 @@ import { useDeskContext } from "@/app/DeskProvider";
 import { Link } from "@/app/router/router";
 import { Button } from "@/components/ui/Button/Button";
 import { LiveChip, PaperChip } from "@/components/ui/Chip/Chip";
+import { DraftRestored } from "@/components/ui/DraftRestored/DraftRestored";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
 import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatUsdt, NO_VALUE } from "@/lib/format";
+import { useFormDraft } from "@/lib/formDraft";
 import { botDefaultConfig, botMode, TV_LIMITS, tvPassphraseSet, type BotConfig, type TradeMode } from "@/lib/ipc/bot/bot";
 import { errorMessage } from "@/lib/ipc/bridge";
 import { liveWordKey, ordersOnTestnet, signalStartAction } from "@/lib/liveMode";
@@ -26,6 +28,9 @@ import "@/pages/Bots/strategy/StrategyForm.css";
 import "@/pages/Bots/bots.css";
 import { budgetFloor, configFromForm, formError, formFromConfig, marginPerPosition, type TvBotForm } from "./tvBotModel";
 import { formatDecimalInput } from "@/lib/decimal";
+
+/** A typed passphrase is a secret: it goes to Rust on save and is kept nowhere here. */
+const withoutPassphrase = (f: TvBotForm): TvBotForm => ({ ...f, passphraseAction: "keep", passphrase: "" });
 
 const TV_SETTINGS = "/settings?tab=tradingview";
 
@@ -54,10 +59,11 @@ export function TvBotPage() {
   // The stored bot (or the server's defaults for a new one) is the base;
   // re-seeded only when the stored bot itself changes.
   const cfgKey = JSON.stringify(cfg);
+  const draft = useFormDraft({ key: "tradingview", form, setForm, saved: formFromConfig(cfg, "binance"), strip: withoutPassphrase });
   useEffect(() => {
+    if (desk.loaded) draft.seed();
     if (cfg) {
       setBase(cfg);
-      setForm(formFromConfig(cfg, "binance"));
       setChosen(botMode(cfg));
       return;
     }
@@ -71,7 +77,14 @@ export function TvBotPage() {
     };
   }, [desk.loaded, cfgKey]);
 
-  const set = (patch: Partial<TvBotForm>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<TvBotForm>) => {
+    draft.touch();
+    setForm((f) => ({ ...f, ...patch }));
+  };
+  const saved = () => {
+    draft.forget();
+    setForm(withoutPassphrase);
+  };
   const invalid = (k: string) => (v: boolean) => setBad((b) => ({ ...b, [k]: v }));
   const formErr = formError(form, maxLeverage);
   // The budget one max-size alert needs (the alert guard's own rule).
@@ -105,7 +118,7 @@ export function TvBotPage() {
     setError(null);
     const err = await desk.configure(next);
     if (err) setError(err);
-    else set({ passphraseAction: "keep", passphrase: "" });
+    else saved();
   };
 
   /**
@@ -123,9 +136,9 @@ export function TvBotPage() {
       live.control.onStartLive(next);
       return "handled";
     }
-    const saved = await desk.configure(next);
-    if (saved) return saved;
-    set({ passphraseAction: "keep", passphrase: "" });
+    const refused = await desk.configure(next);
+    if (refused) return refused;
+    saved();
     return desk.start("tradingview");
   };
 
@@ -188,6 +201,7 @@ export function TvBotPage() {
         <ControlMessageLine botId="tradingview" />
       </div>
       {membership.view.authenticated ? null : <SignInLine>{t("settings.tv.signedOut")}</SignInLine>}
+      {draft.restored ? <DraftRestored onDiscard={draft.discard} /> : null}
       <ModePanel config={cfg} chosen={chosen} onChoose={setChosen} busy={desk.busy} live={live.control} />
       {live.dialog}
 

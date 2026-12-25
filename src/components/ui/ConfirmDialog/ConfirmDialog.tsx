@@ -44,7 +44,7 @@ interface ConfirmDialogProps {
  * A confirmation: the action runs only after the exact word is typed (or, for
  * a reversible step without `word`, after the confirm button is pressed).
  * Focus is trapped inside; Esc and the scrim cancel; focus returns to the
- * control that opened it.
+ * control that opened it. While `busy` neither Esc, the scrim nor Cancel closes it.
  */
 export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, live, danger, alternative, focusCancel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const { t } = useTranslation();
@@ -55,8 +55,12 @@ export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, liv
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<Element | null>(null);
-  const cancelRef = useRef(onCancel);
-  cancelRef.current = onCancel;
+  // While the action runs nothing closes the dialog: its answer lands here.
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
 
   useEffect(() => {
     if (!open) return;
@@ -68,8 +72,11 @@ export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, liv
         e.stopPropagation();
         cancelRef.current();
       } else if (e.key === "Tab" && boxRef.current) {
-        const items = boxRef.current.querySelectorAll<HTMLElement>("input, button:not([disabled])");
-        if (items.length === 0) return;
+        const items = boxRef.current.querySelectorAll<HTMLElement>("input, a[href], button:not([disabled])");
+        if (items.length === 0) {
+          e.preventDefault();
+          return;
+        }
         const first = items[0];
         const last = items[items.length - 1];
         if (e.shiftKey && document.activeElement === first) {
@@ -88,6 +95,11 @@ export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, liv
     };
   }, [open]);
 
+  // The pressed button is disabled while the action runs; focus stays inside.
+  useEffect(() => {
+    if (open && busy) boxRef.current?.focus();
+  }, [open, busy]);
+
   if (!open) return null;
   const matches = word === undefined || typed.trim() === word;
 
@@ -98,10 +110,12 @@ export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, liv
 
   return createPortal(
     <div className="ae-dialog">
-      <button type="button" className="ae-dialog__scrim" aria-label={t("states.cancel")} tabIndex={-1} onClick={onCancel} />
+      <button type="button" className="ae-dialog__scrim" aria-label={t("states.cancel")} tabIndex={-1} onClick={cancel} />
       <form
         ref={boxRef}
         className="ae-dialog__box"
+        tabIndex={-1}
+        aria-busy={busy || undefined}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -126,7 +140,7 @@ export function ConfirmDialog({ open, title, body, word, confirmLabel, busy, liv
           </label>
         ) : null}
         <div className="ae-dialog__actions">
-          <Button ref={cancelBtnRef} variant="secondary" size="sm" onClick={onCancel}>
+          <Button ref={cancelBtnRef} variant="secondary" size="sm" disabled={busy} onClick={cancel}>
             {cancelLabel ?? t("states.cancel")}
           </Button>
           {alternative ? (

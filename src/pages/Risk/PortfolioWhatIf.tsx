@@ -5,7 +5,6 @@ import { Chip } from "@/components/ui/Chip/Chip";
 import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatPnl, NO_VALUE } from "@/lib/format";
-import type { TradePreview } from "@/lib/ipc/bot/bot";
 import { errorMessage } from "@/lib/ipc/bridge";
 import type { PreviewDto, StrategyConfig } from "@/lib/ipc/strategy/strategy";
 import { riskviewWhatIf, type WhatIf, type WhatIfBrief, type WhatIfCandidate } from "@/lib/ipc/riskview/riskview";
@@ -13,28 +12,9 @@ import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { needsSignIn } from "@/lib/signIn";
 import { riskviewErrorText } from "@/lib/riskViewText";
 
-/** The New trade preview as a what-if candidate. */
-export function tradeCandidate(p: TradePreview): WhatIfCandidate {
-  return {
-    type: "trade",
-    trade: {
-      botKind: p.botKind,
-      symbol: p.symbol,
-      direction: p.direction,
-      entry: p.entry,
-      takeProfit: p.takeProfit,
-      stopLoss: p.stopLoss,
-      capital: p.capital,
-      notionalUsdt: p.notionalUsdt,
-      effectiveLeverage: p.effectiveLeverage,
-      leverage: p.leverage,
-    },
-  };
-}
-
 /** A DCA / Grid config at its preview's reference price, or null without a preview. */
 export function strategyCandidate(config: StrategyConfig, preview: PreviewDto | null): WhatIfCandidate | null {
-  return preview && preview.error === null && preview.referencePrice > 0 ? { type: "strategy", config, price: preview.referencePrice } : null;
+  return preview && preview.error === null && preview.referencePrice > 0 ? { config, price: preview.referencePrice } : null;
 }
 
 /** After the form's own preview settles: one more pause before asking Rust. */
@@ -42,7 +22,7 @@ const DEBOUNCE_MS = 400;
 
 /**
  * "Portfolio stress at BTC -20%: before X -> after Y" for a DCA / Grid bot
- * or a New trade about to start (riskview_whatif). The candidate joins the
+ * about to start (riskview_whatif). The candidate joins the
  * paper book with its worst case walked like every open exposure. Null
  * candidate (no preview yet): nothing is asked.
  */
@@ -88,7 +68,7 @@ export function PortfolioWhatIf({ candidate }: { candidate: WhatIfCandidate | nu
   const rows: Fact[] = result
     ? [
         {
-          label: t(candidate.type === "trade" ? "riskview.whatif.candidateTrade" : "riskview.whatif.candidate"),
+          label: t("riskview.whatif.candidate"),
           value: result.candidatePnl === null ? NO_VALUE : formatPnl(result.candidatePnl, locale).text,
           tone: result.candidatePnl !== null && result.candidatePnl < 0 ? "down" : undefined,
         },

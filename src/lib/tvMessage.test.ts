@@ -35,12 +35,11 @@ describe("TradingView message builder", () => {
     expect(build({ tp: "{{plot_0}}" }).error).toBe("levels");
   });
 
-  it("passphrase, custom id and spot are written as given", () => {
-    const json = build({ passphrase: "  pw1 ", id: "custom", customId: "trend-a", market: "spot" }).json!;
+  it("passphrase, and custom id are written as given", () => {
+    const json = build({ passphrase: "  pw1 ", id: "custom", customId: "trend-a" }).json!;
     expect(JSON.parse(json)).toEqual({
       action: "buy",
       symbol: "{{ticker}}",
-      bot: "spot",
       tp_pct: 3,
       sl_pct: 1.5,
       price: "{{close}}",
@@ -56,7 +55,6 @@ describe("TradingView message builder", () => {
     expect(build({ levels: "price", tp: "0" }).error).toBe("levels");
     expect(build({ size: "4" }).error).toBe("size");
     expect(build({ size: "lots" }).error).toBe("size");
-    expect(build({ market: "spot", action: "sell" }).error).toBe("spotShort");
     expect(build({ id: "custom", customId: "" }).error).toBe("customId");
     expect(build({ id: "custom", customId: 'a"b' }).error).toBe("customId");
     expect(build({ tp: "" }).json).toBeNull();

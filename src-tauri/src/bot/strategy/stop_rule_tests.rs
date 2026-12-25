@@ -198,3 +198,26 @@ fn the_owner_s_own_stop_inside_the_ladder_drops_the_safety_orders_like_rule_l() 
     let plan = stop_rule::plan(&lev).unwrap();
     assert_eq!((plan.source, plan.orders_after), ("leverage", 0));
 }
+
+// Thin coins have a higher maintenance margin than the simulation assumes:
+// Live is refused when Binance would liquidate before the stop, and the
+// answer names a leverage that works.
+#[test]
+fn live_is_refused_when_the_coin_liquidates_before_the_stop() {
+    let mut cfg = sample_bot().cfg;
+    cfg.side = Side::Long;
+    cfg.leverage = 10;
+    let StrategyParams::Dca(p) = &mut cfg.params else { panic!() };
+    (p.sl_pct, p.stop_margin_pct) = (Some(6.0), None);
+    assert_eq!(stop_rule::live_margin_refusal(&cfg, 0.005), None, "9.5% to liquidation");
+    // 10% margin, 5% maintenance: gone after 5.3%
+    let code = stop_rule::live_margin_refusal(&cfg, 0.05).unwrap();
+    assert_eq!(code, "liveStopPastLiquidation|10x|8x");
+    cfg.leverage = 8;
+    assert_eq!(stop_rule::live_margin_refusal(&cfg, 0.05), None);
+    // rule L keeps its stop well inside even then
+    cfg.leverage = 10;
+    let StrategyParams::Dca(p) = &mut cfg.params else { panic!() };
+    (p.sl_pct, p.stop_margin_pct) = (None, Some(20.0));
+    assert_eq!(stop_rule::live_margin_refusal(&cfg, 0.05), None);
+}

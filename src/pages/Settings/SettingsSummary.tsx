@@ -9,6 +9,7 @@ import { isTestnetBuild, openHelpLink, type AppInfo } from "@/lib/ipc/app/about"
 import type { LinkStateView } from "@/lib/ipc/link/link";
 import { idleDurationKey } from "@/lib/ipc/vault/vault";
 import { NO_VALUE } from "@/lib/format";
+import { useAction } from "@/lib/useAction";
 import type { TFunction } from "i18next";
 import "./SettingsPage.css";
 
@@ -83,6 +84,7 @@ export function SettingsSummary({ info, link }: { info: AppInfo | null; link: Li
 /** Where to get help: the in-app Guide and FAQ, the web user guide, support. */
 export function HelpPanel() {
   const { t } = useTranslation();
+  const help = useAction();
   return (
     <Panel title={t("settings.help.title")}>
       <ul className="ae-sethelp">
@@ -97,18 +99,19 @@ export function HelpPanel() {
           </Link>
         </li>
         <li>
-          <button type="button" className="ae-link ae-sethelp__ext" onClick={() => void openHelpLink("userGuide").catch(() => undefined)}>
+          <button type="button" className="ae-link ae-sethelp__ext" onClick={() => help.run(() => openHelpLink("userGuide"), t("states.linkFailed"))}>
             {t("settings.help.userGuide")}
             <Icon name="external" size={12} />
           </button>
         </li>
         <li>
-          <button type="button" className="ae-link ae-sethelp__ext" onClick={() => void openHelpLink("support").catch(() => undefined)}>
+          <button type="button" className="ae-link ae-sethelp__ext" onClick={() => help.run(() => openHelpLink("support"), t("states.linkFailed"))}>
             {t("settings.help.support")}
             <Icon name="external" size={12} />
           </button>
         </li>
       </ul>
+      {help.error}
     </Panel>
   );
 }

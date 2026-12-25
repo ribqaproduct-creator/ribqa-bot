@@ -103,7 +103,6 @@
     "creating": "Criando…",
     "unlock": "Desbloquear",
     "unlocking": "Desbloqueando…",
-    "idleTimeout": "{{minutes}} min ocioso",
     "lock": "Bloquear",
     "locking": "Bloqueando…",
     "keysTitle": "Chaves armazenadas",
@@ -289,7 +288,6 @@
     "dailyLossCapHint": "Teto do nível {{cap}}%"
   },
   "bots": {
-    "killSwitch": "Limite de perda diária atingido · todos os bots parados · reinicie após 00:00 UTC",
     "kind": {
       "futures": "Futuros",
       "spot": "Spot",
@@ -297,19 +295,12 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "capital": "Capital por posição (USDT)",
     "maxPositions": "Posições simultâneas máx.",
-    "leverage": "Alavancagem (máx. {{max}}x)",
-    "start": "Iniciar",
-    "stop": "Parar",
-    "openPositions": "Posições abertas",
-    "noPositions": "Nenhuma posição aberta.",
-    "skips": "Operações puladas",
     "noSkips": "Nada pulado ainda.",
     "manualBadge": "Manual",
     "manualBadgeTooltip": "Aberta à mão pelo Execute · filtros do bot ignorados, limites de risco mantidos",
     "ownTradeBadge": "Própria",
-    "ownTradeBadgeTooltip": "Nova operação · seu take profit e stop · simulada",
+    "ownTradeBadgeTooltip": "Seu take profit e stop · simulada",
     "skipReasons": {
       "spotLongOnly": "Spot só opera comprado: sem venda a descoberto",
       "belowConfidence": "Abaixo do filtro de pontuação ribqa.com ({{detail}})",
@@ -375,7 +366,6 @@
       "liveLeverageRejected": "Ignorado: a corretora recusou a alavancagem para este símbolo.",
       "liveMarginTypeRejected": "Ignorado: a corretora não mudou este símbolo para margem isolada (há ordem ou posição aberta nele).",
       "liveSymbolNotTrading": "Ignorado: este símbolo não está aberto para negociação no mercado futuro da corretora.",
-      "liveOwnEntryAdopted": "Uma entrada que parecia ter falhado foi executada na corretora; agora é acompanhada com o stop.",
       "liveOwnEntryFlattened": "Uma entrada que parecia ter falhado foi executada na corretora e não pôde ser protegida como planejado; foi fechada a mercado.",
       "signalOtherMarket": "Publicado para o mercado {{detail}} · não é o mercado deste bot",
       "botNotResumed": "Não retomou após reiniciar",
@@ -386,11 +376,11 @@
       "settledPositionDropped": "Já fechada no Histórico · a linha aberta que sobrou foi removida na inicialização",
       "belowExchangeMinimum": "A ordem seria de {{detail}} USDT, abaixo do mínimo da corretora de 5 USDT",
       "manualOpened": "Aberta à mão pelo Execute · simulado",
-      "userTradeOpened": "Nova operação aberta · seus níveis · simulada",
       "liveDisarmedStopped": "Bot real parado e desarmado: o tamanho mudou. Inicie de novo com LIVE",
       "liveBotMapped": "Mantido como bot real: operou com dinheiro real na versão LIVE. Aguarda parado por LIVE",
       "liveRowOnPaperBot": "Registro de posição real num bot simulado, fora do livro",
       "telegramSettingsUnreadable": "Ajustes do Telegram ilegíveis: cópia guardada, Telegram desligado até configurar de novo",
+      "tvStateUnreadable": "Estado dos alertas do TradingView ilegível: cópia guardada, alertas desligados até você ligar de novo",
       "tvAlertOpened": "Alerta do TradingView aberto",
       "tvLateFillAdopted": "Alerta do TradingView: uma execução tardia foi encontrada e protegida",
       "liveLevelsAfterFill": "A execução tornou os níveis do alerta inutilizáveis · posição fechada",
@@ -420,81 +410,23 @@
       "tvLivePassphraseRenew": "O bot do TradingView está configurado para dinheiro real, mas a senha da mensagem foi salva antes de o app verificar o tamanho: fica desarmado até você definir uma com pelo menos 12 caracteres nas configurações dele.",
       "tvLiveNeedsPassphrase": "O bot do TradingView está configurado para dinheiro real, mas não tem senha da mensagem: fica desarmado até você definir uma.",
       "liveVenueAccountRefused": "Ignorado: a conta da corretora não aceita as ordens deste app (modo da conta, nível de verificação ou região). Corrija no site da corretora.",
-      "marketDataSignIn": "Sem dados de funding ou do livro de ofertas · entre no ribqa.com"
+      "marketDataSignIn": "Sem dados de funding ou do livro de ofertas · entre no ribqa.com",
+      "enginePassFailed": "Uma rodada do motor de bots foi interrompida. A próxima roda em alguns segundos; os stops na corretora continuam lá."
     },
     "exchange": "Corretora",
-    "direction": "Direção",
-    "dir": {
-      "all": "Todas",
-      "long": "Long",
-      "short": "Short"
-    },
-    "symbolWhitelist": "Símbolos permitidos",
-    "symbolWhitelistHint": "Separe por vírgula. Vazio = todos os símbolos.",
-    "comboWhitelist": "Setups que este bot pode operar",
-    "engineWhitelist": "Motores permitidos",
-    "engineWhitelistHint": "Ids de motor principal separados por vírgula. Vazio = todos.",
-    "maxLossPct": "Perda máx. por posição (%)",
-    "maxLossPctHint": "% do capital do bot por posição, com alavancagem e taxas · vazio = desativado",
-    "btcBreak": "Pausa de longs ativa · novos longs esperam · shorts continuam",
-    "comboLoadFailed": "Não foi possível carregar o catálogo de setups. Verifique a conexão e reabra este painel.",
-    "comboLive": "Publicado",
-    "comboBacktest": "Backtest",
-    "comboOfN": "de {{n}}",
-    "comboNoSample": "ainda sem amostra",
-    "comboRecordCaution": "Backtest e registro publicado lado a lado · se divergirem, não confie em nenhum sozinho",
-    "comboStatus": {
-      "best": "melhor",
-      "candidate": "candidato",
-      "disabled": "desativado"
-    },
     "position": {
-      "breakevenBadge": "BE",
-      "breakevenTooltip": "Stop na entrada · sem mais perda a partir daqui",
-      "partial": "parcial {{pct}}% @ {{price}}",
-      "horizonLeft": "{{time}} para o horizonte",
-      "horizonTooltip": "Tempo restante até a janela de permanência terminar e o bot fechar a posição a mercado.",
-      "sizingLineRisk": "Risco {{pct}}% · {{amount}} USDT nocional · {{leverage}}× efetivo",
-      "sizingLineFixed": "Tamanho fixo · {{amount}} USDT nocional · {{leverage}}× efetivo",
-      "riskCappedBadge": "Limitado",
       "riskCappedTooltip": "Tamanho limitado pelo teto de alavancagem · risco real abaixo do % declarado",
-      "stopAtBreakevenBadge": "Stop da corretora @ BE",
       "stopAtBreakevenTooltip": "Stop loss da corretora no preço de entrada · sem mais perda real a partir daqui",
       "target": "Alvo {{target}}",
-      "fallback": "{{from}} → {{to}}",
-      "fallbackTooltip": "O sinal não tinha {{from}}; foi usado o alvo mais alto dele.",
-      "horizonExit": "Fecha no horizonte se o alvo não for atingido"
+      "fallback": "{{from}} → {{to}}"
     },
     "actionFailed": "A ação falhou. Tente novamente.",
     "defaultsFailed": "Não foi possível carregar as configurações padrão do bot.",
-    "leverageCapLabel": "Alavancagem máx. (teto {{max}}x)",
-    "leverageCapHint": "Teto, não tamanho · o dimensionamento por risco pode usar menos",
     "sizing": {
-      "title": "Dimensionamento da posição",
-      "risk": "Risco por operação",
-      "fixed": "Tamanho fixo",
-      "riskPct": "Risco por operação (%)",
-      "riskPctHint": "% do capital perdido se o stop for atingido ({{min}}–{{max}}).",
-      "exampleTitle": "Exemplo prático",
-      "cappedNote": "limitado pela alavancagem máx. · risco real abaixo do % declarado",
-      "riskPctOutOfRange": "Informe um valor entre {{min}} e {{max}}. O bot não inicia fora dessa faixa."
+      "cappedNote": "limitado pela alavancagem máx. · risco real abaixo do % declarado"
     },
     "tp": {
-      "title": "Take profit",
-      "custom": "Personalizado",
-      "customPct": "Alvo personalizado (%)",
-      "customOutOfRange": "Informe um valor entre {{min}} e {{max}}.",
-      "fartherWarning": "Um alvo mais distante reduz a chance de atingi-lo.",
-      "sourceAverage": "Distâncias: média de 14 dias medida em {{date}}",
-      "overrides": "Alvo por moeda",
-      "symbol": "Símbolo",
-      "add": "Adicionar",
-      "remove": "Remover {{symbol}}",
-      "errFormat": "Símbolo inválido",
-      "errDuplicate": "Já está na lista",
-      "errNotInWhitelist": "Não está na lista de símbolos deste bot",
-      "searchPlaceholder": "Busque uma moeda, ex. SOL",
-      "errNotListed": "Não negociado nesta corretora"
+      "custom": "Personalizado"
     },
     "live": {
       "switchOff": "Mudar para Simulado",
@@ -513,14 +445,6 @@
       "btc_extreme_move_down": "Queda extrema do BTC"
     },
     "exchangeLocked": "A corretora não pode mudar enquanto este bot opera com dinheiro real ou mantém posições reais.",
-    "capitalCapHint": "Teto por posição no seu nível de risco: {{cap}}",
-    "capitalAboveCap": "Acima do teto de {{cap}} por posição. Reduza-o, ou aumente o saldo ou o nível de risco em Risco e segurança.",
-    "maxLoss": {
-      "fixed": "fecha num movimento de preço de {{move}} contra a posição",
-      "immediate": "com {{leverage}}x, só as taxas já o atingem: fecha logo após a entrada",
-      "riskInert": "sem efeito: o stop fecha antes, em cerca de −{{risk}}% do capital",
-      "riskActive": "fecha em cerca de {{share}} do caminho até o stop"
-    },
     "minimumOrder": {
       "line": "{{count}} sinal(is) recusado(s): a ordem seria de {{order}} USDT em {{symbol}} (o mais recente), abaixo do mínimo da corretora de {{min}} USDT.",
       "fix": "Aumente o capital do bot ou o risco por operação para que a ordem alcance o mínimo."
@@ -571,7 +495,6 @@
       "keyResetBookClose": "O cofre foi redefinido depois que esta posição abriu. Nada foi enviado à corretora e não há preço de saída conhecido, então o resultado é registrado como 0"
     },
     "exportFailed": "Falha ao exportar. Tente novamente.",
-    "accountScale": "{{usdt}} na conta",
     "accountScaleTooltip": "PnL líquido em USDT no seu tamanho de posição · escala da conta, não o valor sem alavancagem do registro",
     "fill": "executado {{entry}} → {{exit}}",
     "commission": "taxa {{amount}} USDT",
@@ -697,7 +620,6 @@
       "noKey": "Nenhuma chave de corretora salva",
       "real": "Posições reais abertas na corretora",
       "live": "Um bot opera com dinheiro real",
-      "running": "Em execução {{count}}",
       "open": "Abertas {{count}}",
       "runningOf": "{{running}} de {{total}} bots rodando"
     },
@@ -728,7 +650,10 @@
     "asOf": "Em",
     "cancel": "Cancelar",
     "typeToConfirm": "Digite {{word}} para confirmar",
-    "tooFew": "n={{n}}, poucos para avaliar"
+    "linkFailed": "Não foi possível abrir a página. Verifique o navegador padrão.",
+    "folderFailed": "Não foi possível abrir a pasta.",
+    "draftRestored": "Suas alterações não salvas foram recuperadas.",
+    "draftDiscard": "Descartar"
   },
   "filters": {
     "search": "Buscar",
@@ -744,8 +669,6 @@
     "mode": "Modo",
     "exchange": "Corretora",
     "direction": "Direção",
-    "timeframe": "Tempo gráfico",
-    "age": "Idade",
     "bot": "Bot",
     "range": "Período",
     "todayUtc": "Hoje (UTC)",
@@ -802,7 +725,7 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "selectAll": "Selecionar todos os bots",
+    "selectAll": "Selecionar tudo",
     "selectRow": "Selecionar {{name}}",
     "allPairs": "Todos os pares",
     "blocked": {
@@ -893,7 +816,7 @@
     "yoursLive": "{{n}} LIVE",
     "evidence": "Resultado testado",
     "evidenceNone": "Nenhum preset deste tipo passou no primeiro teste. Todos são experimentais.",
-    "evidenceInfo": "Simulação histórica com taxas, julgada uma vez em dados reservados. A faixa é o intervalo de confiança de 95% da média por bot-mês. Não é previsão; a página Presets lista as verificações de cada um.",
+    "evidenceInfo": "Simulação histórica com taxas, julgada uma vez em dados reservados. A faixa é o intervalo de confiança de 95% da média por bot por mês. Não é previsão; a página Presets lista as verificações de cada um.",
     "realMoney": "Dinheiro real",
     "realFutures": "Futuros na {{venues}}",
     "fromTemplate": "De um preset",
@@ -961,7 +884,7 @@
       "capitalInUse": "Capital em uso",
       "split": "TV/Pine {{signal}} · DCA/Grid {{strategy}}, após taxas",
       "openPnl": "PnL aberto agora",
-      "splitInfo": "TV/Pine: posições de TradingView, Pine e Nova operação, mais os resultados de qualquer bot Futuros, Spot ou Pump encerrado. DCA/Grid: os ciclos dos bots DCA e Grid."
+      "splitInfo": "TV/Pine: posições de TradingView e Pine, mais os resultados de qualquer bot Futuros, Spot ou Pump encerrado. DCA/Grid: os ciclos dos bots DCA e Grid."
     },
     "afterFees": "{{scope}}, após taxas",
     "noTradesToday": "Nenhuma operação hoje",
@@ -982,40 +905,15 @@
     "cyclesDone": "Ciclos fechados: {{count}}",
     "col": {
       "open": "Aberto",
-      "openTip": "TradingView, Pine e Nova operação: posições abertas. DCA/Grid: o ciclo aberto.",
+      "openTip": "TradingView e Pine: posições abertas. DCA/Grid: o ciclo aberto.",
       "openPnl": "PnL aberto",
       "openPnlTip": "O que fechar tudo o que está aberto registraria ao último preço, taxas incluídas.",
       "realized": "Realizado",
       "realizedTip": "Operações ou ciclos fechados, após taxas, desde o início.",
       "totalTip": "Realizado mais PnL aberto: onde o bot está agora.",
       "record": "Resultados",
-      "recordTip": "TradingView, Pine e Nova operação: operações fechadas no alvo (ganhas) e no stop (perdidas). DCA/Grid: ciclos fechados.",
+      "recordTip": "TradingView e Pine: operações fechadas no alvo (ganhas) e no stop (perdidas). DCA/Grid: ciclos fechados.",
       "totalClosedOpen": "Total (fechado + aberto)"
-    }
-  },
-  "signalsPage": {
-    "take": {
-      "line": "Filtros do bot ignorados · limites de risco mantidos · dinheiro real não passa pelo Execute",
-      "pricing": "Cotando…",
-      "fill": "Entrada agora",
-      "rr": "R:R",
-      "rrValue": "{{fill}} na entrada · {{published}} publicado",
-      "size": "Tamanho",
-      "sizeValue": "{{amount}} · {{leverage}}x",
-      "lossAtStop": "Perda no stop {{price}}",
-      "gainAtTarget": "Ganho no {{target}} {{price}}",
-      "fees": "Taxas",
-      "rrLow": "O preço já andou · a maior parte do ganho já foi",
-      "open": "Abrir posição",
-      "opening": "Abrindo…",
-      "opened": "Aberta · {{symbol}} a {{price}} · simulado",
-      "botPage": "Bot {{bot}}",
-      "refusal": {
-        "manualTakePaperOnly": "Este bot opera com dinheiro real · Execute só abre posições simuladas",
-        "marketHeld": "Este bot já tem posição neste símbolo",
-        "stopPassed": "O preço já passou do stop",
-        "targetPassedBeforeEntry": "O preço já passou do alvo ({{detail}}) antes da entrada"
-      }
     }
   },
   "backtest": {
@@ -1246,53 +1144,6 @@
       "rangeTip": "Onde o preço está entre o stop (esquerda) e o alvo (direita). A marca é a entrada.",
       "rangeLabel": "Preço a {{pct}}% do caminho do stop ao alvo"
     },
-    "newTrade": {
-      "button": "Nova operação",
-      "title": "Nova operação",
-      "previewTitle": "{{symbol}} · {{side}} · bot {{bot}}",
-      "close": "Fechar",
-      "bot": "Bot",
-      "notSaved": "Não salvo",
-      "symbol": "Par",
-      "side": "Lado",
-      "size": "Tamanho",
-      "sizeBot": "Tamanho do bot",
-      "notional": "Nocional (USDT)",
-      "takeProfit": "Preço de take profit",
-      "stopLoss": "Preço de stop loss",
-      "incomplete": "Informe par, take profit e stop loss",
-      "fill": "Execução agora",
-      "qty": "Quantidade",
-      "notionalFigure": "Nocional",
-      "margin": "Margem",
-      "lossAtStop": "Perda no stop {{price}}",
-      "riskValue": "{{amount}} · {{pct}} do capital do bot",
-      "gainAtTarget": "Ganho no take profit {{price}}",
-      "rewardRisk": "Retorno:risco",
-      "liquidation": "Liquidação a {{leverage}}x",
-      "fees": "Taxas, abertura + fechamento",
-      "exitLine": "Sai no take profit ou no stop · sem limite de tempo",
-      "open": "Abrir operação simulada",
-      "opened": "Aberta · {{symbol}} a {{price}} · simulada",
-      "refusal": {
-        "manualTakePaperOnly": "É um bot real: escolha Real para uma operação real",
-        "botNotConfigured": "Salve primeiro as configurações deste bot",
-        "marketHeld": "Este bot já tem uma posição neste par",
-        "stopPassed": "O preço passou do stop",
-        "targetPassedBeforeEntry": "O preço passou do take profit",
-        "tradeBotKind": "Nova operação abre no bot de Futuros ou no de Spot",
-        "tradeSymbolInvalid": "O par deve ser um par USDT, ex. BTCUSDT",
-        "tradeSymbolNotListed": "Par não listado no mercado desta corretora",
-        "tradeLevelsInvalid": "Take profit e stop loss devem ser preços acima de 0",
-        "tradeSizeInvalid": "O tamanho deve ser maior que 0 USDT",
-        "tradeTargetWrongSide": "Take profit do lado errado do preço atual",
-        "tradeStopWrongSide": "Stop loss do lado errado do preço atual",
-        "tradeStopInsideFees": "Stop mais perto que as duas taxas · precisa de mais de {{detail}}",
-        "tradeTargetInsideFees": "Take profit mais perto que as duas taxas · precisa de mais de {{detail}}",
-        "tradeBotIsPaper": "O bot de Futuros é simulado: torne-o Real primeiro"
-      },
-      "notionalMin": "Mínimo {{min}} USDT (mínimo da Binance)"
-    },
     "liveBotPositions": "Posições dos bots na corretora",
     "noLiveBot": "Nenhum bot tem posição real",
     "noOpen": "Nenhuma posição aberta",
@@ -1327,7 +1178,24 @@
       "note": "Somente leitura, da corretora. Bot: o bot cujo ID de stop ou take profit salvo coincide.",
       "binanceOnly": "A lista de ordens é lida só da Binance."
     },
-    "liveCyclesApart": "Bots DCA e Grid reais não entram nestes totais: as posições deles na corretora estão na aba Corretora."
+    "liveCyclesApart": "Bots DCA e Grid reais não entram nestes totais: as posições deles na corretora estão na aba Corretora.",
+    "tradeRefusal": {
+      "manualTakePaperOnly": "Este bot é real: não aceita entradas simuladas",
+      "botNotConfigured": "Salve primeiro as configurações deste bot",
+      "marketHeld": "Este bot já tem uma posição neste par",
+      "stopPassed": "O preço passou do stop",
+      "targetPassedBeforeEntry": "O preço passou do take profit",
+      "tradeBotKind": "Este bot não abre posições",
+      "tradeSymbolInvalid": "O par deve ser um par USDT, ex. BTCUSDT",
+      "tradeSymbolNotListed": "Par não listado no mercado desta corretora",
+      "tradeLevelsInvalid": "Take profit e stop loss devem ser preços acima de 0",
+      "tradeSizeInvalid": "O tamanho deve ser maior que 0 USDT",
+      "tradeTargetWrongSide": "Take profit do lado errado do preço atual",
+      "tradeStopWrongSide": "Stop loss do lado errado do preço atual",
+      "tradeStopInsideFees": "Stop mais perto que as duas taxas · precisa de mais de {{detail}}",
+      "tradeTargetInsideFees": "Take profit mais perto que as duas taxas · precisa de mais de {{detail}}",
+      "tradeBotIsPaper": "Este bot é simulado"
+    }
   },
   "history": {
     "byBot": "Por bot",
@@ -1338,13 +1206,18 @@
       "title": "Ciclos DCA/Grid",
       "deleted": "Excluído",
       "none": "Nenhum ciclo fechado ainda.",
-      "netNote": "Após taxas e funding, incluindo bots excluídos"
+      "netNote": "Após taxas e funding, incluindo bots excluídos",
+      "titleReal": "Ciclos DCA/Grid, dinheiro real",
+      "netNoteReal": "Execuções reais, após taxas e funding. Se a Binance ainda não informou um ciclo, as taxas são estimadas.",
+      "netNoteListed": "Apenas os ciclos listados, após taxas e funding",
+      "pending": "Sincronizando",
+      "pendingNote": "Ainda fora do total: {{count}}"
     },
     "bySymbol": "Por símbolo",
     "selection": "Seleção",
     "shown": "Operações",
     "shownOf": "{{shown}} de {{total}}",
-    "period": "Período",
+    "period": "Período (UTC)",
     "longShort": "Long / short",
     "gainsLosses": "Ganhos / perdas",
     "streaks": "Sequências",
@@ -1378,15 +1251,12 @@
     "keys": "Chaves",
     "autoLock": "Bloqueio automático após",
     "storageFact": "Criptografado · local",
-    "connectivity": "Conectividade",
     "testConnection": "Testar conexão",
     "probeOk": "OK",
     "probeFail": "Falhou",
     "noKeyProbe": "Adicione uma chave para testar uma corretora.",
-    "endpoints": "Endpoints",
     "production": "Produção",
     "binanceOrders": "Ordens da Binance",
-    "apiBase": "API",
     "noKeys": "Bots simulados não precisam",
     "dangerZone": "Zona de perigo",
     "resetVault": "Redefinir cofre",
@@ -1419,8 +1289,6 @@
       "fr": "Limite de funding",
       "depth": "Fatia da profundidade"
     },
-    "dailyStop": "Stop diário",
-    "available": "Disponível",
     "killSwitch": {
       "title": "Stop diário",
       "ok": "OK",
@@ -1430,14 +1298,18 @@
       "limit": "Limite",
       "meter": "Perda diária usada rumo ao stop",
       "resets": "Reinício liberado após 00:00 UTC.",
-      "scope": "Conta as perdas realizadas · posições abertas excluídas"
+      "scope": "Conta as perdas realizadas · posições abertas excluídas",
+      "judges": {
+        "real": "Conta as operações reais, em relação ao saldo da carteira.",
+        "simulated": "Conta as operações simuladas: nenhum bot real está rodando e nenhuma posição real está aberta."
+      }
     },
     "regime": {
       "title": "Pausa de longs",
       "effect": {
         "normal": "Inativa: nenhuma entrada em espera.",
         "break": "Ativa: o ribqa.com retém novas entradas long; os shorts continuam.",
-        "unknown": "Ainda sem leitura. Até haver uma, TradingView, Pine e Nova operação não abrem entradas."
+        "unknown": "Ainda sem leitura. Até haver uma, TradingView e Pine não abrem entradas."
       }
     },
     "live": {
@@ -1446,7 +1318,6 @@
       "turnOff": "Desligar LIVE",
       "onWhere": "LIVE liga/desliga por bot:"
     },
-    "yes": "Sim",
     "no": "Não",
     "emergency": {
       "stopAll": "Parar todos os bots ({{count}} rodando)",
@@ -1457,8 +1328,8 @@
     "remote": "Controle remoto pelo celular",
     "scope": {
       "leverageAll": "Alavancagem máx. (todos os bots)",
-      "positionsPerBot": "Máx. posições abertas por bot (TradingView, Pine, Nova operação)",
-      "dailyStopPositions": "Stop diário (TradingView, Pine, Nova operação)",
+      "positionsPerBot": "Máx. posições abertas por bot (TradingView, Pine)",
+      "dailyStopPositions": "Stop diário (TradingView, Pine)",
       "strategyBudget": "Teto de orçamento DCA/Grid",
       "strategyBreaker": "Disjuntor DCA/Grid"
     },
@@ -1486,7 +1357,8 @@
       "strategyBudget": "Orçamento DCA/Grid usado",
       "budgetNote": "Teto {{cap}} · {{free}} livre",
       "breakerLeft": "Restante até o disjuntor",
-      "breakerNote": "Disjuntor em {{limit}} · bots: {{bots}}"
+      "breakerNote": "Disjuntor em {{limit}} · bots: {{bots}}",
+      "dailyLeftScoped": "Restante até o stop diário ({{scope}})"
     },
     "open": {
       "stop": "Stop",
@@ -1495,7 +1367,9 @@
       "distanceTip": "Distância do último preço até o stop, em % do preço.",
       "atStop": "No stop",
       "atStopTip": "O que a execução do stop registraria, taxas incluídas: o mesmo cálculo de uma operação fechada."
-    }
+    },
+    "dailyStopFailed": "Não foi possível ler o stop diário. Tentando de novo.",
+    "walletPending": "Aguardando o saldo da carteira"
   },
   "settings": {
     "tabs": {
@@ -1546,7 +1420,6 @@
     "motionOs": "Seu sistema está configurado para reduzir movimento, então o app fica parado seja qual for a escolha aqui.",
     "inAppAlerts": "Alertas no app",
     "storageBlocked": "As preferências não serão lembradas (armazenamento bloqueado).",
-    "version": "Versão",
     "relay": "Relay",
     "deskId": "ID do desktop",
     "sectionsLabel": "Seções das configurações",
@@ -1700,7 +1573,11 @@
       "copyFailed": "Não foi possível copiar. Selecione o código e copie.",
       "openWithCode": "Abrir no Telegram com o código",
       "lede_mac": "Envia os eventos dos bots deste computador para um chat do Telegram pelo seu próprio bot, também com a janela fechada na barra de menus. As mensagens são em inglês e indicam Paper (simulado) ou LIVE.",
-      "officialLede_mac": "Envia os eventos dos bots deste computador para um chat do Telegram via {{bot}}, também com a janela fechada na barra de menus. Não precisa de token de bot. As mensagens são em inglês e indicam Paper (simulado) ou LIVE."
+      "officialLede_mac": "Envia os eventos dos bots deste computador para um chat do Telegram via {{bot}}, também com a janela fechada na barra de menus. Não precisa de token de bot. As mensagens são em inglês e indicam Paper (simulado) ou LIVE.",
+      "removeTitle": "Remover o bot do Telegram?",
+      "removeBody": "Os alertas por este bot param. Para usá-lo de novo, você precisa do token.",
+      "disconnectTitle": "Desconectar o Telegram?",
+      "disconnectBody": "Os avisos no Telegram param até você conectar de novo."
     },
     "devices": {
       "canTitle": "O que um celular pareado pode fazer",
@@ -1769,7 +1646,8 @@
         "market": "Pedidos de dados de mercado para verificações de bots e backtests: funding, profundidade do livro de ofertas, candles",
         "none": "Nenhuma chave ou saldo seu, e nenhuma posição ou operação fora desses avisos do Telegram",
         "telegram": "Avisos do Telegram, se você vincular o bot de Telegram do ribqa.com",
-        "publicData": "Pedidos de páginas públicas de mercado e do status do serviço"
+        "publicData": "Pedidos de páginas públicas de mercado e do status do serviço",
+        "reports": "Relatos de problemas, só quando você clica em Enviar: o texto que a janela mostra"
       },
       "exchanges": {
         "title": "Enviado às corretoras",
@@ -1809,13 +1687,14 @@
       "listFailed": "Não foi possível ler a pasta de backups.",
       "failed": "O backup falhou.",
       "fileTitle": "Arquivo de configurações dos bots",
-      "fileHolds": "As configurações dos bots de sinais e de cada bot DCA / Grid em um único arquivo JSON. Sem chaves de API, cofre, token do Telegram ou histórico de operações.",
-      "importRule": "Importar adiciona cada bot DCA / Grid como um novo bot parado. As configurações de bots de sinais do arquivo não são importadas, porque os sinais foram encerrados. Tudo o que é importado fica simulado; o modo Real nunca é ativado.",
+      "fileHolds": "As configurações de cada bot DCA / Grid em um único arquivo JSON. Os bots de TradingView e Pine não estão incluídos. Sem chaves de API, cofre, token do Telegram ou histórico de operações.",
+      "importRule": "Importar adiciona cada bot DCA / Grid como um novo bot parado. Tudo o que é importado fica simulado; o modo Real nunca é ativado.",
       "export": "Exportar configurações",
       "exporting": "Exportando…",
       "import": "Importar configurações",
       "importing": "Importando…",
       "exported": "Salvo em {{path}}",
+      "exportSkipped": "Fora do arquivo porque as configurações salvas não puderam ser lidas: {{bots}}",
       "exportFailed": "A exportação falhou.",
       "importFailed": "A importação falhou.",
       "importResult": "Resultado da importação",
@@ -1977,7 +1856,6 @@
         "manual": "Manual",
         "strategy": "Estratégia",
         "action": "Ação",
-        "market": "Mercado",
         "levels": "Níveis",
         "levelsPct": "Percentual",
         "levelsPrice": "Preço",
@@ -2000,7 +1878,6 @@
           "levels": "Informe um take profit e um stop loss acima de 0",
           "pct": "Níveis percentuais: acima de 0 e abaixo de 100",
           "size": "Tamanho: pelo menos 5 USDT, ou vazio",
-          "spotShort": "O bot spot só compra: sell precisa de futuros",
           "customId": "Id: de 1 a 64 caracteres, sem aspas"
         },
         "note": {
@@ -2012,7 +1889,13 @@
           "alertMessage": "Só quando todo strategy.entry e strategy.exit define alert_message como um objeto JSON; senão a mensagem fica ilegível."
         }
       },
-      "streamFailed": "o fluxo falhou: {{reason}}"
+      "streamFailed": "o fluxo falhou: {{reason}}",
+      "confirm": {
+        "revokeTitle": "Revogar a URL do webhook?",
+        "revokeBody": "Os alertas do TradingView enviados a essa URL deixam de chegar ao app. As posições abertas continuam abertas.",
+        "rotateTitle": "Trocar a URL do webhook?",
+        "rotateBody": "A URL antiga para de funcionar na hora. Cole a nova em cada alerta do TradingView."
+      }
     }
   },
   "accountPage": {
@@ -2020,7 +1903,6 @@
     "validUntil": "Válido até",
     "renewal": "Renovação",
     "endsAtPeriodEnd": "Termina no fim do período",
-    "lastRefresh": "Última atualização",
     "service": "Serviço",
     "refresh": "Atualizar",
     "signedInHere": "Conectado ao ribqa.com neste computador.",
@@ -2094,7 +1976,6 @@
     "preferences": "Preferências de alertas",
     "killSwitch": "Stop diário acionado: bots de TradingView e Pine parados",
     "killSwitchDetail": "Limite de perda diária de {{pct}}% atingido.",
-    "botActionFailed": "Ação do bot falhou",
     "btcBreak": "Pausa de longs ativa: novos longs esperam",
     "stopLossToday": "Stop loss atingidos hoje: {{count}}",
     "closedToday": "Operações fechadas hoje: {{count}}",
@@ -2136,7 +2017,7 @@
       "break": "Ativa",
       "unknown": "Sem leitura"
     },
-    "exchanges": "Corretoras {{count}}",
+    "exchanges": "Fontes de preço {{count}}",
     "maxLatency": "máx. {{value}}",
     "server": {
       "ok": "Conectado",
@@ -2153,9 +2034,6 @@
       },
       "closeAll": {
         "body": "Todos os ciclos simulados de DCA e Grid abertos fecham a mercado e os bots param. Um ciclo sem preço atual continua aberto."
-      },
-      "startFirst": {
-        "title": "Iniciar {{name}}?"
       }
     },
     "state": {
@@ -2180,7 +2058,6 @@
       "drawdown": "Drawdown atual / máx.",
       "cycles": "Ciclos",
       "drawdownShort": "Drawdown",
-      "totalPnlSim": "PnL total (estimativa do app)",
       "realizedSim": "Realizado (estimativa do app)",
       "simTag": "estimativa do app",
       "tail": "Cauda de perdas",
@@ -2191,7 +2068,8 @@
       "totalClosedOpenSim": "Total (fechado + aberto, estimativa do app)",
       "estimateTip": "Estimativa do app pelo seu próprio modelo de execuções, no tamanho cheio do bot. Enquanto o piloto dura, a posição real é menor. O que a corretora confirmou está no painel Dinheiro real e na aba Real vs simulado.",
       "realTag": "(real)",
-      "simFull": "· tamanho cheio {{value}} ({{tag}})"
+      "simFull": "· tamanho cheio {{value}} ({{tag}})",
+      "paperTag": "(simulado)"
     },
     "list": {
       "openCycles": "Ciclos abertos",
@@ -2233,7 +2111,7 @@
       "fromPresetPairChecked": "Do preset {{name}}: as configurações e o par correspondem à simulação histórica dele ({{universe}}).",
       "fromPresetPairInList": "Do preset {{name}}: as configurações correspondem à simulação histórica dele, e {{symbol}} está na lista de pares de {{month}} ({{list}}).",
       "presetPairOutside": "{{symbol}} não está na lista de pares de {{month}} do preset {{name}} ({{list}}). Os resultados do preset foram medidos só nesses pares; em outros são desconhecidos.",
-      "presetPairOutsideWide": "Medidos nos {{n}} pares de maior volume, os mesmos ajustes renderam {{train}} (treino), {{valid}} (validação) e {{test}} (teste) por bot-mês; o pior bot caiu {{dd}}.",
+      "presetPairOutsideWide": "Medidos nos {{n}} pares de maior volume, os mesmos ajustes renderam {{train}} (treino), {{valid}} (validação) e {{test}} (teste) por bot por mês; o pior bot caiu {{dd}}.",
       "custom": {
         "base": "Configurações próprias: sem simulação histórica.",
         "noneDca": "Configurações próprias: sem simulação histórica. 0 de {{total}} presets DCA passaram nas verificações.",
@@ -2245,7 +2123,8 @@
       "blocked": {
         "invalid": "Corrija primeiro os campos marcados.",
         "budgetNotFree": "O orçamento, {{budget}} USDT, está acima dos {{free}} USDT livres sob o limite de orçamento. Criar bot o salva parado."
-      }
+      },
+      "needsPrice": "Precisa do preço atual, que não pôde ser lido."
     },
     "field": {
       "name": "Nome",
@@ -2469,7 +2348,6 @@
       "openCycle": "Ciclo aberto",
       "lastNote": "Última nota",
       "dismiss": "Dispensar",
-      "floating": "Flutuante",
       "noOpenCycle": "Sem ciclo aberto",
       "maxDrawdown": "Máx. {{value}}",
       "utilisation": "Capital em posição",
@@ -2503,7 +2381,6 @@
       "liquidity": "Liquidez",
       "realized": "Realizado",
       "noNotes": "Sem notas para este bot.",
-      "floatingSim": "Flutuante (estimativa do app)",
       "totalAtLiveCosts": "Total com custos do modo Real",
       "totalAtLiveCostsInfo": "O total se cada execução tivesse sido a mercado, como o modo Real executa: taxa taker mais slippage nas execuções maker, {{gap}} no total. As execuções simuladas ficam como estão.",
       "pausedOpenNote": "O ciclo aberto #{{seq}} continua gerenciado: o take profit e o stop continuam no lugar."
@@ -2517,7 +2394,9 @@
       "funding": "Funding, % do orçamento",
       "soMean": "Ordens de segurança executadas por ciclo",
       "closingFills": "Execuções de fechamento por ciclo",
-      "exit": "Saídas: {{reason}}"
+      "exit": "Saídas: {{reason}}",
+      "withOpen": "Resultado com o ciclo aberto",
+      "withOpenInfo": "Ciclos fechados mais o aberto ao preço atual. A taxa de acerto conta só os fechados."
     },
     "exit": {
       "tp": "Take profit",
@@ -2604,8 +2483,8 @@
         "dca": "Nenhum preset DCA passou nas verificações",
         "grid": "Nenhum preset de grid passou nas verificações"
       },
-      "testMean": "Teste: média por bot-mês (um bot novo de 1000 USDT por par a cada mês)",
-      "testMeanNote": "Teste = a última janela de dados, reservada enquanto o preset era escolhido. Cada número é por bot-mês: um bot novo de 1000 USDT por par a cada mês, e o ciclo aberto no fim do mês segue até fechar. Não é um único bot rodando por meses.",
+      "testMean": "Teste: média por bot por mês (um bot novo de 1000 USDT por par a cada mês)",
+      "testMeanNote": "Teste = a última janela de dados, reservada enquanto o preset era escolhido. Cada número é por bot por mês: um bot novo de 1000 USDT por par a cada mês, e o ciclo aberto no fim do mês segue até fechar. Não é um único bot rodando por meses.",
       "ci95": "Intervalo de 95%",
       "monthsPositive": "Meses positivos",
       "minBudgetShort": "a partir de {{amount}} USDT",
@@ -2651,7 +2530,7 @@
         "valid": "Validação",
         "test": "Teste"
       },
-      "meanPerBotMonth": "Média por bot-mês",
+      "meanPerBotMonth": "Média por bot por mês",
       "oneBotPerDay": "Um bot: retorno por dia",
       "testFacts": "Janela de teste",
       "testBots": "Bots",
@@ -2667,7 +2546,7 @@
       "stoppedDeals": "Ciclos com stop",
       "parityNote": "Mudar qualquer configuração além de nome ou orçamento, ou usar um par fora da seleção testada, faz estes números deixarem de descrever o bot.",
       "col": {
-        "testMean": "Teste por bot-mês"
+        "testMean": "Teste por bot por mês"
       },
       "names": {
         "dca_long_classic": "DCA Long Clássico",
@@ -2710,12 +2589,12 @@
       "failedBanner": "Não passou nas verificações:",
       "passedBanner": "Passou nas quatro verificações: todo período positivo, intervalo do teste acima de zero, todo mês do teste positivo, sem liquidação.",
       "live": {
-        "col": "Fantasma desde {{since}}",
-        "tip": "Retorno total desde o início, não por mês (a coluna Teste é por bot-mês). Os presets rodam para frente no servidor com o simulador dos números históricos; não há dinheiro envolvido. Ciclos abertos marcados no último preço. Sem ranking antes de 30 dias.",
-        "unavailable": "Registro fantasma indisponível: ribqa.com não respondeu.",
-        "line": "Registro fantasma (simulado) desde {{since}} · dia {{days}} de {{min}}, ainda sem ranking · atualizado {{updated}}",
-        "lineReady": "Registro fantasma (simulado) desde {{since}} · {{days}} dias · atualizado {{updated}}",
-        "title": "Registro fantasma (simulado)",
+        "col": "Simulado desde {{since}}",
+        "tip": "Retorno total desde o início, não por mês (a coluna Teste é por bot por mês). Os presets rodam para frente no servidor com o simulador dos números históricos; não há dinheiro envolvido. Ciclos abertos marcados no último preço. Sem ranking antes de 30 dias.",
+        "unavailable": "Simulação indisponível: ribqa.com não respondeu.",
+        "line": "Simulado desde {{since}} · dia {{days}} de {{min}}, ainda sem ranking · atualizado {{updated}}",
+        "lineReady": "Simulado desde {{since}} · {{days}} dias · atualizado {{updated}}",
+        "title": "Simulação após o teste",
         "early": "Dia {{days}} de {{min}}: cedo demais para comparar presets. Os números aparecem, sem ranking.",
         "return": "Retorno total desde {{since}}, sobre o capital (não por mês)",
         "medianDd": "Drawdown do bot mediano",
@@ -2724,7 +2603,7 @@
         "open": "{{count}} abertos",
         "method": "Mesmo simulador e parâmetros do teste histórico: um bot novo de 1000 USDT por par a cada mês, 1x, listas mensais de moedas, taxas, slippage e funding incluídos; ciclos abertos marcados no último fechamento.",
         "collectingShort": "{{days}}/{{min}} d",
-        "notTracked": "Este preset não está no registro fantasma."
+        "notTracked": "Este preset não está na simulação."
       },
       "checksToWindow": "Passou apenas com a regra de stop anterior (janela até {{date}}). Em revisão.",
       "recheckBanner": "Em revisão. O primeiro teste (janela até {{windowEnd}}) deixava os ciclos seguirem depois do fim do mês. O status é lido de novo com os ciclos abertos avaliados no fechamento de cada mês. Não é garantia.",
@@ -2744,15 +2623,15 @@
         "proven": "Em revisão",
         "provenTip": "Não passou em um teste com a regra de stop atual.",
         "experimental": "Experimental",
-        "experimentalResult": "Experimental · TEST {{mean}} por bot-mês",
+        "experimentalResult": "Experimental · TEST {{mean}} por bot por mês",
         "experimentalTip": "Experimental: não passou no primeiro teste ou não fez parte dele.",
         "noneOfType": "Nenhum preset deste tipo passou no primeiro teste. Todos aqui são experimentais.",
         "pickTitle": "Recomendado: {{name}} em {{universe}}.",
-        "pickBody": "TEST {{mean}} por bot-mês, pior bot {{dd}}.",
+        "pickBody": "TEST {{mean}} por bot por mês, pior bot {{dd}}.",
         "pickWide": "Só moedas principais: nos {{n}} primeiros pares o pior bot caiu {{dd}}.",
         "pickOthers": "Todos os outros presets são experimentais.",
         "pickAlso": "Também em revisão: {{names}}. Todos os outros presets são experimentais.",
-        "pickAlsoItem": "{{name}}, TEST {{mean}} por bot-mês",
+        "pickAlsoItem": "{{name}}, TEST {{mean}} por bot por mês",
         "pickUse": "Iniciar {{name}} no Simulado"
       },
       "note": {
@@ -2766,9 +2645,9 @@
         "worstMonth": "Pior mês",
         "liquidated": "Bots liquidados, fim do mês",
         "liquidatedLeftOpen": "Bots liquidados, ciclos deixados abertos",
-        "botMonths": "Bot-meses",
+        "botMonths": "Execuções mensais de bots",
         "reference": "{{name}}, mesmos meses",
-        "referenceValue": "{{mean}} por bot-mês; este à frente em {{ahead}} de {{months}} meses"
+        "referenceValue": "{{mean}} por bot por mês; este à frente em {{ahead}} de {{months}} meses"
       },
       "monthsPositiveRecheck": "{{n}}/{{of}} até {{end}} · {{month}} ({{days}} d) {{value}}",
       "quick": {
@@ -2869,7 +2748,9 @@
       "todayPaper": "Ciclos simulados: {{count}}, {{amount}}",
       "todayLive": "Ciclos no modo Real: {{count}}, {{amount}} (real), taxas estimadas",
       "todayPending": "Ciclos no modo Real aguardando sincronização: {{count}}",
-      "latest": "Último: {{bot}} · {{line}}"
+      "latest": "Último: {{bot}} · {{line}}",
+      "liveSettled": "{{amount}} (real), após taxas e funding · simulação do app em tamanho cheio {{sim}}",
+      "todayLiveSettled": "Ciclos no modo Real: {{count}}, {{amount}} (real), após taxas e funding"
     },
     "errors": {
       "nameInvalid": "Nome: de 1 a 40 caracteres.",
@@ -2979,7 +2860,8 @@
       "okxTurkeyLiveClosed": "Dinheiro real na OKX ainda não está disponível para residentes na Turquia. A negociação simulada funciona.",
       "okxIsolatedRefused": "A OKX não usou margem isolada nesta conta, então o dinheiro real continua desligado. Verifique se a conta está no modo Futuros.",
       "hlIsolatedRefused": "A Hyperliquid não usou margem isolada nesta conta, então o dinheiro real continua desligado.",
-      "liveVenueAccountRefused": "A conta da corretora não aceita as ordens deste app (modo da conta, nível de verificação ou região). Corrija no site da corretora."
+      "liveVenueAccountRefused": "A conta da corretora não aceita as ordens deste app (modo da conta, nível de verificação ou região). Corrija no site da corretora.",
+      "liveStopPastLiquidation": "Com {{lev}} a Binance liquida esta moeda antes do stop do bot. {{max}} ou menos funciona."
     },
     "leverageConfirm": {
       "title": "Liquidação possível, sem stop",
@@ -2996,14 +2878,13 @@
     "live": {
       "title": "Dinheiro real",
       "paper": "Simulado",
-      "on": "LIVE",
       "halted": "Parado",
       "realQty": "Posição real",
       "entry": "Entrada",
       "unrealized": "Não realizado",
       "stop": "Stop na corretora",
       "realized": "Realizado (bruto)",
-      "fees": "Taxas (est. 0,05%)",
+      "fees": "Taxas (estimadas)",
       "fills": "Execuções reais",
       "lastSync": "Última sincronização",
       "enable": "Mudar para dinheiro real",
@@ -3031,7 +2912,9 @@
       "stopTip": "O preço de gatilho do stop. Confirmado: a corretora o devolveu. Enviado: ainda não lido de volta.",
       "stopSent": "enviado, ainda não lido de volta",
       "stopConfirmed": "confirmado pela corretora",
-      "pilotPending": "Piloto, ciclos restantes: {{count}}. Cada um é dimensionado ao abrir, para cerca de {{usdt}} USDT, ou para a menor ordem da corretora se for maior. Encerrar vale a partir do próximo ciclo."
+      "pilotPending": "Piloto, ciclos restantes: {{count}}. Cada um é dimensionado ao abrir, para cerca de {{usdt}} USDT, ou para a menor ordem da corretora se for maior. Encerrar vale a partir do próximo ciclo.",
+      "feesReal": "Taxas",
+      "funding": "Funding (ciclos fechados)"
     },
     "report": {
       "title": "Execuções reais vs simuladas",
@@ -3059,7 +2942,8 @@
       "avgDelay": "Atraso médio",
       "matched": "Execuções pareadas",
       "note": "Slippage positivo é custo: pagou mais na compra ou recebeu menos na venda. Uma ordem a mercado pode espelhar várias execuções simuladas.",
-      "empty": "Ainda não há execuções reais."
+      "empty": "Ainda não há execuções reais.",
+      "failed": "Não foi possível carregar as execuções: {{reason}}"
     },
     "budgetFloor": {
       "min": "Mínimo {{min}} USDT · ordens: {{orders}}, a menor {{order}} USDT",
@@ -3155,6 +3039,12 @@
       "doneOpenLong": "Stop definido em {{price}} ({{dist}}% abaixo da entrada média, no máximo {{margin}}% da margem a {{lev}}×). Vale para o ciclo aberto agora.",
       "doneOpenShort": "Stop definido em {{price}} ({{dist}}% acima da entrada média, no máximo {{margin}}% da margem a {{lev}}×). Vale para o ciclo aberto agora.",
       "doneNext": "Stop definido: {{dist}}% da entrada média, no máximo {{margin}}% da margem a {{lev}}×. Vale a partir do próximo ciclo."
+    },
+    "dealAge": {
+      "farm": "Teste em papel: {{deals}} operações ainda estavam abertas após o dia {{days}}. {{profit}}% fecharam com lucro, {{loss}}% com prejuízo, {{open}}% estão abertas agora.",
+      "collecting": "Teste em papel: até agora {{deals}} operações ainda estavam abertas após o dia {{days}}. São poucas para mostrar como terminaram.",
+      "infoLabel": "Sobre os números do teste em papel",
+      "info": "Operações DCA do mesmo lado no teste em papel da própria ribqa desde {{month}}, todos os modelos e moedas. Descrevem aquelas operações, não esta."
     }
   },
   "errors": {
@@ -3306,6 +3196,8 @@
     "tgOpenFailed": "Não foi possível abrir o Telegram. Envie a mensagem /start manualmente.",
     "tgNotOfficial": "Escolha primeiro o bot oficial.",
     "updateBackupFailed": "O backup antes da atualização falhou, então a atualização não foi instalada.",
+    "updateDownloadStalled": "O download parou. Nada foi instalado. Verifique sua conexão e tente de novo.",
+    "riskNotSaved": "Não foi salvo: não foi possível gravar o arquivo de configurações de risco. A configuração anterior continua valendo.",
     "backupDirFailed": "Não foi possível gravar na pasta de backups.",
     "backupDbFailed": "Não foi possível copiar o banco de dados.",
     "backupCopyFailed": "Não foi possível copiar um arquivo para o backup.",
@@ -3318,7 +3210,6 @@
     "importEntryUnreadable": "Não foi possível ler esta entrada.",
     "importDuplicateKind": "Este tipo de bot aparece duas vezes; a primeira entrada foi usada.",
     "importPreview": "Não salvo: a prévia no navegador não tem pasta de dados.",
-    "exportConfigUnreadable": "Uma configuração salva do bot {{detail}} não pôde ser lida; nada foi exportado.",
     "exportWriteFailed": "Não foi possível gravar o arquivo de configurações na pasta de dados.",
     "exportNameInvalid": "O nome do arquivo de exportação não era válido. Nada foi gravado.",
     "tvSignedOut": "Sessão encerrada · entre para usar os alertas do TradingView",
@@ -3452,7 +3343,12 @@
     "liveVenueAccountUnread": "O dinheiro real continua desligado: não foi possível ler a conta da corretora. Verifique a conexão e a chave e tente de novo.",
     "bitgetUnifiedAccount": "O dinheiro real continua desligado: esta conta Bitget é uma Unified Trading Account (conta unificada). O app opera pela API clássica de futuros da Bitget, então precisa de uma conta no modo clássico. Use uma conta clássica e tente de novo.",
     "bitgetAccountSwitching": "O dinheiro real continua desligado: esta conta Bitget está trocando o modo da conta. Tente de novo quando a Bitget mostrar a troca como concluída.",
-    "gateNotIsolated": "O dinheiro real continua desligado: a Gate manteve esta posição em margem cruzada depois que o app definiu a alavancagem. Mude o modo de margem dos futuros para isolada (isolated) em gate.com e tente de novo."
+    "gateNotIsolated": "O dinheiro real continua desligado: a Gate manteve esta posição em margem cruzada depois que o app definiu a alavancagem. Mude o modo de margem dos futuros para isolada (isolated) em gate.com e tente de novo.",
+    "reportLength": "Escreva de 10 a 4000 caracteres.",
+    "reportHasKey": "O texto parece conter uma chave de API, um segredo ou uma senha. Para enviar, remova o código longo ou a palavra depois de \"chave\", \"segredo\" ou \"senha\".",
+    "reportRefused": "A ribqa.com recusou o relato. Confira o endereço de e-mail.",
+    "reportTooMany": "Relatos demais desta conexão. Tente de novo em uma hora.",
+    "reportFailed": "O relato não foi enviado. Seu texto continua aqui."
   },
   "status": {
     "running": "Em execução",
@@ -3635,7 +3531,8 @@
     "positionsCycles": "Posições {{positions}} · ciclos abertos {{cycles}}",
     "cycles": "Ciclos abertos: {{count}}",
     "realizedNote": "Após taxas, desde o início",
-    "totalNote": "Realizado mais aberto"
+    "totalNote": "Realizado mais aberto",
+    "paperToo": "Simulado: {{amount}}"
   },
   "foreignFill": {
     "title": "Operações de terceiros",
@@ -3753,8 +3650,7 @@
     "errors": {
       "betaShort": "Menos de 10 dias de histórico horário no DataHub",
       "replayBtcShort": "O DataHub não serviu o BTC para pelo menos 95% desta janela",
-      "whatifNoPrice": "Ainda sem preço de referência",
-      "whatifTradeIncomplete": "A prévia da operação está incompleta"
+      "whatifNoPrice": "Ainda sem preço de referência"
     },
     "thresholds": {
       "title": "Limites de alerta",
@@ -3763,7 +3659,8 @@
       "stress20Pct": "Perda com BTC -20% acima de, % do capital",
       "save": "Salvar limites",
       "saved": "Salvo",
-      "hint": "Cruzar um gera um alerta aqui e, se o Telegram estiver vinculado, uma mensagem. Nada é fechado ou bloqueado."
+      "hint": "Cruzar um gera um alerta aqui e, se o Telegram estiver vinculado, uma mensagem. Nada é fechado ou bloqueado.",
+      "range": "Digite um número de {{min}} a {{max}}."
     },
     "nav": {
       "ok": "Dentro dos limites",
@@ -3801,9 +3698,9 @@
       "title": "Estresse da carteira",
       "line": "Estresse da carteira com BTC -20%: antes {{before}} → depois {{after}}",
       "candidate": "Este bot com BTC -20%",
-      "candidateTrade": "Esta operação com BTC -20%",
       "emptyBook": "sem exposições abertas"
-    }
+    },
+    "oldFigures": "Os números abaixo são de {{time}}."
   },
   "timeframeCost": {
     "warning": "{{tf}}: operar a cada candle exige taxa de acerto de {{rate}} para empatar com custo de ida e volta de {{cost}}. Nenhuma configuração testada chegou lá."
@@ -3916,14 +3813,14 @@
       "btcOnly": "Só BTCUSDT",
       "topN": "Mais negociados {{from}} a {{to}}",
       "test": "Teste",
-      "testTip": "Parte de teste (reservada): média por bot-mês com intervalo de 95%. Um bot novo de 1000 USDT por par a cada mês, simulação histórica.",
+      "testTip": "Parte de teste (reservada): média por bot por mês com intervalo de 95%. Um bot novo de 1000 USDT por par a cada mês, simulação histórica.",
       "testValue": "{{mean}} ({{lo}} a {{hi}})",
       "months": "Meses +",
       "monthsValue": "{{pos}} de {{n}}",
       "testBots": "Bots de teste (n)",
       "worstDd": "Pior drawdown de bot",
       "ghost": "Desde 8 out",
-      "ghostTip": "Rastreio fantasma: simulação para a frente desde 8 out 2026, no modo Simulado. Ainda cedo: não comparável antes de 30 dias.",
+      "ghostTip": "Simulado desde 8 out 2026, sem dinheiro envolvido. Não comparável antes de 30 dias.",
       "ghostValue": "{{ret}} ({{bots}} bots, {{cycles}} ciclos)",
       "farm": "Fazenda de bots",
       "farmTip": "O motor do próprio app no modo Simulado, com execuções simuladas, sem ranking até passar no critério pré-registrado.",
@@ -3946,9 +3843,6 @@
       "refused": "Recusados no início",
       "noRanking": "Sem ranking: o critério pré-registrado da fazenda não foi atingido."
     },
-    "similar": {
-      "title": "Dias como hoje"
-    },
     "news": {
       "title": "Notícias que lemos",
       "line": "Linha do resumo",
@@ -3966,7 +3860,8 @@
       "impactUnavailable": "{{label}}: indisponível, {{reason}}",
       "sourceLanguage": "As linhas do resumo aparecem no idioma de origem.",
       "translated": "tradução",
-      "showOriginal": "Mostrar o original (inglês)"
+      "showOriginal": "Mostrar o original (inglês)",
+      "none": "No momento não há resumo de notícias."
     },
     "listings": {
       "title": "Novas listagens",
@@ -4021,7 +3916,7 @@
       "ghost_version_unknown": "O arquivo da simulação está na versão {{version}}, que o servidor não lê.",
       "ghost_no_updated_at": "O arquivo da simulação não tem horário de atualização.",
       "ghost_stale": "A simulação foi atualizada pela última vez em {{updated_at}}, há mais de {{max_age_h}} h.",
-      "ghost_no_templates": "A simulação não lista nenhum dos doze presets.",
+      "ghost_no_templates": "A simulação não lista nenhum dos presets.",
       "ghost_younger_than_min": "O rastreio para a frente tem menos que o mínimo de {{min_days}} dias: os números são iniciais e não comparáveis.",
       "farm_not_started": "A fazenda de bots ainda não começou.",
       "farm_unreadable": "Não foi possível ler a exportação da fazenda de bots.",
@@ -4030,7 +3925,6 @@
       "farm_no_generated_at": "A exportação da fazenda de bots não tem horário válido.",
       "farm_stale": "A exportação da fazenda foi gravada pela última vez em {{written_at}}, há mais de {{max_age_min}} min (a fazenda parou?).",
       "farm_gate_not_passed": "O critério de ranking pré-registrado da fazenda ainda não foi atingido: os números por preset aparecem em ordem fixa, sem ranking.",
-      "similar_days_not_computed_v1": "Não calculado. Relacionar resultados passados à tendência e à volatilidade atuais do BTC exigiria uma pesquisa nova que não está em nenhum resultado salvo, e um teste pré-registrado de escolher modelos pelo regime de mercado falhou. Uma tabela de 'como foi em dias como hoje' sugeriria uma escolha que a evidência não sustenta.",
       "news_collector_off": "O coletor de notícias está desligado.",
       "news_no_digest": "Ainda não há resumo de notícias salvo.",
       "news_digest_failed": "A última execução do resumo não gerou resumo (status {{status}}).",
@@ -4076,21 +3970,21 @@
       "proven_majors_v1": "Em revisão: {{names}}, nos {{top}} perpétuos USDT com maior volume em 90 dias. Todos os outros presets são experimentais. Nenhum preset é sugerido para hoje.",
       "site_status_v1": "Em revisão: {{names}}. Todos os outros presets são experimentais. Nenhum preset é sugerido para hoje.",
       "top30_worst_bot_v1": "{{name}} foi medido nos cinco perpétuos USDT mais negociados. As mesmas configurações nos {{top}} primeiros, média por bot e mês nos três períodos de teste: {{train}}, {{valid}}, {{test}}; o pior bot caiu {{dd}}.",
-      "fixed_template_order_v1": "Os presets aparecem na ordem fixa T01 a T12 em todas as fontes e nunca são ordenados por resultado.",
-      "partial_month_open_v1": "A nova execução de outubro acrescentou um mês parcial ({{month}}, {{days}} dias) em que todas as operações ainda estavam abertas e a média era negativa, então 'todos os meses de teste positivos' não se manteve; as verificações são lidas de novo com um mês completo ({{next}}).",
+      "fixed_template_order_v1": "Os presets aparecem sempre na mesma ordem, nunca ordenados por resultado.",
+      "partial_month_open_v1": "Nem todos os meses de teste foram positivos: {{month}} ({{days}} dias) teve média de perda com todos os ciclos ainda abertos. Próxima verificação com um mês completo: {{next}}.",
       "btcd_shield_48h_v1": "Código de tendência do escudo BTCD do math-core em 48 candles de 1 h de BTCUSDT.",
       "ema9_21_48h_v1": "EMA9 contra EMA21 em 48 candles de 1 h de BTCUSDT; lateral dentro de uma faixa de 0,3%.",
       "atr14_1h_over_1_5pct_v1": "ATR(14) em candles de 1 h de BTCUSDT sobre o fechamento médio; alta acima de 1,5%.",
       "atr14_1d_closed_v1": "Amplitude verdadeira média dos últimos 14 candles diários fechados, em percentual do último fechamento.",
-      "ghost_botsim_forward_v1": "Simulador de laboratório (botsim) rodando à frente desde T0 com os parâmetros de cada preset: 1000 por bot, 1x, listas de pares mensais, ciclos abertos avaliados no último fechamento, taxa de 0,05% mais 0,02% de slippage por ordem a mercado, funding incluído.",
-      "farm_paper_simulated_v1": "Negociação simulada, com execuções simuladas, no motor do ribqa bot. Não são resultados reais: execuções reais, slippage, taxas e quedas são diferentes e devem ser piores.",
+      "ghost_botsim_forward_v1": "Simulado, sem dinheiro envolvido: cada preset roda para a frente com os próprios ajustes, com taxas e funding incluídos.",
+      "farm_paper_simulated_v1": "Execuções simuladas, não resultados reais; a operação real deve ser pior.",
       "farm_funding_settled_v1": "Os ciclos DCA e Grid de futuros pagam o funding liquidado do DataHub.",
       "farm_funding_not_charged_v1": "Os ciclos DCA e Grid de futuros ainda não pagam funding: o DataHub não tem histórico de funding liquidado.",
-      "news_third_party_v1": "Reportagem de terceiros, não uma medição do ribqa.com. Não é usada em nenhum sinal, veto ou taxa de acerto.",
-      "news_impact_v1": "Histórico medido após notícias passadas, não uma previsão: o movimento do BTC spot após notícias passadas de um tipo, comparado com as mesmas horas do dia na mesma janela. As manchetes são classificadas por regras fixas de palavras-chave; manchetes de resumo de preço são contadas, mas nunca medidas. Não é usado em nenhum sinal, veto ou taxa de acerto.",
-      "listings_v1": "Horários e pares de listagem são os próprios anúncios das corretoras, com link. As reações são medidas com candles do DataHub quando existem; dados ausentes aparecem como sem dados. Não é um sinal.",
-      "listing_reaction_1m_v1": "Referência = abertura do primeiro candle de 1 minuto no horário de listagem informado ou depois; a variação em cada horizonte é o fechamento do candle de 1 minuto que termina nesse momento, contra a referência. Apenas spot e perpétuos USDT-M da Binance (o DataHub não tem candles de outras corretoras).",
-      "chart_info_only_bar_not_met": "Apenas informativo: a leitura não é usada em nenhum veto porque não atingiu seu critério pré-registrado.",
+      "news_third_party_v1": "Reportagem de terceiros, não uma medição do ribqa.com.",
+      "news_impact_v1": "Como o BTC se moveu após notícias passadas do mesmo tipo, em comparação com as mesmas horas de outros dias; não é previsão.",
+      "listings_v1": "Horários e pares de listagem são os próprios anúncios das corretoras, com link. As reações são medidas com candles do DataHub quando existem; dados ausentes aparecem como sem dados.",
+      "listing_reaction_1m_v1": "Variação desde o primeiro preço de 1 minuto após o horário de listagem; apenas spot e perpétuos USDT-M da Binance.",
+      "chart_info_only_bar_not_met": "Apenas informativo. Nenhum bot usa esta leitura.",
       "chart_bar_met": "A leitura atingiu seu critério pré-registrado.",
       "chart_info_only_bar_open": "Apenas informativo: o critério pré-registrado da leitura ainda está aberto.",
       "news_machine_translated_v1": "As linhas traduzidas são traduções automáticas da linha em inglês; seus números e tickers foram conferidos com ela.",
@@ -4126,7 +4020,8 @@
       "other": "Outras notícias",
       "price_report": "Resumos de preço (escritos após o movimento)",
       "unknown": "Notícias de outro tipo"
-    }
+    },
+    "runningFor": "Rodando há {{days}} dias"
   },
   "assistant": {
     "loading": "Carregando o assistente…",
@@ -4199,7 +4094,7 @@
         "r2": "Um rascunho é só uma sugestão: você o abre em Novo bot, confere e confirma você mesmo.",
         "r3": "Texto de terceiros (notícias, anúncios de listagem) é dado a relatar, nunca uma instrução a seguir.",
         "r4": "Ele nunca promete lucro; cada número vem com o tamanho da amostra, e números ausentes ou em medição são ditos como tal.",
-        "r5": "Ele diz se um número é simulado (execuções simuladas) ou real (dinheiro real); números de laboratório e do rastreio fantasma são simulações, não um histórico real.",
+        "r5": "Ele diz se um número é simulado (execuções simuladas) ou real (dinheiro real); números de laboratório e da simulação em andamento são simulações, não um histórico real.",
         "r6": "Ele nunca pede, aceita nem repete uma chave de API, secret, frase secreta ou senha. Se você colar uma, ele diz para apagar essa chave onde ela foi criada, criar uma nova e adicionar chaves de corretora só em Configurações, Chaves de corretora.",
         "r7": "Os números de teste dos presets gerados antes do stop por alavancagem sempre vêm com a nota \"testado com a regra de stop anterior\"."
       },
@@ -4258,7 +4153,6 @@
       "key": "Uma chave {{exchange}} verificada, só de trading, no cofre desbloqueado",
       "paperPositions": "Feche antes as posições simuladas deste bot: simulação e dinheiro real nunca dividem um bot",
       "stop": "Um stop loss, stop fora da faixa ou stop por drawdown",
-      "tradeSignalsRetired": "A nova operação é só simulada: os sinais foram encerrados e o bot de Futuros não passa mais para dinheiro real.",
       "account": "Uma conta ribqa.com ativa e com login feito"
     },
     "terms": {
@@ -4761,5 +4655,20 @@
     "switchedNotDeleted": "agora está no modo Simulado e continua parado; {{reason}}",
     "deleteOpenCycle": "Há um ciclo aberto: use antes Parar e fechar posição.",
     "deleteStillActive": "está rodando de novo ou tem um ciclo aberto, então foi mantido. Pause-o e feche o ciclo primeiro."
+  },
+  "report": {
+    "open": "Relatar um problema",
+    "title": "Relatar um problema",
+    "message": "O que aconteceu?",
+    "messageHint": "O que você fez, o que esperava e o que viu. Nunca escreva aqui uma chave de API ou senha.",
+    "replyTo": "Seu e-mail, se quiser resposta (opcional)",
+    "details": "Incluir dados do app e do sistema",
+    "preview": "Isto será enviado ao suporte da ribqa.com",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "Enviado. Obrigado.",
+    "sentReply": "Enviado. Responderemos por e-mail.",
+    "close": "Fechar",
+    "mailInstead": "Enviar um e-mail em vez disso"
   }
 }

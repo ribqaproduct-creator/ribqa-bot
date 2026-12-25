@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { deriveAlerts, useAlertPrefs, useNow, useVaultAutoLockedAt } from "@/app/alerts";
 import { AlertsList } from "@/app/AppShell/AlertsDrawer";
+import { dailyLossUsed } from "@/lib/riskReadout";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link, navigate } from "@/app/router/router";
 import { useAccount } from "@/components/Account/useAccount";
@@ -32,7 +33,7 @@ import {
   pnlToneAttr,
 } from "@/lib/format";
 import type { PnlStats, TradeRecord } from "@/lib/ipc/trades/trades";
-import { isActive, type StrategyBotView, type StrategyKind, type StrategyPnlTotals } from "@/lib/ipc/strategy/strategy";
+import { isActive, openCycleNet, type StrategyBotView, type StrategyKind, type StrategyPnlTotals } from "@/lib/ipc/strategy/strategy";
 import { allBotRows, botRowName, type BotRow } from "@/pages/Bots/botRows";
 import { ordersOnTestnet, scopeLabelKey } from "@/lib/liveMode";
 import { BotStateChip } from "@/pages/Bots/BotsTable";
@@ -41,7 +42,7 @@ import { DeskBotControls } from "@/pages/Bots/signal/DeskBotControls";
 import { useControlNote } from "@/components/BotControls/BotControls";
 import { useHiddenIds } from "@/lib/softDelete";
 import { marksByPosition, openPnl } from "@/lib/positionMarks";
-import { botMoneyColumns, strategyBotMoney, useSignalBotMoney, type BotMoney } from "@/pages/Bots/botMoney";
+import { bookBotStats, botMoneyColumns, strategyBotMoney, useSignalBotMoney, type BotMoney } from "@/pages/Bots/botMoney";
 import { OpenPositionsPeek } from "./OpenPositionsPeek";
 import "@/pages/Bots/bots.css";
 import { useStrategyLive } from "@/pages/Bots/strategy/useStrategyLive";
@@ -121,8 +122,9 @@ export function DashboardPage() {
   const liveBots = rows.filter((r) => r.live);
   const stats = pnl.stats;
   const balance = risk.state?.balance ?? null;
-  const limit = risk.state ? (risk.state.balance * risk.state.effectiveDailyLossPct) / 100 : null;
-  const today = stats?.todayPnlQuote ?? null;
+  // What the daily stop judges: the engine's own scope and limit, not the History scope's.
+  const day = ctx.dailyStop?.view ?? null;
+  const dayFailed = ctx.dailyStop?.failed === true;
   const capitalInUse = s.openPositions.reduce((n, p) => n + p.capital, 0);
   // DCA / Grid bots (paper only); null until the first strategy list arrives.
   const strategyBots = strategy.bots;
@@ -155,10 +157,9 @@ export function DashboardPage() {
   const paperPositions = s.openPositions.filter((p) => !p.live);
   const signalOpen = openPnl(paperPositions, marks);
   const cycleOpen = (strategyBots ?? []).filter((b) => b.openCycle && !strategyLiveIds.has(b.id));
-  const cycleOpenPnl = cycleOpen.reduce((n, b) => n + (b.openCycle?.unrealizedQuote ?? 0), 0);
+  const cycleOpenPnl = cycleOpen.reduce((n, b) => n + (b.openCycle ? openCycleNet(b.openCycle) : 0), 0);
   const allPriced = signalOpen.priced === signalOpen.open;
   const openTotal = allPriced ? signalOpen.pnlUsdt + cycleOpenPnl : null;
-  const botStats = new Map((pnl.byBot ?? []).map((b) => [b.botKind, b.stats]));
 
   const signalMoney = useSignalBotMoney();
   const money = (r: DashBotRow): BotMoney => (r.signal ? signalMoney(r.signal.kind) : strategyBotMoney(r.bot!, strategyLiveFor(r.bot!.id)));
@@ -212,7 +213,7 @@ export function DashboardPage() {
       priority: 3,
       cell: (r) => {
         if (r.bot) return t("dashboard.cyclesDone", { count: r.bot.cyclesDone });
-        const st = r.signal ? botStats.get(r.signal.kind) : undefined;
+        const st = r.signal ? bookBotStats(pnl, s, r.signal.kind)?.find((b) => b.botKind === r.signal!.kind)?.stats : undefined;
         if (!st || st.totalTrades === 0) return <span className="ae-subtle">{t("dashboard.recordNone")}</span>;
         const decided = st.wins + st.losses;
         return t("dashboard.record", {
@@ -421,11 +422,18 @@ export function DashboardPage() {
         />
         <KpiTile
           label={t("dashboard.kpi.dailyLossUsed")}
-          value={limit === null || today === null ? null : formatPercent(today < 0 ? (-today / limit) * 100 : 0, locale, 0)}
+          value={!day ? (dayFailed ? NO_VALUE : null) : day.limit === null ? NO_VALUE : formatPercent(dailyLossUsed(day) * 100, locale, 0)}
           note={
-            limit !== null && today !== null ? (
-              <Meter fraction={today < 0 ? -today / limit : 0} label={t("dashboard.kpi.dailyLossUsed")} />
-            ) : undefined
+            !day ? (
+              dayFailed ? t("safety.dailyStopFailed") : undefined
+            ) : day.limit === null ? (
+              t("safety.walletPending")
+            ) : (
+              <>
+                <Meter fraction={dailyLossUsed(day)} label={t("dashboard.kpi.dailyLossUsed")} />
+                <span>{t(scopeLabelKey(day.scope, ordersOnTestnet(s, desk.loaded)))}</span>
+              </>
+            )
           }
         />
         <KpiTile

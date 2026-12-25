@@ -4,7 +4,8 @@ import { KpiGrid } from "@/components/ui/KpiGrid/KpiGrid";
 import { KpiTile, Meter } from "@/components/ui/KpiTile/KpiTile";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatPnl, formatUsdt, NO_VALUE, pnlToneAttr } from "@/lib/format";
-import { dailyRoom, stopRisk, stopsWouldTrip, strategyRoom } from "@/lib/riskReadout";
+import { ordersOnTestnet, scopeLabelKey } from "@/lib/liveMode";
+import { dailyLossUsed, judgedPositions, stopRisk, stopsWouldTrip, strategyRoom } from "@/lib/riskReadout";
 
 /**
  * Risk & safety, at the top: what every stop filling would book now, the
@@ -14,7 +15,7 @@ import { dailyRoom, stopRisk, stopsWouldTrip, strategyRoom } from "@/lib/riskRea
 export function RiskSummary() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { desk, risk, pnl, strategy } = useDeskContext();
+  const { desk, risk, strategy, dailyStop } = useDeskContext();
   const s = desk.status;
   const r = risk.state;
   const usdt = (n: number) => formatUsdt(n, locale);
@@ -22,10 +23,11 @@ export function RiskSummary() {
   const pct = (part: number, whole: number) => formatNumber((part / whole) * 100, locale, { maximumFractionDigits: 1 });
 
   const stops = stopRisk(s.openPositions, s.atStop);
-  const today = pnl.stats?.todayPnlQuote ?? null;
-  const room = r && today !== null ? dailyRoom(r.balance, r.effectiveDailyLossPct, today) : null;
+  // The engine's own figures (Rust risk/daily_stop.rs), not the History scope's.
+  const day = dailyStop?.view ?? null;
+  const judged = day ? stopRisk(judgedPositions(s.openPositions, day.scope), s.atStop) : null;
   const tripped = desk.loaded && s.killSwitchTripped;
-  const wouldTrip = room ? stopsWouldTrip(stops.atStops, room) : false;
+  const wouldTrip = day && day.room !== null && judged ? stopsWouldTrip(judged.atStops, day.room) : false;
   const sr = strategy.risk ? strategyRoom(strategy.risk) : null;
 
   return (
@@ -45,18 +47,26 @@ export function RiskSummary() {
         }
       />
       <KpiTile
-        label={t("safety.summary.dailyLeft")}
-        value={room === null ? null : tripped ? NO_VALUE : usdt(room.left)}
+        label={
+          day
+            ? t("safety.summary.dailyLeftScoped", { scope: t(scopeLabelKey(day.scope, ordersOnTestnet(s, desk.loaded))) })
+            : t("safety.summary.dailyLeft")
+        }
+        value={!day ? (dailyStop?.failed ? NO_VALUE : null) : tripped || day.room === null ? NO_VALUE : usdt(day.room)}
         tone={tripped || wouldTrip ? "down" : undefined}
         note={
-          room === null ? undefined : (
+          !day ? (
+            dailyStop?.failed ? t("safety.dailyStopFailed") : undefined
+          ) : day.limit === null && !tripped ? (
+            t("safety.walletPending")
+          ) : (
             <>
-              <Meter fraction={room.limit > 0 ? room.used / room.limit : 0} label={t("safety.killSwitch.meter")} />
+              <Meter fraction={dailyLossUsed(day)} label={t("safety.killSwitch.meter")} />
               <span>
                 {tripped
                   ? t("safety.summary.tripped")
-                  : stops.positions === 0
-                    ? t("safety.summary.ofLimit", { limit: usdt(room.limit) })
+                  : judged!.positions === 0
+                    ? t("safety.summary.ofLimit", { limit: usdt(day.limit ?? 0) })
                     : wouldTrip
                       ? t("safety.summary.wouldTrip")
                       : t("safety.summary.roomForStops")}

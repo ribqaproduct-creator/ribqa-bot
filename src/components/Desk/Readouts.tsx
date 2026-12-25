@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { ordersOnTestnet, scopeLabelKey } from "@/lib/liveMode";
+import { dailyLossUsed } from "@/lib/riskReadout";
 import { Link } from "@/app/router/router";
 import { Chip } from "@/components/ui/Chip/Chip";
 import { Meter } from "@/components/ui/KpiTile/KpiTile";
@@ -34,7 +35,7 @@ export function RegimeCard() {
 
 /**
  * Compact risk level readout. Each row names the bots it covers: the
- * position cap and the daily stop hold TradingView, Pine and New trade only;
+ * position cap and the daily stop hold TradingView and Pine only;
  * DCA and Grid bots sit under their own budget cap and portfolio breaker.
  * Shown in the Risk & safety summary panel (`link` off there: it is the page).
  */
@@ -84,18 +85,16 @@ export function RiskReadout({ link = true }: { link?: boolean }) {
 
 /**
  * The daily stop: tripped or not, and today's realized result against the
- * limit. Realized only (trades_stats.todayPnlQuote); floating loss is not
- * part of this stop today.
+ * limit, as the engine judges them (Rust risk/daily_stop.rs): real trades
+ * against the wallet while a Live bot runs, simulated ones otherwise.
+ * Realized only; floating loss is not part of this stop.
  */
 export function KillSwitchCard() {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
-  const { desk, risk, pnl } = useDeskContext();
+  const { desk, dailyStop } = useDeskContext();
   const tripped = desk.loaded && desk.status.killSwitchTripped;
-  const s = risk.state;
-  const limit = s ? (s.balance * s.effectiveDailyLossPct) / 100 : null;
-  const today = pnl.stats?.todayPnlQuote ?? null;
-  const used = limit && today !== null && today < 0 ? -today / limit : 0;
+  const day = dailyStop?.view ?? null;
 
   return (
     <Panel
@@ -106,17 +105,21 @@ export function KillSwitchCard() {
       <FactList
         rows={[
           {
-            label: pnl.split ? t("safety.killSwitch.realizedTodayScoped", { scope: t(scopeLabelKey(pnl.scope, ordersOnTestnet(desk.status, desk.loaded))) }) : t("safety.killSwitch.realizedToday"),
-            value: today === null ? NO_VALUE : formatPnl(today, locale).text,
-            tone: pnlToneAttr(today),
+            label: day
+              ? t("safety.killSwitch.realizedTodayScoped", { scope: t(scopeLabelKey(day.scope, ordersOnTestnet(desk.status, desk.loaded))) })
+              : t("safety.killSwitch.realizedToday"),
+            value: day === null ? NO_VALUE : formatPnl(day.todayPnl, locale).text,
+            tone: pnlToneAttr(day?.todayPnl ?? null),
           },
           {
             label: t("safety.killSwitch.limit"),
-            value: limit === null ? NO_VALUE : `${formatSignedUsdt(-limit, locale)} (${formatPercent(s?.effectiveDailyLossPct ?? 0, locale, 1)})`,
+            value: !day || day.limit === null ? NO_VALUE : `${formatSignedUsdt(-day.limit, locale)} (${formatPercent(day.limitPct, locale, 1)})`,
           },
         ]}
       />
-      {limit ? <Meter fraction={used} label={t("safety.killSwitch.meter")} /> : null}
+      {day?.limit ? <Meter fraction={dailyLossUsed(day)} label={t("safety.killSwitch.meter")} /> : null}
+      {dailyStop?.failed ? <p className="ae-error">{t("safety.dailyStopFailed")}</p> : null}
+      {day ? <p className="ae-subtle">{t(day.limit === null ? "safety.walletPending" : `safety.killSwitch.judges.${day.scope}`)}</p> : null}
       <p className="ae-subtle">{t(tripped ? "safety.killSwitch.resets" : "safety.killSwitch.scope")}</p>
     </Panel>
   );

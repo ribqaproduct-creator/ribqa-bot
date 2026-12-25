@@ -42,22 +42,6 @@ export function formatNumber(
   return formatNoNegativeZero(new Intl.NumberFormat(locale, opts), value);
 }
 
-export function formatCurrency(
-  value: number,
-  locale: string,
-  currency = "USD",
-): string {
-  if (!Number.isFinite(value)) return NO_VALUE;
-  return formatNoNegativeZero(
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      maximumFractionDigits: value >= 1000 ? 0 : 2,
-    }),
-    value,
-  );
-}
-
 /** The value as it will be shown at `digits` decimals; -0 becomes 0. */
 export function roundTo(value: number, digits: number): number {
   const f = 10 ** digits;

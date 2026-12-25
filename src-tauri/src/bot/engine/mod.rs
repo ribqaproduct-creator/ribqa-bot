@@ -1,7 +1,7 @@
 //! The bot tick: close phase (management plan, horizon, user max-loss),
 //! then the DCA / Grid and Pine phases. The signal bots' open phase (new
 //! signals through gates, fill model and prechecks) was removed in 0.3.24
-//! with the signals; `entry` still plans New trade and the alert entries.
+//! with the signals; `entry` still plans the alert and script entries.
 //! Fills are simulated at the live market price while `LIVE_TRADING_ENABLED`
 //! is false — the decision pipeline, risk limits, and persistence are real.
 //!
@@ -63,8 +63,14 @@ use super::BotManager;
 
 /// One engine pass. Called from the manager's loop every few seconds.
 pub async fn tick(app: &AppHandle) {
-    let regime = fetch_btc_regime(app).await;
-    app.state::<BotManager>().set_btc_regime(regime);
+    // `spawn_regime_poller` keeps the regime fresh. Only a first read that is
+    // still missing is waited for, and briefly: a ribqa.com that hangs must
+    // never hold up closes and stops.
+    if app.state::<BotManager>().btc_regime() == btc_break::BtcRegime::Unknown {
+        if let Ok(regime) = tokio::time::timeout(FIRST_REGIME_WAIT, fetch_btc_regime(app)).await {
+            app.state::<BotManager>().set_btc_regime(regime);
+        }
+    }
     reconcile::reconcile_phase(app).await;
     book::close_phase(app).await;
     kill_switch_phase(app).await;
@@ -77,6 +83,33 @@ pub async fn tick(app: &AppHandle) {
     // nothing). Idle on every tick but the few seconds after a bar closes;
     // capped at 20 s.
     super::pinebot::phase::pine_phase(app).await;
+    // Last: what a closed real cycle cost, one read a minute at most.
+    super::live_costs::settle_next(app).await;
+}
+
+/// At most one report per this long (the pass is retried every few seconds).
+const FAILED_PASS_NOTE_MS: u64 = 10 * 60_000;
+static LAST_FAILED_PASS_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Whether a failed pass is said now (pure).
+pub fn failed_pass_due(last: u64, now: u64) -> bool {
+    last == 0 || now.saturating_sub(last) >= FAILED_PASS_NOTE_MS
+}
+
+/// Says that an engine pass broke off (a defect, never a market condition).
+/// In a task of its own: the feed itself may be what broke.
+pub async fn report_failed_pass(app: &AppHandle) {
+    use std::sync::atomic::Ordering;
+    let now = now_ms();
+    if !failed_pass_due(LAST_FAILED_PASS_MS.load(Ordering::Relaxed), now) {
+        return;
+    }
+    LAST_FAILED_PASS_MS.store(now, Ordering::Relaxed);
+    let app = app.clone();
+    let _ = tauri::async_runtime::spawn(async move {
+        app.state::<BotManager>().push_skip("—", "enginePassFailed", None);
+    })
+    .await;
 }
 
 /// Keeps the BTC regime read from launch on, every `REGIME_POLL`.
@@ -93,6 +126,9 @@ pub fn spawn_regime_poller(app: AppHandle) {
         }
     });
 }
+
+/// How long a tick waits for the first regime read after launch.
+const FIRST_REGIME_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// MarketManager caches the macro read for about as long, so a faster poll
 /// would only re-read the cache.
@@ -231,7 +267,7 @@ pub fn retry_daily_stop_close(tripped: bool, close_on_stop: bool, open_positions
 
 /// Real money is in play: a live position is open, or a live bot runs.
 /// Strategy (DCA/Grid) bots never count: they cannot be live in v1.
-fn live_mode_active(bots: &BotManager) -> bool {
+pub(crate) fn live_mode_active(bots: &BotManager) -> bool {
     LIVE_TRADING_ENABLED
         && (bots.positions_snapshot().iter().any(|p| p.is_live())
             || crate::bot::ALL_KINDS

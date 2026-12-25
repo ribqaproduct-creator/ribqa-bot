@@ -23,7 +23,7 @@ pub fn risk_set_level(
     risk: State<RiskManager>,
     level: RiskLevel,
 ) -> Result<RiskState, String> {
-    Ok(risk.set_level(&data_dir(&app)?, level))
+    risk.set_level(&data_dir(&app)?, level).map_err(str::to_string)
 }
 
 #[tauri::command]
@@ -32,7 +32,7 @@ pub fn risk_set_balance(
     risk: State<RiskManager>,
     balance: f64,
 ) -> Result<RiskState, String> {
-    Ok(risk.set_balance(&data_dir(&app)?, balance))
+    risk.set_balance(&data_dir(&app)?, balance).map_err(str::to_string)
 }
 
 #[tauri::command]
@@ -41,7 +41,7 @@ pub fn risk_set_close_on_stop(
     risk: State<RiskManager>,
     close: bool,
 ) -> Result<RiskState, String> {
-    Ok(risk.set_close_on_stop(&data_dir(&app)?, close))
+    risk.set_close_on_stop(&data_dir(&app)?, close).map_err(str::to_string)
 }
 
 /// Sets the portfolio risk view's alert thresholds (same direction, one coin,
@@ -68,5 +68,5 @@ pub fn risk_set_daily_loss(
     risk: State<RiskManager>,
     pct: Option<f64>,
 ) -> Result<RiskState, String> {
-    Ok(risk.set_daily_loss_override(&data_dir(&app)?, pct))
+    risk.set_daily_loss_override(&data_dir(&app)?, pct).map_err(str::to_string)
 }

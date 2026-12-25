@@ -67,6 +67,7 @@ export function refusalFix(t: TFunction, code: string, botPath: string | null): 
       return botPath ? { to: botPath, label: t("botControl.fix.arm") } : undefined;
     case "paperOrderBelowSymbolMin":
     case "liveOrderBelowMinNotional":
+    case "liveStopPastLiquidation":
     case "botCapitalAboveCap":
     case "botNotConfigured":
     case "budgetBelowMinNotional":

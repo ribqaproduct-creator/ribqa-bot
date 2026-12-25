@@ -2,7 +2,7 @@
 
 Run the dev server first (npm run dev, port 1420), then:
 
-    python scripts/faq-shots.py [--port 1420] [--lang en|tr] [--sheet FILE.png] [shot ...]
+    python scripts/faq-shots.py [--port 1420] [--lang en|tr|de] [--sheet FILE.png] [shot ...]
 
 Writes src/faq/shots/<lang>/<shot>.webp (1440x900, light theme, WebP q82),
 the files the FAQ markdown references as ![...](shot:<name>). Each shot is
@@ -29,8 +29,8 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "src", "faq", "shots")
 WIDTH, HEIGHT = 1440, 900
-LOCALES = {"en": "en-US", "tr": "tr-TR"}
-LABEL_START = {"en": "Sample data", "tr": "Örnek veri"}
+LOCALES = {"en": "en-US", "tr": "tr-TR", "de": "de-DE"}
+LABEL_START = {"en": "Sample data", "tr": "Örnek veri", "de": "Beispieldaten"}
 # Shot name = harness shot (src/dev/shot/ShotHarness.tsx) = file name.
 SHOTS = [
     "dashboard", "bots", "bot-new",
@@ -43,10 +43,10 @@ SHOTS = [
 # The default BTCUSDT form shows a minimum budget above the 1,000 USDT sample
 # budget (an error state); the ETH form shows the same form within its minimum.
 HARNESS = {"dca-new": "dca-new-eth"}
-BUDGET_LABEL = {"en": "Budget", "tr": "Bütçe"}
+BUDGET_LABEL = {"en": "Budget", "tr": "Bütçe", "de": "Budget"}
 # Retired names that must not reappear in a shot (case-sensitive: the data
 # folder path com.sentinelaleph.edge is the real bundle id and stays).
-RETIRED = ["Aleph Edge", "Sentinel", "Signal bots", "Sinyal botları", "v0.3."]
+RETIRED = ["Aleph Edge", "Sentinel", "Signal bots", "Sinyal botları", "Signalbots", "v0.3."]
 
 
 def backtest_budget(page, lang):
@@ -167,7 +167,7 @@ def contact_sheet(path, files, cols=6, width=360):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", default="1420")
-    ap.add_argument("--lang", choices=sorted(LOCALES), help="one language (default: both)")
+    ap.add_argument("--lang", choices=sorted(LOCALES), help="one language (default: all)")
     ap.add_argument("--sheet", help="also write a contact sheet PNG of the shots taken")
     ap.add_argument("shots", nargs="*")
     args = ap.parse_intermixed_args()
@@ -178,7 +178,7 @@ def main():
         urllib.request.urlopen(f"http://localhost:{args.port}/", timeout=5)
     except OSError as e:
         sys.exit(f"dev server not reachable on :{args.port} ({e}); run npm run dev first")
-    langs = [args.lang] if args.lang else ["en", "tr"]
+    langs = [args.lang] if args.lang else list(LOCALES)
     files, failed = shoot(args.port, langs, args.shots or SHOTS)
     if args.sheet and files:
         print(contact_sheet(args.sheet, files))

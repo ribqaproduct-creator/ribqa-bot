@@ -115,7 +115,15 @@ describe("TradingViewTab", () => {
     expect(writeText).toHaveBeenCalledWith(PREVIEW_URL);
     expect(el.textContent).toContain("Copied");
 
+    // Both ask first; Cancel keeps the URL.
+    const dialog = () => document.body.querySelector<HTMLElement>('[aria-modal="true"]')!;
+    await click(button(el, "Rotate URL")!);
+    expect(dialog().textContent).toContain("The old URL stops working at once.");
+    await click(button(dialog(), "Cancel")!);
+    expect(el.textContent).toContain(PREVIEW_URL);
     await click(button(el, "Revoke")!);
+    expect(el.textContent).toContain(PREVIEW_URL);
+    await click(button(dialog(), "Revoke")!);
     expect(el.textContent).not.toContain(PREVIEW_URL);
     expect(el.textContent).toContain("No webhook URL yet.");
   });
@@ -342,7 +350,7 @@ describe("TradingViewTab", () => {
 describe("tvOutcomeText", () => {
   const t = i18n.t.bind(i18n);
   const exists = (k: string) => i18n.exists(k);
-  it("reads this panel's codes, then New trade's and the shared ones", () => {
+  it("reads this panel's codes, then the entry refusals and the shared ones", () => {
     expect(tvOutcomeText(t, exists, "received")).toBe("Received · not executed (Execute off)");
     expect(tvOutcomeText(t, exists, "closed")).toBe("Closed");
     expect(tvOutcomeText(t, exists, "flipped")).toBe("Reversed · closed, then opened");
@@ -356,7 +364,7 @@ describe("tvOutcomeText", () => {
     expect(tvOutcomeText(t, exists, "tvExpiredOffline")).toBe("Not executed · arrived while the app was offline");
     expect(tvOutcomeText(t, exists, "tvTestOnly")).toBe("Test only · no order");
     expect(tvOutcomeText(t, exists, "tradeStopInsideFees|0.10%")).toBe("Stop closer than both fees · needs more than 0.10%");
-    expect(tvOutcomeText(t, exists, "manualTakePaperOnly")).toBe("This is a Live bot: choose Live for a real trade");
+    expect(tvOutcomeText(t, exists, "manualTakePaperOnly")).toBe("This bot is Live: it takes no paper entries");
     expect(tvOutcomeText(t, exists, "spotLongOnly")).toContain("long-only");
     expect(tvOutcomeText(t, exists, "positionNotFound")).toBe("This position is no longer open.");
     expect(tvOutcomeText(t, exists, "somethingNew")).toBe("somethingNew");

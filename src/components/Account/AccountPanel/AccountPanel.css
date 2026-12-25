@@ -51,10 +51,10 @@
   border-bottom: none;
 }
 .ae-acctpanel__pos-dir[data-direction="long"] {
-  color: var(--up);
+  color: var(--pnl-up);
 }
 .ae-acctpanel__pos-dir[data-direction="short"] {
-  color: var(--down);
+  color: var(--pnl-down);
 }
 .ae-acctpanel__pos-sym {
   font-weight: 600;

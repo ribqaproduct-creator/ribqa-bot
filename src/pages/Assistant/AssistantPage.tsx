@@ -11,6 +11,7 @@ import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { TextField } from "@/components/ui/TextField/TextField";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatTableTime, NO_VALUE } from "@/lib/format";
+import { useAction } from "@/lib/useAction";
 import { errorMessage } from "@/lib/ipc/bridge";
 import { presetIdName } from "@/lib/strategyText";
 import {
@@ -158,6 +159,11 @@ export function AssistantPage() {
   const [promptText, setPromptText] = useState("");
   const [promptError, setPromptError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const keyAction = useAction();
+  const promptAction = useAction();
+  const pageAction = useAction();
+  const chatAction = useAction();
+  const actionFailed = (e: unknown) => codeText(t, errorMessage(e, t("bots.actionFailed")));
   const listEnd = useRef<HTMLDivElement>(null);
 
   const apply = useCallback((s: AssistantStatus) => {
@@ -226,12 +232,13 @@ export function AssistantPage() {
             {t("assistant.key.save")}
           </Button>
           {st.keyPresent ? (
-            <Button size="sm" variant="secondary" onClick={() => assistantRemoveKey().then(apply)}>
+            <Button size="sm" variant="secondary" onClick={() => keyAction.run(() => assistantRemoveKey().then(apply), actionFailed)}>
               {t("assistant.key.remove")}
             </Button>
           ) : null}
         </div>
-        {keyError ? <p className="ae-error">{keyError}</p> : null}
+        {keyError ? <p className="ae-error" role="alert">{keyError}</p> : null}
+        {keyAction.error}
         <p className="ae-subtle">{t("assistant.key.billing")}</p>
       </Panel>
       <Panel title={t("assistant.model.title")}>
@@ -285,11 +292,12 @@ export function AssistantPage() {
         >
           {t("assistant.prompt.save")}
         </Button>
-        <Button size="sm" variant="secondary" disabled={st.promptIsDefault && !promptDirty} onClick={() => assistantResetPrompt().then(apply)}>
+        <Button size="sm" variant="secondary" disabled={st.promptIsDefault && !promptDirty} onClick={() => promptAction.run(() => assistantResetPrompt().then(apply), actionFailed)}>
           {t("assistant.prompt.reset")}
         </Button>
       </div>
-      {promptError ? <p className="ae-error">{promptError}</p> : null}
+      {promptError ? <p className="ae-error" role="alert">{promptError}</p> : null}
+      {promptAction.error}
       <p className="ae-subtle">{t("assistant.prompt.cannotUnlock")}</p>
       <h3 className="ae-assist__h3">{t("assistant.prompt.history", { count: st.history.length })}</h3>
       {st.history.length === 0 ? (
@@ -299,7 +307,7 @@ export function AssistantPage() {
           {st.history.map((h) => (
             <li key={h.savedAtMs} title={h.text}>
               <span className="tabular">{formatTableTime(h.savedAtMs, locale)}</span>
-              <Button size="xs" variant="ghost" disabled={h.text === st.prompt} onClick={() => assistantRestorePrompt(h.savedAtMs).then(apply)}>
+              <Button size="xs" variant="ghost" disabled={h.text === st.prompt} onClick={() => promptAction.run(() => assistantRestorePrompt(h.savedAtMs).then(apply), actionFailed)}>
                 {t("assistant.prompt.restore")}
               </Button>
             </li>
@@ -317,12 +325,14 @@ export function AssistantPage() {
 
   return (
     <PageShell title={t("nav.assistant")} secondary={secondary} left={left} right={right}>
+      {pageAction.error}
+      {chatAction.error}
       {!st.keyPresent ? (
         <EmptyState
           title={t("assistant.empty.title")}
           detail={t("assistant.empty.detail")}
           actions={
-            <Button size="sm" variant="secondary" onClick={() => void assistantOpenKeysPage()}>
+            <Button size="sm" variant="secondary" onClick={() => pageAction.run(assistantOpenKeysPage, t("states.linkFailed"))}>
               {t("assistant.empty.getKey")}
             </Button>
           }
@@ -377,7 +387,7 @@ export function AssistantPage() {
         danger
         onConfirm={() => {
           setConfirmClear(false);
-          void assistantClearConversation().then(apply);
+          chatAction.run(() => assistantClearConversation().then(apply), actionFailed);
         }}
         onCancel={() => setConfirmClear(false)}
       />

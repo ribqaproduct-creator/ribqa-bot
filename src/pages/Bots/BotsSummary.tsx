@@ -4,11 +4,11 @@ import { KpiGrid } from "@/components/ui/KpiGrid/KpiGrid";
 import { KpiTile } from "@/components/ui/KpiTile/KpiTile";
 import { localeForLanguage } from "@/i18n";
 import { formatPnl, NO_VALUE, pnlToneAttr } from "@/lib/format";
-import type { StrategyKind } from "@/lib/ipc/strategy/strategy";
-import { allBotRows, signalBotRows } from "./botRows";
+import type { StrategyBotView, StrategyKind } from "@/lib/ipc/strategy/strategy";
+import { allBotRows, signalBotRows, type BotRow } from "./botRows";
 import { deskStateKey, strategyStateKey } from "./botStateKey";
-import { useStrategyLive } from "./strategy/useStrategyLive";
-import { strategyBotMoney, sumMoney, totalOf, useSignalBotMoney } from "./botMoney";
+import { isLiveView, useStrategyLive } from "./strategy/useStrategyLive";
+import { bookBotIsReal, strategyBotMoney, sumMoney, totalOf, useSignalBotMoney, withTag, type BotMoney } from "./botMoney";
 
 export type BotsScope = "all" | "signal" | StrategyKind;
 
@@ -35,29 +35,59 @@ export function BotsSummary({ scope }: { scope: BotsScope }) {
   // The same state key as the rows and the State filter.
   const running =
     signals.filter((r) => deskStateKey(r) === "running").length + strategies.filter((b) => strategyStateKey(b, viewFor(b.id)) === "running").length;
-  const m = sumMoney([...signals.map((r) => signalMoney(r.kind)), ...strategies.map((b) => strategyBotMoney(b, viewFor(b.id)))]);
+  // Real and simulated money are summed apart and never shown as one figure.
+  const isRealSignal = (r: BotRow) => bookBotIsReal(desk.status, r.kind);
+  const isRealStrategy = (b: StrategyBotView) => isLiveView(viewFor(b.id));
+  const moneyOf = (real: boolean) => {
+    const rows = [
+      ...signals.filter((r) => isRealSignal(r) === real).map((r) => signalMoney(r.kind)),
+      ...strategies.filter((b) => isRealStrategy(b) === real).map((b) => strategyBotMoney(b, viewFor(b.id))),
+    ];
+    return rows.length > 0 ? sumMoney(rows) : null;
+  };
+  const realMoney = moneyOf(true);
+  const simMoney = moneyOf(false);
   const positions = signals.reduce((n, r) => n + r.openPositions, 0);
   const cycles = strategies.filter((b) => b.openCycle).length;
-  const all = totalOf(m);
   const usdt = (n: number | null) => (n === null ? NO_VALUE : formatPnl(n, locale).text);
+  // With real money in the list the headline is the real figure, marked; the
+  // simulated one of the Paper bots stands under it.
+  const tile = (label: string, pick: (m: BotMoney) => number | null, note: string) => {
+    const head = realMoney ?? simMoney!;
+    const v = pick(head);
+    return (
+      <KpiTile
+        label={realMoney ? withTag(label, t("strategy.col.realTag")) : label}
+        value={usdt(v)}
+        tone={v === null ? undefined : pnlToneAttr(v)}
+        note={
+          realMoney && simMoney ? (
+            <>
+              <span>{t("botsSummary.paperToo", { amount: usdt(pick(simMoney)) })}</span>
+              <span>{note}</span>
+            </>
+          ) : (
+            note
+          )
+        }
+      />
+    );
+  };
 
   return (
     <KpiGrid minTile={150} label={t("botsSummary.label")}>
       <KpiTile label={t("botsSummary.running")} value={t("botsSummary.runningOf", { running, total })} />
-      <KpiTile
-        label={t("dashboard.col.openPnl")}
-        value={m.open === 0 ? NO_VALUE : usdt(m.openPnl)}
-        tone={m.open === 0 || m.openPnl === null ? undefined : pnlToneAttr(m.openPnl)}
-        note={
-          scope === "signal"
-            ? t("botsSummary.positions", { count: positions })
-            : scope === "all"
-              ? t("botsSummary.positionsCycles", { positions, cycles })
-              : t("botsSummary.cycles", { count: cycles })
-        }
-      />
-      <KpiTile label={t("dashboard.col.realized")} value={usdt(m.realized)} tone={pnlToneAttr(m.realized)} note={t("botsSummary.realizedNote")} />
-      <KpiTile label={t("dashboard.col.totalClosedOpen")} value={usdt(all)} tone={pnlToneAttr(all)} note={t("botsSummary.totalNote")} />
+      {tile(
+        t("dashboard.col.openPnl"),
+        (m) => (m.open === 0 ? null : m.openPnl),
+        scope === "signal"
+          ? t("botsSummary.positions", { count: positions })
+          : scope === "all"
+            ? t("botsSummary.positionsCycles", { positions, cycles })
+            : t("botsSummary.cycles", { count: cycles }),
+      )}
+      {tile(t("dashboard.col.realized"), (m) => m.realized, t("botsSummary.realizedNote"))}
+      {tile(t("dashboard.col.totalClosedOpen"), totalOf, t("botsSummary.totalNote"))}
     </KpiGrid>
   );
 }

@@ -15,6 +15,7 @@ import { openHelpLink, type HelpLink } from "@/lib/ipc/app/about";
 import { openSignIn } from "@/lib/signIn";
 import type { MembershipView } from "@/lib/ipc/membership/membership";
 import { NO_VALUE } from "@/lib/format";
+import { useAction } from "@/lib/useAction";
 import { serverLabelKey, serverTone } from "@/lib/ipc/health/serverStatus";
 import { SERVER_NAME } from "@/components/Shell/Cockpit/Cockpit";
 import { HelpPanel } from "@/pages/Settings/SettingsSummary";
@@ -67,6 +68,7 @@ export function AccountPage() {
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { membership, endpoints, health, vault } = useDeskContext();
   const v = membership.view;
+  const web = useAction();
   const [confirmOut, setConfirmOut] = useState(false);
   const name = v.displayName ?? v.email ?? t("nav.account");
   const initial = (name.trim()[0] ?? "?").toUpperCase();
@@ -135,12 +137,13 @@ export function AccountPage() {
               <Button size="sm" onClick={openSignIn}>
                 {t("membership.signIn")}
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => void openHelpLink("register").catch(() => undefined)}>
+              <Button variant="secondary" size="sm" onClick={() => web.run(() => openHelpLink("register"), t("membership.linkFailed"))}>
                 {t("membership.createAccount")}
                 <Icon name="external" size={12} />
               </Button>
             </div>
           </section>
+          {web.error}
           {covers}
         </div>
       </PageShell>
@@ -218,12 +221,13 @@ export function AccountPage() {
             <p className="ae-muted">{t("accountPage.manageNote")}</p>
             <div className="ae-toolbar">
               {WEB_LINKS.map(({ link, key }) => (
-                <Button key={link} variant="secondary" size="sm" onClick={() => void openHelpLink(link).catch(() => undefined)}>
+                <Button key={link} variant="secondary" size="sm" onClick={() => web.run(() => openHelpLink(link), t("membership.linkFailed"))}>
                   {t(key)}
                   <Icon name="external" size={12} />
                 </Button>
               ))}
             </div>
+            {web.error}
           </Panel>
         </div>
       </div>

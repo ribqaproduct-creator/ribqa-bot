@@ -3,11 +3,17 @@ import type { TFunction } from "i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import type { DataColumn } from "@/components/ui/DataTable/DataTable";
 import { formatPnl, NO_VALUE, pnlToneAttr } from "@/lib/format";
-import type { BotKind } from "@/lib/ipc/bot/bot";
-import type { StrategyBotView, StrategyLiveView } from "@/lib/ipc/strategy/strategy";
+import { botMode, type BotDeskStatus, type BotKind } from "@/lib/ipc/bot/bot";
+import type { PnlController } from "@/components/PnlPanel/usePnl";
+import type { BotStats } from "@/lib/ipc/trades/trades";
+import { openCycleNet, type StrategyBotView, type StrategyLiveView } from "@/lib/ipc/strategy/strategy";
 import { marksByPosition, openPnl } from "@/lib/positionMarks";
 
 /** Where one bot stands: what is open, what it would book now, what it has booked. */
+/** "Total (closed + open)" + "(real)" = "Total (closed + open, real)": never two brackets in a row. */
+export const withTag = (label: string, tag: string): string =>
+  label.endsWith(")") && tag.startsWith("(") ? `${label.slice(0, -1)}, ${tag.slice(1)}` : `${label} ${tag}`;
+
 export interface BotMoney {
   /** Open positions (signal bot) or 1 for an open cycle (DCA / Grid). */
   open: number;
@@ -35,17 +41,36 @@ export function sumMoney(rows: BotMoney[]): BotMoney {
   );
 }
 
-/** Money of a signal bot, from the engine's marks and the per-bot trade stats. */
+/** A book bot whose figures are real money: in Live mode, or holding a real position. */
+export function bookBotIsReal(s: BotDeskStatus, kind: BotKind): boolean {
+  return botMode(s[kind] ?? null) === "live" || s.openPositions.some((p) => p.botKind === kind && p.live);
+}
+
+/**
+ * The per-bot stats that describe `kind`: in a live build the real scope for
+ * a Live bot and the simulated one for a Paper bot. Null while loading.
+ */
+export function bookBotStats(pnl: Pick<PnlController, "split" | "byBot" | "byBotScopes">, s: BotDeskStatus, kind: BotKind): BotStats[] | null {
+  if (!pnl.split || pnl.byBotScopes === undefined) return pnl.byBot;
+  return pnl.byBotScopes?.[bookBotIsReal(s, kind) ? "real" : "simulated"] ?? null;
+}
+
+/**
+ * Money of a TradingView, Pine or retired signal bot, from the engine's marks
+ * and the per-bot trade stats. In a live build a Live bot shows its real
+ * positions and real trades, a Paper bot its simulated ones: never a sum.
+ */
 export function useSignalBotMoney(): (kind: BotKind) => BotMoney {
   const { desk, pnl } = useDeskContext();
   const marks = useMemo(() => marksByPosition(desk.status), [desk.status]);
-  const stats = useMemo(() => new Map((pnl.byBot ?? []).map((b) => [b.botKind, b.stats])), [pnl.byBot]);
   return (kind) => {
-    const o = openPnl(desk.status.openPositions.filter((p) => p.botKind === kind), marks);
+    const real = bookBotIsReal(desk.status, kind);
+    const stats = bookBotStats(pnl, desk.status, kind);
+    const o = openPnl(desk.status.openPositions.filter((p) => p.botKind === kind && (p.live === true) === real), marks);
     return {
       open: o.open,
       openPnl: o.priced === o.open ? o.pnlUsdt : null,
-      realized: pnl.byBot === null ? null : (stats.get(kind)?.netPnlQuote ?? 0),
+      realized: stats === null ? null : (stats.find((b) => b.botKind === kind)?.stats.netPnlQuote ?? 0),
     };
   };
 }
@@ -74,15 +99,15 @@ export function realCycle(live: StrategyLiveView | null | undefined): { notional
 
 /**
  * Money of a DCA / Grid bot. A paper bot: its own view. A Live bot: its real
- * money, the exchange position's P&L and the real fills' result after the
- * estimated fees, never the full-size simulation.
+ * money, the exchange position's P&L and the real fills' result after
+ * fees and funding, never the full-size simulation.
  */
 export function strategyBotMoney(b: StrategyBotView, live?: StrategyLiveView | null): BotMoney {
   const real = realCycle(live);
   if (real && live) {
-    return { open: b.openCycle || live.realQty !== 0 ? 1 : 0, openPnl: real.pnl, realized: live.realizedGrossUsdt - live.feesEstUsdt };
+    return { open: b.openCycle || live.realQty !== 0 ? 1 : 0, openPnl: real.pnl, realized: live.realizedGrossUsdt - live.feesEstUsdt + (live.fundingUsdt ?? 0) };
   }
-  return { open: b.openCycle ? 1 : 0, openPnl: b.openCycle?.unrealizedQuote ?? 0, realized: b.realizedQuote };
+  return { open: b.openCycle ? 1 : 0, openPnl: b.openCycle ? openCycleNet(b.openCycle) : 0, realized: b.realizedQuote };
 }
 
 /** Open P&L, Realized and Total columns for any bot table. */

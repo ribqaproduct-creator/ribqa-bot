@@ -25,7 +25,7 @@ pub use commands::{
     exchange_symbols,
 };
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -134,10 +134,11 @@ impl ExchangeManager {
         status
     }
 
-    /// Every catalog exchange's status for `symbol`, fetched concurrently.
-    pub async fn all_status(&self, symbol: &str) -> Vec<(ExchangeInfo, ExchangeStatus)> {
+    /// Status of the catalog exchanges in `ids`, asked concurrently.
+    pub async fn statuses(&self, ids: &HashSet<String>, symbol: &str) -> Vec<(ExchangeInfo, ExchangeStatus)> {
         let futures = providers::CATALOG
             .iter()
+            .filter(|spec| ids.contains(spec.id))
             .map(|spec| async move { (spec.info(), self.status(spec.id, symbol).await) });
         join_all(futures).await
     }

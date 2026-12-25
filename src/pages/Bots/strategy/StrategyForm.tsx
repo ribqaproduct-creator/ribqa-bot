@@ -10,6 +10,7 @@ import { ReadOnlyField } from "@/components/ui/ReadOnlyField/ReadOnlyField";
 import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber } from "@/lib/format";
+import { clearDraft, readDraft, writeDraft } from "@/lib/formDraft";
 import { errorMessage } from "@/lib/ipc/bridge";
 import { exchangeSymbols } from "@/lib/ipc/exchange/exchange";
 import { backtestBudgetFloor } from "@/lib/ipc/strategy/backtest";
@@ -87,6 +88,14 @@ export interface StrategyFormProps {
    * action row and reports what the buttons need instead.
    */
   onActions?: (a: FormActions) => void;
+  /** Names the form's unsaved edits in memory (formDraft.ts); none = not kept. */
+  draftKey?: string;
+}
+
+interface StrategyDraft {
+  cfg: StrategyConfig;
+  budgetTyped: boolean;
+  ordersTyped: boolean;
 }
 
 export interface FormActions {
@@ -219,11 +228,15 @@ function localInput(ms: number): string {
  * StrategyConfig; Rust validates on each change (strategy_preview) and the
  * first refusal is shown on its field. PAPER ONLY: there is no live control.
  */
-export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, onCancel, onPreview, onDirty, mode = "bot", onState, onActions, floorWindow }: StrategyFormProps) {
+export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, onCancel, onPreview, onDirty, mode = "bot", onState, onActions, floorWindow, draftKey }: StrategyFormProps) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { strategy, catalog } = useDeskContext();
-  const [cfg, setCfg] = useState<StrategyConfig>(initial);
+  // Edits kept in memory from before a lock (formDraft.ts). Of a saved bot
+  // only while its settings are still the ones that were edited.
+  const draftBase = bot ? JSON.stringify(initial) : "new";
+  const [kept] = useState<StrategyDraft | null>(() => (draftKey ? readDraft<StrategyDraft>(draftKey, draftBase) : null));
+  const [cfg, setCfg] = useState<StrategyConfig>(kept?.cfg ?? initial);
   // This month's pair list of the template (ghost track); null = cannot check.
   const [liveTpl, setLiveTpl] = useState<LiveTemplate | null>(null);
   const presetId = preset && preset.universe.rule !== "btcOnly" ? preset.id : null;
@@ -270,6 +283,15 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
   useEffect(() => {
     onDirty?.(dirty);
   }, [dirty, onDirty]);
+
+  // Written on every edit, so a lock at any moment loses nothing.
+  const budgetTyped = useRef(kept?.budgetTyped ?? false);
+  const ordersTyped = useRef(kept?.ordersTyped ?? false);
+  useEffect(() => {
+    if (!draftKey || backtest) return;
+    if (dirty) writeDraft(draftKey, draftBase, { cfg, budgetTyped: budgetTyped.current, ordersTyped: ordersTyped.current } satisfies StrategyDraft);
+    else clearDraft(draftKey);
+  }, [draftKey, draftBase, backtest, dirty, cfg]);
 
   // Leaving with unsaved edits asks first. A save in flight (it navigates on
   // success) and a confirmed discard pass through.
@@ -378,8 +400,6 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
   // fits; a budget the user typed is never raised. When the budget is below
   // the minimum for the order count, fewer safety orders (or grid
   // intervals) are applied, said next to the field with a Revert.
-  const budgetTyped = useRef(false);
-  const ordersTyped = useRef(false);
   const [fit, setFit] = useState<
     { kind: "fitted"; budget: number; from: number; to: number; configured: number } | { kind: "none"; budget: number; smallest: number | null } | null
   >(null);
@@ -528,6 +548,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
     passGuard.current = false;
     setSaving(false);
     if (e) setSubmitError(e);
+    else if (draftKey) clearDraft(draftKey);
   };
   const submitField = submitError ? parseStrategyError(submitError).field : null;
   const fieldError = (field: string) => err(field) ?? (submitField === field && submitError ? strategyErrorText(t, submitError) : null);
@@ -617,6 +638,10 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         locale,
       );
   const p = cfg.params;
+  // Three settings start from the current price; without one they would do
+  // nothing, so they are off and say why (once the read has failed).
+  const priceMissing = !((preview?.referencePrice ?? 0) > 0);
+  const priceWhy = priceMissing && previewError !== null ? t("strategy.form.needsPrice") : null;
 
   const submitRef = useRef(submit);
   submitRef.current = submit;
@@ -653,6 +678,11 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
           if (canSubmit && !backtest) void submit(false);
         }}
       >
+        {kept && dirty ? (
+          <p className="ae-banner" data-tone="info" role="status" data-testid="draft-restored">
+            {t("states.draftRestored")}
+          </p>
+        ) : null}
         <p className="ae-sform__guide">
           <Link to={`/guide?s=${kind === "grid" ? "grid-settings" : "dca-settings"}`} className="ae-link">
             {t("guide.formLink")}
@@ -968,7 +998,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
                 error={fieldError("range")}
                 options={[
                   { value: "relative", label: t("strategy.range.relative") },
-                  { value: "absolute", label: t("strategy.range.absolute") },
+                  { value: "absolute", label: t("strategy.range.absolute"), disabled: priceMissing && !preview?.grid && p.range.type !== "absolute", reason: t("strategy.form.needsPrice") },
                 ]}
                 onChange={(v) => {
                   const ref = preview?.referencePrice ?? null;
@@ -976,7 +1006,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
                   else if (preview?.grid) setGrid({ range: { type: "absolute", lower: round(preview.grid.lower), upper: round(preview.grid.upper) } });
                   else if (ref) setGrid({ range: { type: "absolute", lower: round(ref * 0.92), upper: round(ref * 1.08) } });
                 }}
-                hint={p.range.type === "relative" ? t("strategy.hint.rangeRelative") : t("strategy.hint.rangeAbsolute")}
+                hint={p.range.type === "relative" ? [t("strategy.hint.rangeRelative"), priceWhy].filter(Boolean).join(" ") : t("strategy.hint.rangeAbsolute")}
               />
               {p.range.type === "relative" ? (
                 <>
@@ -1041,7 +1071,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
                   <CheckRow label={t("strategy.field.trailingUp")} checked={p.trailingUp} disabled={paramLocked} error={fieldError("trailingUp")} onChange={(trailingUp) => setGrid({ trailingUp, trailUpLimit: trailingUp ? p.trailUpLimit : null })} hint={t("strategy.hint.trailingUp")} />
                   {p.trailingUp ? (
                     <>
-                      <CheckRow label={t("strategy.field.trailUpLimitOn")} checked={p.trailUpLimit !== null} disabled={paramLocked} onChange={(on) => setGrid({ trailUpLimit: on ? round((preview?.grid?.upper ?? 0) * 1.2) || null : null })} />
+                      <CheckRow label={t("strategy.field.trailUpLimitOn")} checked={p.trailUpLimit !== null} disabled={paramLocked || (p.trailUpLimit === null && !((preview?.grid?.upper ?? 0) > 0))} hint={p.trailUpLimit === null ? priceWhy : undefined} onChange={(on) => setGrid({ trailUpLimit: on ? round((preview?.grid?.upper ?? 0) * 1.2) || null : null })} />
                       {p.trailUpLimit !== null ? (
                         <NumField label={t("strategy.field.trailUpLimit")} value={p.trailUpLimit} disabled={paramLocked} onChange={(trailUpLimit) => setGrid({ trailUpLimit })} onInvalid={inv("trailUpLimit")} invalidText={invalidText} error={fieldError("trailUpLimit")} />
                       ) : null}
@@ -1072,14 +1102,14 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
               error={fieldError("start")}
               options={[
                 { value: "immediately", label: t("strategy.start.immediately") },
-                { value: "priceCross", label: t("strategy.start.priceCross") },
+                { value: "priceCross", label: t("strategy.start.priceCross"), disabled: cfg.start.type !== "priceCross" && priceMissing, reason: priceWhy ?? undefined },
               ]}
               onChange={(v) =>
                 set({
                   start:
                     v === "immediately"
                       ? { type: "immediately" }
-                      : { type: "priceCross", price: round(preview?.referencePrice ?? 0) || 1, direction: "down" },
+                      : { type: "priceCross", price: round(preview?.referencePrice ?? 0) || (preview?.referencePrice ?? 0), direction: "down" },
                 })
               }
             />
@@ -1127,11 +1157,12 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
             <CheckRow
               label={t("strategy.field.priceBand")}
               checked={cfg.restart.priceBand !== null}
+              disabled={cfg.restart.priceBand === null && priceMissing}
               onChange={(on) => {
                 const ref = preview?.referencePrice ?? 0;
                 setRestart({ priceBand: on && ref > 0 ? [round(ref * 0.8), round(ref * 1.2)] : null });
               }}
-              hint={t("strategy.hint.priceBand")}
+              hint={cfg.restart.priceBand === null && priceWhy ? priceWhy : t("strategy.hint.priceBand")}
             />
             {cfg.restart.priceBand !== null ? (
               <div className="ae-sform__pair">
@@ -1236,6 +1267,7 @@ export function StrategyForm({ kind, initial, bot, preset, templates, onSubmit, 
         onConfirm={() => {
           const go = held;
           setHeld(null);
+          if (draftKey) clearDraft(draftKey);
           passGuard.current = true;
           go?.();
           passGuard.current = false;

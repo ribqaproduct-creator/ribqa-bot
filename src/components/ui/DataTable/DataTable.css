@@ -126,7 +126,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ae-dt__table tbody tr:not(.ae-dt__detail):not(.ae-dt__note):not(.ae-dt__emptyrow):hover > td {
+  .ae-dt__table tbody tr:not(.ae-dt__detail):not(.ae-dt__actrow):not(.ae-dt__note):not(.ae-dt__emptyrow):hover > td {
     background: var(--surface-1);
   }
 }
@@ -177,6 +177,24 @@
   flex-direction: column;
   align-items: stretch;
   padding: var(--space-1) 0;
+}
+
+/* And the headers may take two lines: a long one ("Gesamt (geschlossen +
+   offen)") would push its figures under the pinned actions. */
+.ae-dt[data-tight] .ae-dt__table th {
+  padding-block: var(--space-1);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+/* Still too narrow: the row actions take a line of their own under the row. */
+.ae-dt__actrow > td {
+  height: auto !important;
+  padding: 0 var(--space-3) var(--space-2) !important;
+  text-align: end;
+}
+.ae-dt__actrow .ae-dt__actionsinner {
+  flex-wrap: wrap;
 }
 
 /* Row detail expander (hidden low-priority columns). */

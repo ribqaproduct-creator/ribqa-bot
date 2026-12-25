@@ -6,7 +6,7 @@ use super::entry::{pre_price_gate, EntryMode, GateInput};
 use super::entry_rules::{
     exchange_minimum_gate, plan_entry, plan_entry_in, pre_price_gate_in, SKIP_STOP_PASSED, SKIP_TARGET_PASSED,
 };
-use super::manual::{outcome_usdt, reward_risk, skip_code, PAPER_ONLY};
+use super::manual::{reward_risk, skip_code, PAPER_ONLY};
 use super::sizing::size_position;
 use crate::bot::model::{SizingMode, TakeProfitTarget};
 use super::precheck::{judge_budget, Budget};
@@ -37,8 +37,8 @@ fn key(skip: Option<super::precheck::Skip>) -> Option<&'static str> {
 
 #[test]
 fn the_paper_only_code_is_stable() {
-    // New trade and the user-driven bots refuse a manual paper entry on a
-    // Live bot with this code (positions.newTrade.refusal, errors).
+    // The user-driven bots refuse a manual paper entry on a
+    // Live bot with this code (errors).
     assert_eq!(PAPER_ONLY, "manualTakePaperOnly");
 }
 
@@ -131,17 +131,6 @@ fn risk_checks_still_apply_after_the_gate() {
     let limits = RiskLevel::Balanced.limits();
     let full = Budget { global_open: 0, bot_open: usize::from(c.max_positions), balance: 10_000.0, notional: 100.0 };
     assert_eq!(judge_budget(&limits, &c, &full).unwrap_err().key, "botMaxPositions");
-}
-
-#[test]
-fn the_preview_counts_both_fees_into_loss_and_gain() {
-    // 100 USDT at 1x on the futures fee (0.05% a side): the stop 10% away
-    // loses 10 + 0.10, the target 6% away gains 6 − 0.10.
-    let pos = position(&signal("long", 100.0, 106.0, 90.0), None);
-    let (loss, gain, fees) = outcome_usdt(&pos);
-    assert!((loss + 10.1).abs() < 1e-9, "{loss}");
-    assert!((gain - 5.9).abs() < 1e-9, "{gain}");
-    assert!((fees - 0.1).abs() < 1e-9, "{fees}");
 }
 
 #[test]

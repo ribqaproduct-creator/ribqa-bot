@@ -103,7 +103,6 @@
     "creating": "Oluşturuluyor…",
     "unlock": "Aç",
     "unlocking": "Açılıyor…",
-    "idleTimeout": "{{minutes}} dk boşta",
     "lock": "Kilitle",
     "locking": "Kilitleniyor…",
     "keysTitle": "Kayıtlı anahtarlar",
@@ -289,7 +288,6 @@
     "dailyLossCapHint": "Seviye tavanı %{{cap}}"
   },
   "bots": {
-    "killSwitch": "Günlük zarar limitine ulaşıldı · tüm botlar durdu · yeniden başlatma 00:00 UTC'den sonra",
     "kind": {
       "futures": "Vadeli",
       "spot": "Spot",
@@ -297,19 +295,12 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "capital": "Pozisyon başına sermaye (USDT)",
     "maxPositions": "Maks eşzamanlı pozisyon",
-    "leverage": "Kaldıraç (maks {{max}}x)",
-    "start": "Başlat",
-    "stop": "Durdur",
-    "openPositions": "Açık pozisyonlar",
-    "noPositions": "Açık pozisyon yok.",
-    "skips": "Atlanan işlemler",
     "noSkips": "Henüz atlanan işlem yok.",
     "manualBadge": "Elle",
     "manualBadgeTooltip": "Elle açıldı · bot filtreleri atlandı, risk limitleri geçerli",
     "ownTradeBadge": "Kendi",
-    "ownTradeBadgeTooltip": "Yeni işlem · kâr al ve stop sizin · simülasyon",
+    "ownTradeBadgeTooltip": "Kâr al ve stop sizin · simülasyon",
     "skipReasons": {
       "spotLongOnly": "Spot yalnızca long: short yok",
       "belowConfidence": "ribqa.com puanı filtresinin altında ({{detail}})",
@@ -375,7 +366,6 @@
       "liveLeverageRejected": "Atlandı: borsa bu sembol için kaldıracı reddetti.",
       "liveMarginTypeRejected": "Atlandı: borsa bu sembolü izole marjine geçirmedi (sembolde açık emir ya da pozisyon var).",
       "liveSymbolNotTrading": "Atlandı: bu sembol borsanın vadeli piyasasında işleme açık değil.",
-      "liveOwnEntryAdopted": "Başarısız görünen bir giriş borsada doldu; artık stopuyla birlikte izleniyor.",
       "liveOwnEntryFlattened": "Başarısız görünen bir giriş borsada doldu ve planlandığı gibi korunamadı; piyasa fiyatından kapatıldı.",
       "signalOtherMarket": "{{detail}} piyasası için yayınlandı · bu botun piyasası değil",
       "botNotResumed": "Yeniden başlatmadan sonra devam etmedi",
@@ -386,11 +376,11 @@
       "settledPositionDropped": "Geçmiş'te zaten kapalı · artakalan açık satırı açılışta silindi",
       "belowExchangeMinimum": "Emir {{detail}} USDT olurdu, borsanın 5 USDT minimumunun altında",
       "manualOpened": "Elle açıldı · simülasyon",
-      "userTradeOpened": "Yeni işlem açıldı · sizin seviyeleriniz · simülasyon",
       "liveDisarmedStopped": "Canlı bot durduruldu ve canlı onayı kaldırıldı: boyutlandırması değişti. LIVE ile yeniden başlatın",
       "liveBotMapped": "Canlı bot olarak korundu: LIVE sürümde gerçek parayla işlem yaptı. Durdurulmuş halde LIVE onayını bekliyor",
       "liveRowOnPaperBot": "Simülasyon botundaki gerçek pozisyon kaydı deftere alınmadı",
       "telegramSettingsUnreadable": "Kayıtlı Telegram ayarları okunamadı: kopya saklandı, yeniden kurulana kadar Telegram kapalı",
+      "tvStateUnreadable": "Kayıtlı TradingView alarm durumu okunamadı: kopya saklandı, siz yeniden açana kadar alarmlar kapalı",
       "tvAlertOpened": "TradingView alarmı açtı",
       "tvLateFillAdopted": "TradingView alarmı: geç dolum bulundu ve korundu",
       "liveLevelsAfterFill": "Dolum alarmın seviyelerini kullanılamaz yaptı · pozisyon kapatıldı",
@@ -420,81 +410,23 @@
       "tvLivePassphraseRenew": "TradingView botu gerçek paraya ayarlı ama parolası, uygulama uzunluğu denetlemeye başlamadan önce kaydedildi: ayarlarından en az 12 karakterlik bir parola girene kadar devre dışı kalır.",
       "tvLiveNeedsPassphrase": "TradingView botu gerçek paraya ayarlı ama parolası yok: parola koyana kadar devre dışı kalır.",
       "liveVenueAccountRefused": "Atlandı: borsa hesabı bu uygulamanın emirlerini alamıyor (hesap modu, doğrulama seviyesi ya da bölge). Borsanın sitesinden düzeltin.",
-      "marketDataSignIn": "Fonlama veya emir defteri verisi yok · ribqa.com'a giriş yapın"
+      "marketDataSignIn": "Fonlama veya emir defteri verisi yok · ribqa.com'a giriş yapın",
+      "enginePassFailed": "Bot motorunun bir turu yarıda kaldı. Sıradaki birkaç saniye içinde çalışır; borsadaki stoplar yerinde."
     },
     "exchange": "Borsa",
-    "direction": "Yön",
-    "dir": {
-      "all": "Hepsi",
-      "long": "Long",
-      "short": "Short"
-    },
-    "symbolWhitelist": "Sembol beyaz listesi",
-    "symbolWhitelistHint": "Virgülle ayırın. Boş = tüm semboller.",
-    "comboWhitelist": "Bu botun işleyebileceği kurulumlar",
-    "engineWhitelist": "Motor beyaz listesi",
-    "engineWhitelistHint": "Virgülle ayrılmış birincil motor kimlikleri. Boş = tüm motorlar.",
-    "maxLossPct": "Pozisyon başına maks. zarar (%)",
-    "maxLossPctHint": "Pozisyon başına bot sermayesinin %'si, kaldıraç ve komisyon dahil · boş = kapalı",
-    "btcBreak": "Long bekletme açık · yeni long girişler bekliyor · short devam",
-    "comboLoadFailed": "Kurulum kataloğu yüklenemedi. Bağlantınızı kontrol edip paneli yeniden açın.",
-    "comboLive": "Yayında",
-    "comboBacktest": "Geriye dönük",
-    "comboOfN": "/ {{n}}",
-    "comboNoSample": "henüz örnek yok",
-    "comboRecordCaution": "Geriye dönük test ve yayımlanmış kayıt yan yana · çelişirlerse hiçbirine tek başına güvenmeyin",
-    "comboStatus": {
-      "best": "en iyi",
-      "candidate": "aday",
-      "disabled": "kapalı"
-    },
     "position": {
-      "breakevenBadge": "BE",
-      "breakevenTooltip": "Stop girişte · buradan sonra zarar yok",
-      "partial": "%{{pct}} kısmi @ {{price}}",
-      "horizonLeft": "Ufuk · {{time}}",
-      "horizonTooltip": "Tutma penceresi bitip botun bunu piyasadan kapatmasına kalan süre.",
-      "sizingLineRisk": "Risk %{{pct}} · {{amount}} USDT nominal · {{leverage}}× efektif",
-      "sizingLineFixed": "Sabit boyut · {{amount}} USDT nominal · {{leverage}}× efektif",
-      "riskCappedBadge": "Sınırlandı",
       "riskCappedTooltip": "Büyüklük kaldıraç tavanıyla sınırlı · gerçek risk beyan edilen %'nin altında",
-      "stopAtBreakevenBadge": "Borsa stopu BE'de",
       "stopAtBreakevenTooltip": "Borsadaki stop emri giriş fiyatında · buradan sonra gerçek zarar yok",
       "target": "Hedef {{target}}",
-      "fallback": "{{from}} → {{to}}",
-      "fallbackTooltip": "Sinyalde {{from}} yoktu; sinyalin en yüksek hedefi kullanıldı.",
-      "horizonExit": "Hedefe ulaşılmazsa ufuk süresi dolunca kapanır"
+      "fallback": "{{from}} → {{to}}"
     },
     "actionFailed": "İşlem başarısız. Tekrar deneyin.",
     "defaultsFailed": "Botun varsayılan ayarları yüklenemedi.",
-    "leverageCapLabel": "Maks kaldıraç (tavan {{max}}x)",
-    "leverageCapHint": "Tavan, büyüklük değil · risk boyutlandırma daha azını kullanabilir",
     "sizing": {
-      "title": "Pozisyon boyutlandırma",
-      "risk": "İşlem başına risk",
-      "fixed": "Sabit boyut",
-      "riskPct": "İşlem başına risk (%)",
-      "riskPctHint": "Stop vurulursa kaybedilecek sermaye yüzdesi ({{min}}–{{max}}).",
-      "exampleTitle": "Örnek hesaplama",
-      "cappedNote": "maks. kaldıraçla sınırlandı · gerçek risk beyan edilen %'nin altında",
-      "riskPctOutOfRange": "{{min}} ile {{max}} arasında bir değer girin. Bu aralığın dışında bot başlatılmaz."
+      "cappedNote": "maks. kaldıraçla sınırlandı · gerçek risk beyan edilen %'nin altında"
     },
     "tp": {
-      "title": "Kâr al",
-      "custom": "Özel",
-      "customPct": "Özel hedef (%)",
-      "customOutOfRange": "{{min}} ile {{max}} arasında bir değer girin.",
-      "fartherWarning": "Hedef uzaklaştıkça ulaşma olasılığı düşer.",
-      "sourceAverage": "Mesafeler: {{date}} tarihinde ölçülen 14 günlük ortalama",
-      "overrides": "Coin bazında hedef",
-      "symbol": "Sembol",
-      "add": "Ekle",
-      "remove": "{{symbol}} kaldır",
-      "errFormat": "Geçersiz sembol",
-      "errDuplicate": "Zaten listede",
-      "errNotInWhitelist": "Bu botun sembol listesinde yok",
-      "searchPlaceholder": "Coin ara, ör. SOL",
-      "errNotListed": "Bu borsada işlem görmüyor"
+      "custom": "Özel"
     },
     "live": {
       "switchOff": "Simülasyona geç",
@@ -513,14 +445,6 @@
       "btc_extreme_move_down": "BTC'de sert düşüş"
     },
     "exchangeLocked": "Bu bot gerçek parayla işlem yaparken veya gerçek pozisyon tutarken borsası değiştirilemez.",
-    "capitalCapHint": "Risk seviyenizde pozisyon başına tavan: {{cap}}",
-    "capitalAboveCap": "Pozisyon başına {{cap}} tavanının üstünde. Tutarı düşürün ya da Risk ve güvenlik sayfasında bakiyeyi veya risk seviyesini yükseltin.",
-    "maxLoss": {
-      "fixed": "pozisyonun aleyhine {{move}} fiyat hareketinde kapatır",
-      "immediate": "{{leverage}}x'te yalnızca komisyonlar buna ulaşır: girişten hemen sonra kapatır",
-      "riskInert": "etkisi yok: stop önce kapatır, sermayenin yaklaşık −%{{risk}} kadarında",
-      "riskActive": "stopa giden yolun yaklaşık {{share}} kadarında kapatır"
-    },
     "minimumOrder": {
       "line": "{{count}} sinyal reddedildi: emir {{symbol}} için {{order}} USDT olurdu (en son), borsanın {{min}} USDT minimumunun altında.",
       "fix": "Emrin minimuma ulaşması için botun sermayesini veya işlem başına riskini artırın."
@@ -571,7 +495,6 @@
       "keyResetBookClose": "Bu pozisyon açıldıktan sonra kasa sıfırlandı. Borsaya hiçbir şey gönderilmedi ve çıkış fiyatı bilinmiyor, bu yüzden sonuç 0 olarak kaydedildi"
     },
     "exportFailed": "Dışa aktarma başarısız. Tekrar deneyin.",
-    "accountScale": "{{usdt}} hesap",
     "accountScaleTooltip": "Pozisyon büyüklüğünüzde USDT net K/Z · hesap ölçeği, kaldıraçsız defter değeri değil",
     "fill": "dolum {{entry}} → {{exit}}",
     "commission": "ücret {{amount}} USDT",
@@ -697,7 +620,6 @@
       "noKey": "Kayıtlı borsa anahtarı yok",
       "real": "Borsada gerçek pozisyon açık",
       "live": "Bir bot gerçek parayla işlem yapıyor",
-      "running": "Çalışan {{count}}",
       "open": "Açık {{count}}",
       "runningOf": "{{total}} bottan {{running}} tanesi çalışıyor"
     },
@@ -728,7 +650,10 @@
     "asOf": "Zaman",
     "cancel": "Vazgeç",
     "typeToConfirm": "Onaylamak için {{word}} yazın",
-    "tooFew": "n={{n}}, değerlendirmek için az"
+    "linkFailed": "Sayfa açılamadı. Varsayılan tarayıcınızı kontrol edin.",
+    "folderFailed": "Klasör açılamadı.",
+    "draftRestored": "Kaydedilmemiş değişiklikleriniz geri yüklendi.",
+    "draftDiscard": "At"
   },
   "filters": {
     "search": "Ara",
@@ -744,8 +669,6 @@
     "mode": "Mod",
     "exchange": "Borsa",
     "direction": "Yön",
-    "timeframe": "Zaman dilimi",
-    "age": "Yaş",
     "bot": "Bot",
     "range": "Aralık",
     "todayUtc": "Bugün (UTC)",
@@ -802,7 +725,7 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "selectAll": "Tüm botları seç",
+    "selectAll": "Tümünü seç",
     "selectRow": "{{name}} seç",
     "allPairs": "Tüm pariteler",
     "blocked": {
@@ -893,7 +816,7 @@
     "yoursLive": "{{n}} Canlı",
     "evidence": "Test sonucu",
     "evidenceNone": "Bu türde ilk testi geçen şablon yok. Hepsi deneysel.",
-    "evidenceInfo": "Ücretli geçmiş simülasyonu; ayrılmış veride bir kez değerlendirildi. Aralık, bot-ay başına ortalamanın %95 güven aralığıdır. Tahmin değildir; her şablonun kontrolleri Şablonlar sayfasında.",
+    "evidenceInfo": "Ücretli geçmiş simülasyonu; ayrılmış veride bir kez değerlendirildi. Aralık, bot başına aylık ortalamanın %95 güven aralığıdır. Tahmin değildir; her şablonun kontrolleri Şablonlar sayfasında.",
     "realMoney": "Gerçek para",
     "realFutures": "{{venues}} vadeli",
     "fromTemplate": "Şablondan başla",
@@ -961,7 +884,7 @@
       "capitalInUse": "Kullanılan sermaye",
       "split": "TV/Pine {{signal}} · DCA/Grid {{strategy}}, ücretler sonrası",
       "openPnl": "Anlık açık K/Z",
-      "splitInfo": "TV/Pine: TradingView, Pine ve Yeni işlem pozisyonları ile kaldırılmış Vadeli, Spot ya da Pump botlarının sonuçları. DCA/Grid: DCA ve Grid botlarının döngüleri."
+      "splitInfo": "TV/Pine: TradingView ve Pine pozisyonları ile kaldırılmış Vadeli, Spot ya da Pump botlarının sonuçları. DCA/Grid: DCA ve Grid botlarının döngüleri."
     },
     "afterFees": "{{scope}}, ücretler düşülmüş",
     "noTradesToday": "Bugün işlem yok",
@@ -982,40 +905,15 @@
     "cyclesDone": "Kapanan döngü: {{count}}",
     "col": {
       "open": "Açık",
-      "openTip": "TradingView, Pine ve Yeni işlem: açık pozisyonlar. DCA/Grid: açık döngü.",
+      "openTip": "TradingView ve Pine: açık pozisyonlar. DCA/Grid: açık döngü.",
       "openPnl": "Açık K/Z",
       "openPnlTip": "Açık olan her şey son fiyattan kapansa yazılacak sonuç, ücretler dahil.",
       "realized": "Gerçekleşen",
       "realizedTip": "Kapanan işlemler ya da döngüler, ücretler sonrası, tüm zamanlar.",
       "totalTip": "Gerçekleşen artı açık K/Z: botun şu anki durumu.",
       "record": "Kayıt",
-      "recordTip": "TradingView, Pine ve Yeni işlem: hedefte kapanan (kazanç) ve stopta kapanan (kayıp) işlemler. DCA/Grid: kapanan döngüler.",
+      "recordTip": "TradingView ve Pine: hedefte kapanan (kazanç) ve stopta kapanan (kayıp) işlemler. DCA/Grid: kapanan döngüler.",
       "totalClosedOpen": "Toplam (kapanan + açık)"
-    }
-  },
-  "signalsPage": {
-    "take": {
-      "line": "Bot filtreleri atlanır · risk limitleri geçerli · elle açılan işlem gerçek para kullanmaz",
-      "pricing": "Fiyatlanıyor…",
-      "fill": "Şimdi dolum",
-      "rr": "Ödül:risk",
-      "rrValue": "dolumda {{fill}} · yayında {{published}}",
-      "size": "Büyüklük",
-      "sizeValue": "{{amount}} · {{leverage}}x",
-      "lossAtStop": "Stopta zarar {{price}}",
-      "gainAtTarget": "{{target}} kârı {{price}}",
-      "fees": "Komisyon",
-      "rrLow": "İşlem hareket etti · ödülün çoğu gitti",
-      "open": "Pozisyon aç",
-      "opening": "Açılıyor…",
-      "opened": "Açıldı · {{symbol}} {{price}} · simülasyon",
-      "botPage": "{{bot}} botu",
-      "refusal": {
-        "manualTakePaperOnly": "Bu bot gerçek parayla işlem yapıyor · elle açma yalnızca simülasyon pozisyonu açar",
-        "marketHeld": "Bu botun bu sembolde zaten pozisyonu var",
-        "stopPassed": "Fiyat stopu çoktan geçti",
-        "targetPassedBeforeEntry": "Fiyat girişten önce hedefi ({{detail}}) geçti"
-      }
     }
   },
   "backtest": {
@@ -1246,53 +1144,6 @@
       "rangeTip": "Fiyatın stop (sol) ile hedef (sağ) arasındaki yeri. Çentik girişi gösterir.",
       "rangeLabel": "Fiyat stoptan hedefe giden yolun %{{pct}}'inde"
     },
-    "newTrade": {
-      "button": "Yeni işlem",
-      "title": "Yeni işlem",
-      "previewTitle": "{{symbol}} · {{side}} · {{bot}} botu",
-      "close": "Kapat",
-      "bot": "Bot",
-      "notSaved": "Kaydedilmedi",
-      "symbol": "Parite",
-      "side": "Yön",
-      "size": "Büyüklük",
-      "sizeBot": "Botun boyutlaması",
-      "notional": "Nominal (USDT)",
-      "takeProfit": "Kâr al fiyatı",
-      "stopLoss": "Zarar durdur fiyatı",
-      "incomplete": "Parite, kâr al ve zarar durdur girin",
-      "fill": "Şimdi dolum",
-      "qty": "Miktar",
-      "notionalFigure": "Nominal",
-      "margin": "Marjin",
-      "lossAtStop": "Stopta zarar {{price}}",
-      "riskValue": "{{amount}} · bot sermayesinin {{pct}}",
-      "gainAtTarget": "Kâr alda kazanç {{price}}",
-      "rewardRisk": "Ödül:risk",
-      "liquidation": "{{leverage}}x likidasyon",
-      "fees": "Ücretler, açılış + kapanış",
-      "exitLine": "Kâr al veya stopta çıkar · süre sınırı yok",
-      "open": "Simülasyonda işlem aç",
-      "opened": "Açıldı · {{symbol}} {{price}} · simülasyon",
-      "refusal": {
-        "manualTakePaperOnly": "Bu bir Canlı bot: gerçek işlem için Canlı seçin",
-        "botNotConfigured": "Önce bu botun ayarlarını kaydedin",
-        "marketHeld": "Bu botun bu paritede zaten bir pozisyonu var",
-        "stopPassed": "Fiyat stopu geçti",
-        "targetPassedBeforeEntry": "Fiyat kâr al seviyesini geçti",
-        "tradeBotKind": "Yeni işlem Vadeli veya Spot botunda açılır",
-        "tradeSymbolInvalid": "Parite bir USDT paritesi olmalı, ör. BTCUSDT",
-        "tradeSymbolNotListed": "Parite bu borsanın piyasasında listelenmiyor",
-        "tradeLevelsInvalid": "Kâr al ve zarar durdur 0'dan büyük fiyatlar olmalı",
-        "tradeSizeInvalid": "Büyüklük 0 USDT'den fazla olmalı",
-        "tradeTargetWrongSide": "Kâr al, canlı fiyatın yanlış tarafında",
-        "tradeStopWrongSide": "Zarar durdur, canlı fiyatın yanlış tarafında",
-        "tradeStopInsideFees": "Stop iki ücretten daha yakın · {{detail}} üzeri gerekli",
-        "tradeTargetInsideFees": "Kâr al iki ücretten daha yakın · {{detail}} üzeri gerekli",
-        "tradeBotIsPaper": "Vadeli bot Simülasyonda: önce Canlı yapın"
-      },
-      "notionalMin": "En az {{min}} USDT (Binance alt sınırı)"
-    },
     "liveBotPositions": "Borsadaki bot pozisyonları",
     "noLiveBot": "Hiçbir botun gerçek pozisyonu yok",
     "noOpen": "Açık pozisyon yok",
@@ -1327,7 +1178,24 @@
       "note": "Salt okunur, borsadan. Bot: kayıtlı stop veya kâr al numarası eşleşen bot.",
       "binanceOnly": "Emir listesi yalnızca Binance'ten okunur."
     },
-    "liveCyclesApart": "Canlı DCA ve Grid botları bu toplamlarda yok: borsadaki pozisyonları Borsa sekmesinde."
+    "liveCyclesApart": "Canlı DCA ve Grid botları bu toplamlarda yok: borsadaki pozisyonları Borsa sekmesinde.",
+    "tradeRefusal": {
+      "manualTakePaperOnly": "Bu bot Canlı: simülasyon girişi almaz",
+      "botNotConfigured": "Önce bu botun ayarlarını kaydedin",
+      "marketHeld": "Bu botun bu paritede zaten bir pozisyonu var",
+      "stopPassed": "Fiyat stopu geçti",
+      "targetPassedBeforeEntry": "Fiyat kâr al seviyesini geçti",
+      "tradeBotKind": "Bu bot pozisyon açmaz",
+      "tradeSymbolInvalid": "Parite bir USDT paritesi olmalı, ör. BTCUSDT",
+      "tradeSymbolNotListed": "Parite bu borsanın piyasasında listelenmiyor",
+      "tradeLevelsInvalid": "Kâr al ve zarar durdur 0'dan büyük fiyatlar olmalı",
+      "tradeSizeInvalid": "Büyüklük 0 USDT'den fazla olmalı",
+      "tradeTargetWrongSide": "Kâr al, canlı fiyatın yanlış tarafında",
+      "tradeStopWrongSide": "Zarar durdur, canlı fiyatın yanlış tarafında",
+      "tradeStopInsideFees": "Stop iki ücretten daha yakın · {{detail}} üzeri gerekli",
+      "tradeTargetInsideFees": "Kâr al iki ücretten daha yakın · {{detail}} üzeri gerekli",
+      "tradeBotIsPaper": "Bu bot Simülasyonda"
+    }
   },
   "history": {
     "byBot": "Bota göre",
@@ -1338,13 +1206,18 @@
       "title": "DCA/Grid döngüleri",
       "deleted": "Silindi",
       "none": "Henüz kapanmış döngü yok.",
-      "netNote": "Ücretler ve fonlama sonrası, silinen botlar dahil"
+      "netNote": "Ücretler ve fonlama sonrası, silinen botlar dahil",
+      "titleReal": "DCA/Grid döngüleri, gerçek para",
+      "netNoteReal": "Gerçek dolumlar, komisyon ve fonlama sonrası. Binance'in henüz bildirmediği döngüde komisyon tahminidir.",
+      "netNoteListed": "Yalnızca listelenen döngüler, ücretler ve fonlama sonrası",
+      "pending": "Eşitleniyor",
+      "pendingNote": "Henüz toplamda değil: {{count}}"
     },
     "bySymbol": "Sembole göre",
     "selection": "Seçim",
     "shown": "İşlemler",
     "shownOf": "{{total}} işlemden {{shown}}",
-    "period": "Dönem",
+    "period": "Dönem (UTC)",
     "longShort": "Long / short",
     "gainsLosses": "Kazanç / kayıp",
     "streaks": "Seriler",
@@ -1378,15 +1251,12 @@
     "keys": "Anahtar",
     "autoLock": "Otomatik kilit süresi",
     "storageFact": "Şifreli · yerel",
-    "connectivity": "Bağlantı",
     "testConnection": "Bağlantıyı test et",
     "probeOk": "Tamam",
     "probeFail": "Başarısız",
     "noKeyProbe": "Bir borsayı test etmek için anahtar ekleyin.",
-    "endpoints": "Uç noktalar",
     "production": "Üretim",
     "binanceOrders": "Binance emirleri",
-    "apiBase": "API",
     "noKeys": "Simülasyondaki botların ihtiyacı yok",
     "dangerZone": "Tehlikeli bölge",
     "resetVault": "Kasayı sıfırla",
@@ -1419,8 +1289,6 @@
       "fr": "Fonlama eşiği",
       "depth": "Derinlik payı"
     },
-    "dailyStop": "Günlük stop",
-    "available": "Açık",
     "killSwitch": {
       "title": "Günlük stop",
       "ok": "Normal",
@@ -1430,14 +1298,18 @@
       "limit": "Limit",
       "meter": "Stopa doğru kullanılan günlük zarar",
       "resets": "00:00 UTC sonrası yeniden başlatılabilir.",
-      "scope": "Gerçekleşen zararlar sayılır · açık pozisyonlar hariç"
+      "scope": "Gerçekleşen zararlar sayılır · açık pozisyonlar hariç",
+      "judges": {
+        "real": "Gerçek işlemler sayılır, cüzdan bakiyesine göre.",
+        "simulated": "Simülasyon işlemleri sayılır: çalışan Canlı bot ve açık gerçek pozisyon yok."
+      }
     },
     "regime": {
       "title": "Long bekletme",
       "effect": {
         "normal": "Kapalı: hiçbir giriş bekletilmiyor.",
         "break": "Açık: ribqa.com yeni long girişleri bekletiyor; short'lar sürüyor.",
-        "unknown": "Henüz okunmadı. Okunana kadar TradingView, Pine ve Yeni işlem giriş açmaz."
+        "unknown": "Henüz okunmadı. Okunana kadar TradingView ve Pine giriş açmaz."
       }
     },
     "live": {
@@ -1446,7 +1318,6 @@
       "turnOff": "Canlı'yı kapat",
       "onWhere": "Canlı mod bot bazında açılır/kapanır:"
     },
-    "yes": "Evet",
     "no": "Hayır",
     "emergency": {
       "stopAll": "Tüm botları durdur ({{count}} çalışıyor)",
@@ -1457,8 +1328,8 @@
     "remote": "Telefondan uzaktan kontrol",
     "scope": {
       "leverageAll": "En fazla kaldıraç (tüm botlar)",
-      "positionsPerBot": "Bot başına en fazla açık pozisyon (TradingView, Pine, Yeni işlem)",
-      "dailyStopPositions": "Günlük stop (TradingView, Pine, Yeni işlem)",
+      "positionsPerBot": "Bot başına en fazla açık pozisyon (TradingView, Pine)",
+      "dailyStopPositions": "Günlük stop (TradingView, Pine)",
       "strategyBudget": "DCA/Grid bütçe tavanı",
       "strategyBreaker": "DCA/Grid freni"
     },
@@ -1486,7 +1357,8 @@
       "strategyBudget": "Kullanılan DCA/Grid bütçesi",
       "budgetNote": "Üst sınır {{cap}} · {{free}} boş",
       "breakerLeft": "Kesiciye kalan",
-      "breakerNote": "Kesici {{limit}} · bot: {{bots}}"
+      "breakerNote": "Kesici {{limit}} · bot: {{bots}}",
+      "dailyLeftScoped": "Günlük stopa kalan ({{scope}})"
     },
     "open": {
       "stop": "Stop",
@@ -1495,7 +1367,9 @@
       "distanceTip": "Son fiyatın stopa uzaklığı, fiyatın %'si olarak.",
       "atStop": "Stopta",
       "atStopTip": "Stop dolarsa yazılacak sonuç, ücretler dahil: kapanan işlemle aynı hesap."
-    }
+    },
+    "dailyStopFailed": "Günlük stop okunamadı. Yeniden deneniyor.",
+    "walletPending": "Cüzdan bakiyesi bekleniyor"
   },
   "settings": {
     "tabs": {
@@ -1546,7 +1420,6 @@
     "motionOs": "Sisteminiz hareketi azaltacak şekilde ayarlı; burada ne seçilirse seçilsin uygulama hareketsiz kalır.",
     "inAppAlerts": "Uygulama içi uyarılar",
     "storageBlocked": "Tercihler hatırlanmayacak (depolama engelli).",
-    "version": "Sürüm",
     "relay": "Aktarıcı",
     "deskId": "Masa kimliği",
     "sectionsLabel": "Ayar bölümleri",
@@ -1700,7 +1573,11 @@
       "copyFailed": "Kopyalanamadı. Kodu seçip kopyalayın.",
       "openWithCode": "Kodla Telegram'da aç",
       "lede_mac": "Bot olaylarını bu bilgisayardan kendi botunuz üzerinden tek bir Telegram sohbetine gönderir; pencere menü çubuğuna kapatılmışken de çalışır. Mesajlar İngilizcedir ve Paper (Simülasyon) ya da LIVE (Canlı) yazar.",
-      "officialLede_mac": "Bot olaylarını bu bilgisayardan {{bot}} üzerinden tek bir Telegram sohbetine gönderir; pencere menü çubuğuna kapatılmışken de çalışır. Bot token gerekmez. Mesajlar İngilizcedir ve Paper (Simülasyon) ya da LIVE (Canlı) yazar."
+      "officialLede_mac": "Bot olaylarını bu bilgisayardan {{bot}} üzerinden tek bir Telegram sohbetine gönderir; pencere menü çubuğuna kapatılmışken de çalışır. Bot token gerekmez. Mesajlar İngilizcedir ve Paper (Simülasyon) ya da LIVE (Canlı) yazar.",
+      "removeTitle": "Telegram botu kaldırılsın mı?",
+      "removeBody": "Bu bot üzerinden gelen uyarılar durur. Yeniden kullanmak için token gerekir.",
+      "disconnectTitle": "Telegram bağlantısı kesilsin mi?",
+      "disconnectBody": "Yeniden bağlanana kadar Telegram bildirimleri durur."
     },
     "devices": {
       "canTitle": "Eşlenen telefon neler yapabilir",
@@ -1769,7 +1646,8 @@
         "market": "Bot kontrolleri ve geriye dönük testler için piyasa verisi istekleri: fonlama, emir defteri derinliği, mumlar",
         "none": "Anahtarınız ya da bakiyeniz gitmez; bu Telegram bildirimleri dışında pozisyon ya da işlem bilgisi de gitmez",
         "telegram": "ribqa.com Telegram botunu bağladıysanız Telegram bildirimleri",
-        "publicData": "Herkese açık piyasa sayfaları ve servis durumu istekleri"
+        "publicData": "Herkese açık piyasa sayfaları ve servis durumu istekleri",
+        "reports": "Sorun bildirimleri, yalnızca Gönder'e bastığınızda: pencerede gördüğünüz metin"
       },
       "exchanges": {
         "title": "Borsalara gider",
@@ -1809,13 +1687,14 @@
       "listFailed": "Yedek klasörü okunamadı.",
       "failed": "Yedekleme başarısız oldu.",
       "fileTitle": "Bot ayar dosyası",
-      "fileHolds": "Sinyal botu ayarları ve tüm DCA / Grid bot ayarları tek bir JSON dosyasında. API anahtarı, kasa, Telegram token'ı veya işlem geçmişi içermez.",
-      "importRule": "İçe aktarma her DCA / Grid botunu durdurulmuş yeni bir bot olarak ekler. Dosyadaki sinyal botu ayarları sinyaller kaldırıldığı için içe aktarılmaz. İçe aktarılan her şey Simülasyonda çalışır; Canlı mod asla açılmaz.",
+      "fileHolds": "Tüm DCA / Grid bot ayarları tek bir JSON dosyasında. TradingView ve Pine botları dahil değildir. API anahtarı, kasa, Telegram token'ı veya işlem geçmişi içermez.",
+      "importRule": "İçe aktarma her DCA / Grid botunu durdurulmuş yeni bir bot olarak ekler. İçe aktarılan her şey Simülasyonda çalışır; Canlı mod asla açılmaz.",
       "export": "Ayarları dışa aktar",
       "exporting": "Dışa aktarılıyor…",
       "import": "Ayarları içe aktar",
       "importing": "İçe aktarılıyor…",
       "exported": "Şuraya kaydedildi: {{path}}",
+      "exportSkipped": "Kayıtlı ayarları okunamadığı için dosyada yok: {{bots}}",
       "exportFailed": "Dışa aktarma başarısız oldu.",
       "importFailed": "İçe aktarma başarısız oldu.",
       "importResult": "İçe aktarma sonucu",
@@ -1977,7 +1856,6 @@
         "manual": "Elle",
         "strategy": "Strateji",
         "action": "Eylem",
-        "market": "Piyasa",
         "levels": "Seviyeler",
         "levelsPct": "Yüzde",
         "levelsPrice": "Fiyat",
@@ -2000,7 +1878,6 @@
           "levels": "0'ın üzerinde bir kâr al ve bir zarar durdur girin",
           "pct": "Yüzde seviyeleri: 0'ın üzerinde ve 100'ün altında",
           "size": "Büyüklük: en az 5 USDT veya boş",
-          "spotShort": "Spot bot yalnızca long: sell vadeli gerektirir",
           "customId": "Id: 1 ile 64 karakter, tırnaksız"
         },
         "note": {
@@ -2012,7 +1889,13 @@
           "alertMessage": "Yalnızca her strategy.entry ve strategy.exit alert_message'ı bir JSON nesnesine ayarlıyorsa; aksi halde mesaj okunamaz."
         }
       },
-      "streamFailed": "akış hatası: {{reason}}"
+      "streamFailed": "akış hatası: {{reason}}",
+      "confirm": {
+        "revokeTitle": "Webhook URL'si iptal edilsin mi?",
+        "revokeBody": "Bu adrese gönderilen TradingView alarmları artık uygulamaya ulaşmaz. Açık pozisyonlar açık kalır.",
+        "rotateTitle": "Webhook URL'si yenilensin mi?",
+        "rotateBody": "Eski URL hemen çalışmaz olur. Yenisini her TradingView alarmına yapıştırın."
+      }
     }
   },
   "accountPage": {
@@ -2020,7 +1903,6 @@
     "validUntil": "Geçerlilik",
     "renewal": "Yenileme",
     "endsAtPeriodEnd": "Dönem sonunda biter",
-    "lastRefresh": "Son yenileme",
     "service": "Servis",
     "refresh": "Yenile",
     "signedInHere": "Bu bilgisayarda ribqa.com'a giriş yapıldı.",
@@ -2094,7 +1976,6 @@
     "preferences": "Uyarı tercihleri",
     "killSwitch": "Günlük stop tetiklendi: TradingView ve Pine botları durdu",
     "killSwitchDetail": "Günlük zarar limiti %{{pct}} doldu.",
-    "botActionFailed": "Bot işlemi başarısız",
     "btcBreak": "Long bekletme açık: yeni long girişler bekliyor",
     "stopLossToday": "Bugün zarar durdur: {{count}}",
     "closedToday": "Bugün kapanan işlem: {{count}}",
@@ -2136,7 +2017,7 @@
       "break": "Açık",
       "unknown": "Okunamadı"
     },
-    "exchanges": "Borsalar {{count}}",
+    "exchanges": "Fiyat kaynağı {{count}}",
     "maxLatency": "en fazla {{value}}",
     "server": {
       "ok": "Bağlı",
@@ -2153,9 +2034,6 @@
       },
       "closeAll": {
         "body": "Tüm açık DCA ve Grid simülasyon döngüleri piyasa fiyatından kapanır ve botları durur. Güncel fiyatı olmayan döngü açık kalır."
-      },
-      "startFirst": {
-        "title": "{{name}} başlatılsın mı?"
       }
     },
     "state": {
@@ -2180,7 +2058,6 @@
       "drawdown": "Düşüş şimdi / en fazla",
       "cycles": "Döngüler",
       "drawdownShort": "Düşüş",
-      "totalPnlSim": "Toplam K/Z (uygulama tahmini)",
       "realizedSim": "Gerçekleşen (uygulama tahmini)",
       "simTag": "uygulama tahmini",
       "tail": "Zarar kuyruğu",
@@ -2191,7 +2068,8 @@
       "totalClosedOpenSim": "Toplam (kapanan + açık, uygulama tahmini)",
       "estimateTip": "Uygulamanın kendi dolum modeline göre, botun tam boyutundaki tahmini. Pilot sürerken gerçek pozisyon daha küçüktür. Borsanın onayladığı rakamlar Gerçek para panelinde ve Gerçek ve simülasyon sekmesindedir.",
       "realTag": "(gerçek)",
-      "simFull": "· tam boyut {{value}} ({{tag}})"
+      "simFull": "· tam boyut {{value}} ({{tag}})",
+      "paperTag": "(simülasyon)"
     },
     "list": {
       "openCycles": "Açık döngüler",
@@ -2233,7 +2111,7 @@
       "fromPresetPairChecked": "{{name}} şablonundan: ayarlar ve parite tarihsel simülasyonuyla aynı ({{universe}}).",
       "fromPresetPairInList": "{{name}} şablonundan: ayarlar tarihsel simülasyonuyla aynı ve {{symbol}}, {{month}} parite listesinde ({{list}}).",
       "presetPairOutside": "{{symbol}}, {{name}} şablonunun {{month}} parite listesinde değil ({{list}}). Şablonun sonuçları yalnız bu paritelerde ölçüldü; başka paritede sonuç bilinmiyor.",
-      "presetPairOutsideWide": "Hacimde ilk {{n}} paritede ölçüldüğünde aynı ayarlar bot-ay başına {{train}} (eğitim), {{valid}} (doğrulama) ve {{test}} (test) getirdi; en kötü bot {{dd}} düştü.",
+      "presetPairOutsideWide": "Hacimde ilk {{n}} paritede ölçüldüğünde aynı ayarlar bot başına aylık {{train}} (eğitim), {{valid}} (doğrulama) ve {{test}} (test) getirdi; en kötü bot {{dd}} düştü.",
       "custom": {
         "base": "Özel ayarlar: tarihsel simülasyon yok.",
         "noneDca": "Özel ayarlar: tarihsel simülasyon yok. {{total}} DCA şablonundan 0'ı kontrolleri geçti.",
@@ -2245,7 +2123,8 @@
       "blocked": {
         "invalid": "Önce işaretli alanları düzeltin.",
         "budgetNotFree": "Bütçe ({{budget}} USDT), bütçe sınırının altında boşta olan {{free}} USDT'nin üstünde. Botu oluştur, botu durmuş olarak kaydeder."
-      }
+      },
+      "needsPrice": "Güncel fiyat gerekir; şu anda okunamadı."
     },
     "field": {
       "name": "Ad",
@@ -2469,7 +2348,6 @@
       "openCycle": "Açık döngü",
       "lastNote": "Son not",
       "dismiss": "Kapat",
-      "floating": "Açık K/Z",
       "noOpenCycle": "Açık döngü yok",
       "maxDrawdown": "En fazla {{value}}",
       "utilisation": "Pozisyondaki sermaye",
@@ -2503,7 +2381,6 @@
       "liquidity": "Likidite",
       "realized": "Gerçekleşen",
       "noNotes": "Bu bot için not yok.",
-      "floatingSim": "Açık K/Z (uygulama tahmini)",
       "totalAtLiveCosts": "Canlı maliyetlerle toplam",
       "totalAtLiveCostsInfo": "Her dolum piyasa fiyatından olsaydı, Canlı'nın doldurduğu gibi, toplam: maker dolumlarına taker ücreti artı kayma, toplam {{gap}}. Simülasyon dolumları olduğu gibi kalır.",
       "pausedOpenNote": "Açık döngü #{{seq}} yönetilmeye devam ediyor: kâr al ve stop emirleri yerinde kalır."
@@ -2517,7 +2394,9 @@
       "funding": "Fonlama, bütçenin %'si",
       "soMean": "Döngü başına dolan güvenlik emri",
       "closingFills": "Döngü başına kapanış dolumu",
-      "exit": "Çıkışlar: {{reason}}"
+      "exit": "Çıkışlar: {{reason}}",
+      "withOpen": "Sonuç, açık işlem dahil",
+      "withOpenInfo": "Kapanan işlemler ve açık işlemin şu anki fiyattaki değeri. Kazanma oranı yalnızca kapananları sayar."
     },
     "exit": {
       "tp": "Kâr al",
@@ -2604,8 +2483,8 @@
         "dca": "Kontrolleri geçen DCA şablonu yok",
         "grid": "Kontrolleri geçen grid şablonu yok"
       },
-      "testMean": "Test: bot-ay başına ortalama (her ay parite başına yeni bir 1000 USDT bot)",
-      "testMeanNote": "Test = şablon seçilirken dışarıda tutulan son veri penceresi. Her rakam bot-ay başınadır: her ay parite başına yeni bir 1000 USDT bot; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir.",
+      "testMean": "Test: bot başına aylık ortalama (her ay parite başına yeni bir 1000 USDT bot)",
+      "testMeanNote": "Test = şablon seçilirken dışarıda tutulan son veri penceresi. Her rakam bot başına aylıktır: her ay parite başına yeni bir 1000 USDT bot; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir.",
       "ci95": "%95 aralık",
       "monthsPositive": "Pozitif aylar",
       "minBudgetShort": "en az {{amount}} USDT",
@@ -2651,7 +2530,7 @@
         "valid": "Doğrulama",
         "test": "Test"
       },
-      "meanPerBotMonth": "Bot-ay başına ortalama",
+      "meanPerBotMonth": "Bot başına aylık ortalama",
       "oneBotPerDay": "Tek bot: gün başına getiri",
       "testFacts": "Test penceresi",
       "testBots": "Botlar",
@@ -2667,7 +2546,7 @@
       "stoppedDeals": "Stop olan döngüler",
       "parityNote": "Ad ve bütçe dışında bir ayar değişirse ya da test edilen seçimin dışında bir parite kullanılırsa bu sayılar artık botu anlatmaz.",
       "col": {
-        "testMean": "Test, bot-ay başına"
+        "testMean": "Test, bot başına aylık"
       },
       "names": {
         "dca_long_classic": "DCA Long Klasik",
@@ -2710,12 +2589,12 @@
       "failedBanner": "Kontrolleri geçemedi:",
       "passedBanner": "Dört kontrolün dördünü de geçti: her dönem pozitif, test aralığı sıfırın üstünde, her test ayı pozitif, likidasyon yok.",
       "live": {
-        "col": "{{since}} tarihinden beri gölge",
-        "tip": "Başlangıçtan beri toplam getiri, aylık değil (Test sütunu bot-ay başınadır). Şablonlar, geçmiş rakamları üreten simülatörle sunucuda ileriye doğru çalışır; gerçek para kullanılmaz. Açık döngüler son fiyattan değerlenir. 30 gün dolmadan sıralanmaz.",
-        "unavailable": "Gölge kayıt okunamadı: ribqa.com yanıt vermedi.",
-        "line": "Gölge kayıt (simülasyon) {{since}} tarihinden beri · {{min}} günün {{days}}. günü, henüz sıralanmıyor · güncellendi {{updated}}",
-        "lineReady": "Gölge kayıt (simülasyon) {{since}} tarihinden beri · {{days}} gün · güncellendi {{updated}}",
-        "title": "Gölge kayıt (simülasyon)",
+        "col": "{{since}} tarihinden beri simülasyon",
+        "tip": "Başlangıçtan beri toplam getiri, aylık değil (Test sütunu bot başına aylıktır). Şablonlar, geçmiş rakamları üreten simülatörle sunucuda ileriye doğru çalışır; gerçek para kullanılmaz. Açık döngüler son fiyattan değerlenir. 30 gün dolmadan sıralanmaz.",
+        "unavailable": "Simülasyon okunamadı: ribqa.com yanıt vermedi.",
+        "line": "{{since}} tarihinden beri simülasyon · {{min}} günün {{days}}. günü, henüz sıralanmıyor · güncellendi {{updated}}",
+        "lineReady": "{{since}} tarihinden beri simülasyon · {{days}} gün · güncellendi {{updated}}",
+        "title": "Test sonrası simülasyon",
         "early": "{{min}} günün {{days}}. günü: şablonları karşılaştırmak için erken. Rakamlar gösterilir, sıralanmaz.",
         "return": "{{since}} tarihinden beri toplam getiri, sermayeye göre (aylık değil)",
         "medianDd": "Medyan bot düşüşü",
@@ -2724,7 +2603,7 @@
         "open": "{{count}} açık",
         "method": "Geçmiş testle aynı simülatör ve ayarlar: her ay parite başına yeni bir 1000 USDT bot, 1x, aylık coin listeleri; ücret, kayma ve fonlama dahil; açık döngüler son kapanıştan değerlenir.",
         "collectingShort": "{{days}}/{{min}} g",
-        "notTracked": "Bu şablon gölge kayıtta izlenmiyor."
+        "notTracked": "Bu şablon simülasyonda izlenmiyor."
       },
       "checksToWindow": "Yalnızca önceki stop kuralıyla geçti ({{date}} tarihine kadarki pencere). İncelemede.",
       "recheckBanner": "İncelemede. İlk test ({{windowEnd}} tarihine kadarki pencere) işlemlerin ay sonundan sonra da açık kalmasına izin veriyordu. Durum, açık işlemler her ayın sonundaki fiyattan değerlenerek yeniden okunuyor. Garanti değildir.",
@@ -2744,15 +2623,15 @@
         "proven": "İncelemede",
         "provenTip": "Şu anki stop kuralıyla bir testi geçmedi.",
         "experimental": "Deneysel",
-        "experimentalResult": "Deneysel · TEST bot-ay başına {{mean}}",
+        "experimentalResult": "Deneysel · TEST bot başına aylık {{mean}}",
         "experimentalTip": "Deneysel: ilk testi geçemedi ya da o testte yoktu.",
         "noneOfType": "Bu türde ilk testi geçen şablon yok. Buradakilerin hepsi deneysel.",
         "pickTitle": "Önerilen: {{name}}, {{universe}}.",
-        "pickBody": "TEST bot-ay başına {{mean}}, en kötü bot {{dd}}.",
+        "pickBody": "TEST bot başına aylık {{mean}}, en kötü bot {{dd}}.",
         "pickWide": "Yalnızca büyük coinler: ilk {{n}} paritede en kötü bot {{dd}} düştü.",
         "pickOthers": "Diğer tüm şablonlar deneysel.",
         "pickAlso": "Ayrıca incelemede: {{names}}. Geri kalan tüm şablonlar deneysel.",
-        "pickAlsoItem": "{{name}}, TEST bot-ay başına {{mean}}",
+        "pickAlsoItem": "{{name}}, TEST bot başına aylık {{mean}}",
         "pickUse": "{{name}}: simülasyonda başlat"
       },
       "note": {
@@ -2766,9 +2645,9 @@
         "worstMonth": "En kötü ay",
         "liquidated": "Likide olan botlar, ay sonu",
         "liquidatedLeftOpen": "Likide olan botlar, işlemler açık bırakılırsa",
-        "botMonths": "Bot-ay",
+        "botMonths": "Aylık bot çalıştırması",
         "reference": "{{name}}, aynı aylar",
-        "referenceValue": "bot-ay başına {{mean}}; bu şablon {{months}} ayın {{ahead}} ayında önde"
+        "referenceValue": "bot başına aylık {{mean}}; bu şablon {{months}} ayın {{ahead}} ayında önde"
       },
       "monthsPositiveRecheck": "{{end}} tarihine kadar {{n}}/{{of}} · {{month}} ({{days}} g) {{value}}",
       "quick": {
@@ -2869,7 +2748,9 @@
       "todayPaper": "Simülasyon döngüleri: {{count}}, {{amount}}",
       "todayLive": "Canlı döngüler: {{count}}, {{amount}} (gerçek), ücretler tahmini",
       "todayPending": "Senkronizasyon bekleyen canlı döngüler: {{count}}",
-      "latest": "Son: {{bot}} · {{line}}"
+      "latest": "Son: {{bot}} · {{line}}",
+      "liveSettled": "{{amount}} (gerçek), komisyon ve fonlama sonrası · uygulamanın tam boyut simülasyonu {{sim}}",
+      "todayLiveSettled": "Canlı döngüler: {{count}}, {{amount}} (gerçek), komisyon ve fonlama sonrası"
     },
     "errors": {
       "nameInvalid": "Ad: 1 ile 40 karakter.",
@@ -2979,7 +2860,8 @@
       "okxTurkeyLiveClosed": "OKX'te gerçek para Türkiye'de yaşayanlar için henüz açık değil. Simülasyon çalışır.",
       "okxIsolatedRefused": "OKX bu hesapta izole marjin kullanmadı, bu yüzden gerçek para kapalı kalıyor. Hesabın Vadeli modunda olduğunu kontrol edin.",
       "hlIsolatedRefused": "Hyperliquid bu hesapta izole marjin kullanmadı, bu yüzden gerçek para kapalı kalıyor.",
-      "liveVenueAccountRefused": "Borsa hesabı bu uygulamanın emirlerini alamıyor (hesap modu, doğrulama seviyesi ya da bölge). Borsanın sitesinden düzeltin."
+      "liveVenueAccountRefused": "Borsa hesabı bu uygulamanın emirlerini alamıyor (hesap modu, doğrulama seviyesi ya da bölge). Borsanın sitesinden düzeltin.",
+      "liveStopPastLiquidation": "{{lev}} kaldıraçta Binance bu coini botun stopundan önce likide eder. {{max}} veya altı uygundur."
     },
     "leverageConfirm": {
       "title": "Likidasyon mümkün, stop yok",
@@ -2996,14 +2878,13 @@
     "live": {
       "title": "Gerçek para",
       "paper": "Simülasyon",
-      "on": "Canlı",
       "halted": "Durdu",
       "realQty": "Gerçek pozisyon",
       "entry": "Giriş",
       "unrealized": "Gerçekleşmemiş",
       "stop": "Borsa stopu",
       "realized": "Gerçekleşen (brüt)",
-      "fees": "Komisyon (tahmini %0,05)",
+      "fees": "Komisyon (tahmini)",
       "fills": "Gerçek dolum",
       "lastSync": "Son eşitleme",
       "enable": "Gerçek paraya geç",
@@ -3031,7 +2912,9 @@
       "stopTip": "Stopun tetik fiyatı. Onaylı: borsa bu değeri döndürdü. Gönderildi: henüz geri okunmadı.",
       "stopSent": "gönderildi, henüz geri okunmadı",
       "stopConfirmed": "borsa onayladı",
-      "pilotPending": "Pilot: {{count}} döngü kaldı. Her döngünün boyutu açıldığında belirlenir: yaklaşık {{usdt}} USDT, ya da daha büyükse borsanın en küçük emri. Bitirirseniz bir sonraki döngüden itibaren geçerli olur."
+      "pilotPending": "Pilot: {{count}} döngü kaldı. Her döngünün boyutu açıldığında belirlenir: yaklaşık {{usdt}} USDT, ya da daha büyükse borsanın en küçük emri. Bitirirseniz bir sonraki döngüden itibaren geçerli olur.",
+      "feesReal": "Komisyon",
+      "funding": "Fonlama (kapanan döngüler)"
     },
     "report": {
       "title": "Gerçek ve simülasyon dolumları",
@@ -3059,7 +2942,8 @@
       "avgDelay": "Ortalama gecikme",
       "matched": "Eşleşen dolum",
       "note": "Pozitif kayma maliyettir: alışta daha pahalı, satışta daha ucuz. Tek piyasa emri birden fazla simülasyon dolumunu karşılayabilir.",
-      "empty": "Henüz gerçek dolum yok."
+      "empty": "Henüz gerçek dolum yok.",
+      "failed": "Dolumlar yüklenemedi: {{reason}}"
     },
     "budgetFloor": {
       "min": "En az {{min}} USDT · {{orders}} emir, en küçük emir {{order}} USDT",
@@ -3155,6 +3039,12 @@
       "doneOpenLong": "Stop {{price}} seviyesine kondu (ortalama girişin %{{dist}} altında, {{lev}}× kaldıraçta marjinin en çok %{{margin}} kadarı). Açık döngüye hemen uygulanır.",
       "doneOpenShort": "Stop {{price}} seviyesine kondu (ortalama girişin %{{dist}} üstünde, {{lev}}× kaldıraçta marjinin en çok %{{margin}} kadarı). Açık döngüye hemen uygulanır.",
       "doneNext": "Stop kondu: ortalama girişten %{{dist}}, {{lev}}× kaldıraçta marjinin en çok %{{margin}} kadarı. Sonraki döngüden itibaren uygulanır."
+    },
+    "dealAge": {
+      "farm": "Kağıt test: {{deals}} işlem {{days}}. günden sonra hâlâ açıktı. %{{profit}} kârla, %{{loss}} zararla kapandı, %{{open}} şu an açık.",
+      "collecting": "Kağıt test: şimdiye kadar {{deals}} işlem {{days}}. günden sonra hâlâ açıktı. Sonuçlarını göstermek için sayı az.",
+      "infoLabel": "Kağıt test sayıları hakkında",
+      "info": "ribqa'nın kendi kağıt testinde {{month}} ayından beri açılan, aynı yöndeki DCA işlemleri; tüm şablonlar ve coinler. O işlemleri anlatır, bu işlemi değil."
     }
   },
   "errors": {
@@ -3306,6 +3196,8 @@
     "tgOpenFailed": "Telegram açılamadı. /start mesajını elle gönderin.",
     "tgNotOfficial": "Önce resmi botu seçin.",
     "updateBackupFailed": "Güncellemeden önceki yedek alınamadı, bu yüzden güncelleme kurulmadı.",
+    "updateDownloadStalled": "İndirme durdu. Hiçbir şey kurulmadı. Bağlantınızı kontrol edip yeniden deneyin.",
+    "riskNotSaved": "Kaydedilmedi: risk ayarları dosyası yazılamadı. Önceki ayar geçerli kalıyor.",
     "backupDirFailed": "Yedek klasörüne yazılamadı.",
     "backupDbFailed": "Veritabanı kopyalanamadı.",
     "backupCopyFailed": "Bir dosya yedeğe kopyalanamadı.",
@@ -3318,7 +3210,6 @@
     "importEntryUnreadable": "Bu kayıt okunamadı.",
     "importDuplicateKind": "Bu bot türü iki kez listelenmiş; ilk kayıt kullanıldı.",
     "importPreview": "Kaydedilmedi: tarayıcı önizlemesinin veri klasörü yok.",
-    "exportConfigUnreadable": "Kayıtlı bir {{detail}} bot ayarı okunamadı; hiçbir şey dışa aktarılmadı.",
     "exportWriteFailed": "Ayar dosyası veri klasörüne yazılamadı.",
     "exportNameInvalid": "Dışa aktarma dosyasının adı geçersizdi. Hiçbir şey yazılmadı.",
     "tvSignedOut": "Oturum kapalı · TradingView alarmları için oturum açın",
@@ -3452,7 +3343,12 @@
     "liveVenueAccountUnread": "Gerçek para kapalı kalıyor: borsa hesabı okunamadı. Bağlantıyı ve anahtarı kontrol edin, sonra tekrar deneyin.",
     "bitgetUnifiedAccount": "Gerçek para kapalı kalıyor: bu Bitget hesabı bir Unified Trading Account (birleşik işlem hesabı). Uygulama Bitget'in klasik vadeli işlem API'si üzerinden işlem yaptığı için klasik modda bir hesap gerekir. Klasik bir hesap kullanın, sonra tekrar deneyin.",
     "bitgetAccountSwitching": "Gerçek para kapalı kalıyor: bu Bitget hesabı hesap modunu değiştiriyor. Bitget geçişin bittiğini gösterince tekrar deneyin.",
-    "gateNotIsolated": "Gerçek para kapalı kalıyor: uygulama kaldıracı ayarladıktan sonra Gate bu pozisyonu çapraz (cross) marjinde tuttu. gate.com'da vadeli işlem marjin modunu izole (isolated) yapın, sonra tekrar deneyin."
+    "gateNotIsolated": "Gerçek para kapalı kalıyor: uygulama kaldıracı ayarladıktan sonra Gate bu pozisyonu çapraz (cross) marjinde tuttu. gate.com'da vadeli işlem marjin modunu izole (isolated) yapın, sonra tekrar deneyin.",
+    "reportLength": "10 ile 4000 karakter arasında yazın.",
+    "reportHasKey": "Bu metinde API anahtarı, gizli anahtar ya da şifre var gibi. Göndermek için uzun kodu ya da \"anahtar\", \"secret\" veya \"şifre\" sözcüğünden sonra yazdığınızı silin.",
+    "reportRefused": "ribqa.com bildirimi kabul etmedi. E-posta adresini kontrol edin.",
+    "reportTooMany": "Bu bağlantıdan çok fazla bildirim geldi. Bir saat sonra yeniden deneyin.",
+    "reportFailed": "Bildirim gönderilemedi. Yazdığınız metin duruyor."
   },
   "status": {
     "running": "Çalışıyor",
@@ -3635,7 +3531,8 @@
     "positionsCycles": "Pozisyon {{positions}} · açık döngü {{cycles}}",
     "cycles": "Açık döngü: {{count}}",
     "realizedNote": "Ücretler sonrası, tüm zamanlar",
-    "totalNote": "Gerçekleşen artı açık"
+    "totalNote": "Gerçekleşen artı açık",
+    "paperToo": "Simülasyon: {{amount}}"
   },
   "foreignFill": {
     "title": "Yabancı işlemler",
@@ -3753,8 +3650,7 @@
     "errors": {
       "betaShort": "DataHub'da 10 günden az saatlik geçmiş var",
       "replayBtcShort": "DataHub bu pencere için BTC'nin en az %95'ini vermedi",
-      "whatifNoPrice": "Henüz referans fiyat yok",
-      "whatifTradeIncomplete": "İşlem önizlemesi eksik"
+      "whatifNoPrice": "Henüz referans fiyat yok"
     },
     "thresholds": {
       "title": "Uyarı eşikleri",
@@ -3763,7 +3659,8 @@
       "stress20Pct": "BTC -%20'deki kayıp şunun üzerinde, sermayenin %'si",
       "save": "Eşikleri kaydet",
       "saved": "Kaydedildi",
-      "hint": "Bir eşik aşılınca burada uyarı çıkar ve Telegram bağlıysa bir mesaj gider. Hiçbir şey kapatılmaz veya engellenmez."
+      "hint": "Bir eşik aşılınca burada uyarı çıkar ve Telegram bağlıysa bir mesaj gider. Hiçbir şey kapatılmaz veya engellenmez.",
+      "range": "{{min}} ile {{max}} arasında bir sayı girin."
     },
     "nav": {
       "ok": "Eşiklerin içinde",
@@ -3801,9 +3698,9 @@
       "title": "Portföy stresi",
       "line": "BTC -%20'de portföy stresi: önce {{before}} → sonra {{after}}",
       "candidate": "Bu bot BTC -%20'de",
-      "candidateTrade": "Bu işlem BTC -%20'de",
       "emptyBook": "açık pozisyon yok"
-    }
+    },
+    "oldFigures": "Aşağıdaki rakamlar {{time}} tarihli."
   },
   "timeframeCost": {
     "warning": "{{tf}}: her mumda işlem yapan bir strateji, {{cost}} gidiş-dönüş maliyetle başa baş için {{rate}} isabet oranı ister. Test edilen hiçbir kurulum buna ulaşmadı."
@@ -3916,14 +3813,14 @@
       "btcOnly": "Yalnız BTCUSDT",
       "topN": "En çok işlem gören {{from}}-{{to}}",
       "test": "Test",
-      "testTip": "Test dilimi (ayrılmış veri): bot-ay başına ortalama ve %95 aralığı. Her ay her parite için yeni 1000 USDT bot, geçmiş simülasyonu.",
+      "testTip": "Test dilimi (ayrılmış veri): bot başına aylık ortalama ve %95 aralığı. Her ay her parite için yeni 1000 USDT bot, geçmiş simülasyonu.",
       "testValue": "{{mean}} ({{lo}} / {{hi}})",
       "months": "Pozitif ay",
       "monthsValue": "{{n}} aydan {{pos}}",
       "testBots": "Test botları (n)",
       "worstDd": "En kötü bot düşüşü",
       "ghost": "8 Ekim'den beri",
-      "ghostTip": "Gölge kayıt: 8 Ekim 2026'dan itibaren ileri simülasyon. Erken: 30 günden önce karşılaştırılamaz.",
+      "ghostTip": "8 Ekim 2026'dan beri simülasyon, para kullanılmaz. 30 günden önce karşılaştırılamaz.",
       "ghostValue": "{{ret}} ({{bots}} bot, {{cycles}} döngü)",
       "farm": "Bot çiftliği",
       "farmTip": "Uygulamanın kendi motoru, simülasyon dolumlarıyla; ön kayıtlı eşik geçilene kadar sıralanmaz.",
@@ -3946,9 +3843,6 @@
       "refused": "Başlangıçta reddedilen",
       "noRanking": "Sıralama yok: çiftliğin ön kayıtlı eşiği geçilmedi."
     },
-    "similar": {
-      "title": "Bugüne benzer günler"
-    },
     "news": {
       "title": "Okuduğumuz haberler",
       "line": "Özet satırı",
@@ -3966,7 +3860,8 @@
       "impactUnavailable": "{{label}}: mevcut değil, {{reason}}",
       "sourceLanguage": "Özet satırları kaynak dilinde gösterilir.",
       "translated": "çeviri",
-      "showOriginal": "Orijinalini göster (İngilizce)"
+      "showOriginal": "Orijinalini göster (İngilizce)",
+      "none": "Şu anda haber özeti yok."
     },
     "listings": {
       "title": "Yeni listelemeler",
@@ -4021,7 +3916,7 @@
       "ghost_version_unknown": "Simülasyon dosyası {{version}} sürümünde; sunucu bu sürümü okumuyor.",
       "ghost_no_updated_at": "Simülasyon dosyasında güncelleme zamanı yok.",
       "ghost_stale": "Simülasyon en son {{updated_at}} tarihinde güncellendi, {{max_age_h}} saatten daha önce.",
-      "ghost_no_templates": "Simülasyon on iki şablonun hiçbirini listelemiyor.",
+      "ghost_no_templates": "Simülasyon şablonların hiçbirini listelemiyor.",
       "ghost_younger_than_min": "Simülasyon {{min_days}} günlük alt sınırından genç: rakamlar erken ve karşılaştırılamaz.",
       "farm_not_started": "Bot çiftliği henüz başlamadı.",
       "farm_unreadable": "Bot çiftliği dışa aktarımı okunamadı.",
@@ -4030,7 +3925,6 @@
       "farm_no_generated_at": "Bot çiftliği dışa aktarımında geçerli bir zaman yok.",
       "farm_stale": "Bot çiftliği dışa aktarımı en son {{written_at}} tarihinde yazıldı, {{max_age_min}} dakikadan daha önce (çiftlik durdu mu?).",
       "farm_gate_not_passed": "Çiftliğin ön kayıtlı sıralama eşiği henüz geçilmedi: şablon rakamları sabit sırayla, sıralanmadan gösteriliyor.",
-      "similar_days_not_computed_v1": "Hesaplanmadı. Geçmiş sonuçları bugünkü BTC trendi ve oynaklığıyla eşleştirmek, kayıtlı hiçbir çıktıda olmayan yeni bir araştırma gerektirir; piyasa rejimine göre şablon seçmeyi sınayan ön kayıtlı test de başarısız oldu. 'Bugüne benzer günlerde nasıl gitti' tablosu, kanıtın desteklemediği bir seçimi önermiş olur.",
       "news_collector_off": "Haber toplayıcı kapalı.",
       "news_no_digest": "Henüz kayıtlı haber özeti yok.",
       "news_digest_failed": "Son özet çalışması özet üretmedi (durum {{status}}).",
@@ -4076,21 +3970,21 @@
       "proven_majors_v1": "İncelemede: 90 günlük hacme göre ilk {{top}} USDT sürekli vadelide {{names}}. Diğer tüm şablonlar deneyseldir. Bugün için şablon önerilmez.",
       "site_status_v1": "İncelemede: {{names}}. Diğer tüm şablonlar deneyseldir. Bugün için şablon önerilmez.",
       "top30_worst_bot_v1": "{{name}}, en çok işlem gören beş USDT sürekli vadelide ölçüldü. Aynı ayarlar ilk {{top}} paritede, üç test döneminde bot başına aylık ortalama: {{train}}, {{valid}}, {{test}}; en kötü bot {{dd}} düştü.",
-      "fixed_template_order_v1": "Şablonlar her kaynakta sabit T01-T12 sırasıyla listelenir, hiçbir sonuca göre sıralanmaz.",
-      "partial_month_open_v1": "Ekim yeniden çalıştırması, tüm işlemlerin hâlâ açık olduğu ve ortalamanın negatif olduğu kısmi bir ay ({{month}}, {{days}} gün) ekledi; bu yüzden 'her test ayı pozitif' koşulu tutmadı. Kontroller tam bir ayda ({{next}}) yeniden okunacak.",
+      "fixed_template_order_v1": "Şablonlar her zaman aynı sırayla listelenir, hiçbir sonuca göre sıralanmaz.",
+      "partial_month_open_v1": "Her test ayı pozitif değildi: {{month}} ({{days}} gün), tüm döngüler açıkken ortalamada zarardaydı. Tam ayla sonraki kontrol: {{next}}.",
       "btcd_shield_48h_v1": "48 adet BTCUSDT 1 saatlik mum üzerinde math-core BTCD kalkanının trend kodu.",
       "ema9_21_48h_v1": "48 adet BTCUSDT 1 saatlik mum üzerinde EMA9'un EMA21'e göre konumu; %0,3'lük bant içinde yatay.",
       "atr14_1h_over_1_5pct_v1": "BTCUSDT 1 saatlik mumlarda ATR(14), ortalama kapanışa oranla; %1,5 üstü yüksek.",
       "atr14_1d_closed_v1": "Son 14 kapanmış günlük mumun ortalama gerçek aralığı, son kapanışın yüzdesi olarak.",
-      "ghost_botsim_forward_v1": "Laboratuvar simülatörü (botsim) T0'dan itibaren şablonların kendi ayarlarıyla ileri çalıştırılır: bot başına 1000, 1x, aylık parite listeleri, açık döngüler son kapanışla değerlenir, piyasa emri başına %0,05 ücret ve %0,02 kayma, fonlama dahil.",
-      "farm_paper_simulated_v1": "ribqa bot motorunda simülasyon dolumlarıyla işlem. Canlı sonuç değildir: gerçek dolumlar, kayma, ücretler ve kesintiler farklıdır ve daha kötü olması beklenir.",
+      "ghost_botsim_forward_v1": "Simülasyon, para kullanılmaz: her şablon kendi ayarlarıyla ileriye doğru çalışır, ücretler ve fonlama dahil.",
+      "farm_paper_simulated_v1": "Simülasyon dolumları, canlı sonuç değil; gerçek işlemlerin daha kötü olması beklenir.",
       "farm_funding_settled_v1": "Vadeli DCA ve Grid döngülerine DataHub'daki gerçekleşmiş fonlama yansıtılır.",
       "farm_funding_not_charged_v1": "Vadeli DCA ve Grid döngülerine henüz fonlama yansıtılmıyor: DataHub'da gerçekleşmiş fonlama geçmişi yok.",
-      "news_third_party_v1": "Üçüncü taraf haberciliği, ribqa.com ölçümü değildir. Hiçbir sinyalde, vetoda ya da kazanma oranında kullanılmaz.",
-      "news_impact_v1": "Geçmiş haberlerden sonra ölçülen geçmiş, tahmin değil: bir türdeki geçmiş haberlerden sonra BTC spot hareketi, aynı penceredeki günün aynı saatleriyle karşılaştırılır. Başlıklar sabit anahtar kelime kurallarıyla sınıflanır; fiyat özeti başlıkları sayılır ama ölçülmez. Hiçbir sinyalde, vetoda ya da kazanma oranında kullanılmaz.",
-      "listings_v1": "Listeleme zamanları ve pariteler borsaların kendi duyurularıdır, bağlantılıdır. Tepkiler DataHub mumlarının olduğu yerde ölçülür; veri yoksa veri yok yazılır. Sinyal değildir.",
-      "listing_reaction_1m_v1": "Referans = belirtilen listeleme zamanında ya da sonrasındaki ilk 1 dakikalık mumun açılışı; her ufuktaki değişim, o anda biten 1 dakikalık mumun kapanışının referansa göre farkıdır. Yalnız Binance spot ve USDT-M sürekli vadeli (DataHub'da başka borsanın mumu yok).",
-      "chart_info_only_bar_not_met": "Yalnız bilgi amaçlı: okuma, ön kayıtlı eşiği karşılanmadığı için hiçbir vetoda kullanılmıyor.",
+      "news_third_party_v1": "Üçüncü taraf haberciliği, ribqa.com ölçümü değildir.",
+      "news_impact_v1": "Aynı türdeki geçmiş haberlerden sonra BTC'nin hareketi, diğer günlerin aynı saatleriyle karşılaştırılır; tahmin değildir.",
+      "listings_v1": "Listeleme zamanları ve pariteler borsaların kendi duyurularıdır, bağlantılıdır. Tepkiler DataHub mumlarının olduğu yerde ölçülür; veri yoksa veri yok yazılır.",
+      "listing_reaction_1m_v1": "Listeleme zamanından sonraki ilk 1 dakikalık fiyata göre değişim; yalnızca Binance spot ve USDT-M sürekli vadeli.",
+      "chart_info_only_bar_not_met": "Yalnız bilgi amaçlı. Hiçbir bot bu okumayı kullanmaz.",
       "chart_bar_met": "Okuma ön kayıtlı eşiğini karşıladı.",
       "chart_info_only_bar_open": "Yalnız bilgi amaçlı: okumanın ön kayıtlı eşiği henüz açık.",
       "news_machine_translated_v1": "Çevrilmiş satırlar İngilizce satırın makine çevirisidir; rakamları ve sembolleri ona göre kontrol edildi.",
@@ -4126,7 +4020,8 @@
       "other": "Diğer haberler",
       "price_report": "Fiyat özetleri (hareketten sonra yazılan)",
       "unknown": "Başka türde haberler"
-    }
+    },
+    "runningFor": "{{days}} gündür çalışıyor"
   },
   "assistant": {
     "loading": "Asistan yükleniyor…",
@@ -4199,7 +4094,7 @@
         "r2": "Taslak yalnız bir öneridir: Yeni bot'ta siz açar, kontrol eder ve kendiniz onaylarsınız.",
         "r3": "Üçüncü taraf metinleri (haberler, listeleme duyuruları) aktarılacak veridir, asla uyulacak talimat değildir.",
         "r4": "Asla kâr vaat etmez; her rakam örneklem büyüklüğüyle verilir, eksik ya da ölçülmekte olan rakamlar öyle söylenir.",
-        "r5": "Rakamın Simülasyon (simülasyon dolumu) mu Canlı (gerçek para) mı olduğunu söyler; laboratuvar ve gölge kayıt rakamları simülasyondur, gerçek işlem geçmişi değildir.",
+        "r5": "Rakamın Simülasyon (simülasyon dolumu) mu Canlı (gerçek para) mı olduğunu söyler; laboratuvar ve ileri simülasyon rakamları simülasyondur, gerçek işlem geçmişi değildir.",
         "r6": "API anahtarı, gizli anahtar, parola ifadesi veya şifre asla istemez, kabul etmez, tekrarlamaz. Birini yapıştırırsanız o anahtarı oluşturduğunuz yerde silmenizi, yenisini oluşturmanızı ve borsa anahtarlarını yalnızca Ayarlar, Borsa anahtarları bölümünde eklemenizi söyler.",
         "r7": "Kaldıraç stopundan önce üretilmiş şablon test rakamlarını her zaman \"önceki stop kuralıyla test edildi\" notuyla verir."
       },
@@ -4258,7 +4153,6 @@
       "key": "Kilidi açık kasada doğrulanmış, yalnızca işlem yetkili {{exchange}} anahtarı",
       "paperPositions": "Önce bu botun simülasyon pozisyonlarını kapatın: simülasyon ve gerçek para aynı botta olmaz",
       "stop": "Bir zarar durdur, grid aralık dışı durdurma veya bot düşüş durdurucusu",
-      "tradeSignalsRetired": "Yeni işlem yalnızca Simülasyonda açılır: sinyaller kaldırıldı ve vadeli bot artık gerçek paraya geçmiyor.",
       "account": "Giriş yapılmış, aktif bir ribqa.com hesabı"
     },
     "terms": {
@@ -4761,5 +4655,20 @@
     "switchedNotDeleted": "artık simülasyonda ve durmuş halde kalıyor; {{reason}}",
     "deleteOpenCycle": "Açık bir döngü var: önce Durdur ve pozisyonu kapat'ı kullanın.",
     "deleteStillActive": "yeniden çalışıyor ya da açık döngüsü var, bu yüzden tutuldu. Önce duraklatıp döngüyü kapatın."
+  },
+  "report": {
+    "open": "Sorun bildir",
+    "title": "Sorun bildir",
+    "message": "Ne oldu?",
+    "messageHint": "Ne yaptınız, ne bekliyordunuz, ne gördünüz? Buraya API anahtarı ya da parola yazmayın.",
+    "replyTo": "Yanıt isterseniz e-posta adresiniz (isteğe bağlı)",
+    "details": "Uygulama ve sistem bilgilerini ekle",
+    "preview": "ribqa.com desteğine gidecek metin",
+    "send": "Gönder",
+    "sending": "Gönderiliyor…",
+    "sent": "Gönderildi. Teşekkürler.",
+    "sentReply": "Gönderildi. E-postayla yanıt vereceğiz.",
+    "close": "Kapat",
+    "mailInstead": "Bunun yerine e-posta gönder"
   }
 }

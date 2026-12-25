@@ -62,6 +62,7 @@ const ownerBot: StrategyBotView = {
     avgEntry: 47_732,
     signedQty: 0.0184,
     notional: 878.27,
+    cashQuote: 0,
     unrealizedQuote: -16.21,
   },
 };
@@ -122,9 +123,14 @@ describe("1. a Live bot's money is its real money, never the full-size simulatio
     expect(strategyBotMoney(ownerBot, null)).toEqual({ open: 1, openPnl: -16.21, realized: 4.1 });
   });
 
+  it("a paper bot's total in the lists is the total on its own page: what the cycle already paid counts", () => {
+    const bot = { ...ownerBot, equity: 1000 + 4.1 - 16.21 - 0.05, openCycle: { ...ownerBot.openCycle!, cashQuote: -0.05 } };
+    expect(totalOf(strategyBotMoney(bot, null))).toBeCloseTo(bot.equity - bot.budget, 9);
+  });
+
   it("the Positions Paper tab shows the real figures first, the simulated ones marked, and keeps the Live cycle out of the paper totals", async () => {
     window.location.hash = "#/positions";
-    const paper = { ...SAMPLE_STRATEGY_BOTS[1], id: "sb_paper", openCycle: { ...(SAMPLE_STRATEGY_BOTS[0].openCycle as OpenCycleView), unrealizedQuote: 2.5 } };
+    const paper = { ...SAMPLE_STRATEGY_BOTS[1], id: "sb_paper", openCycle: { ...(SAMPLE_STRATEGY_BOTS[0].openCycle as OpenCycleView), cashQuote: 0, unrealizedQuote: 2.5 } };
     await mount(
       <DeskContextProvider value={deskWith([ownerBot, paper])}>
         <LiveViews views={[ownerLive]} />

@@ -48,12 +48,17 @@ export const backupNow = () => call<BackupEntry>("backup_now", undefined, async 
 
 export const backupOpenDir = () => call<void>("backup_open_dir", undefined, async () => undefined);
 
+export interface ExportResult {
+  path: string;
+  /** Retired signal bots left out: their saved settings do not read. */
+  skipped: string[];
+}
+
 /**
- * Writes the settings file into the data folder's `exports` folder and
- * returns its path. `stamp` is the local time as YYYYMMDD-HHMM.
+ * Writes the settings file into the data folder's `exports` folder. `stamp` is the local time as YYYYMMDD-HHMM.
  */
 export const settingsExportFile = (stamp: string) =>
-  call<string>("settings_export_file", { stamp }, async (m) => m.exportFile(stamp));
+  call<ExportResult>("settings_export_file", { stamp }, async (m) => m.exportFile(stamp));
 
 export const settingsExportOpenDir = () => call<void>("settings_export_open_dir", undefined, async () => undefined);
 

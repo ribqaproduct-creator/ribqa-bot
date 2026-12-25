@@ -460,9 +460,35 @@ impl ExchangeManager {
 
     pub async fn user_trades(&self, cred: &ExchangeCredential, symbol: &str, start_ms: u64) -> Result<Vec<UserTrade>, E> {
         route!(cred,
-            binance => self.bn_user_trades(&cred.api_key, cred.binance_signer(), symbol, start_ms).await,
+            binance => self.bn_user_trades(&cred.api_key, cred.binance_signer(), symbol, start_ms, crate::exchange::providers::binance_http::now_ms()).await,
             okx => self.okx.core_for(cred).user_trades(cred, symbol, start_ms).await, hl => self.hl.core().user_trades(cred, symbol, start_ms).await,
             ccxt => self.venues.user_trades(cred, symbol, start_ms).await)
+    }
+
+    /// The account's trades of `symbol` in [start, end] (Binance only).
+    pub async fn user_trades_between(&self, cred: &ExchangeCredential, symbol: &str, start_ms: u64, end_ms: u64) -> Result<Vec<UserTrade>, E> {
+        if cred.exchange_id != "binance" {
+            return Err(unsupported());
+        }
+        self.bn_user_trades(&cred.api_key, cred.binance_signer(), symbol, start_ms, end_ms).await
+    }
+
+    /// The maintenance margin rate Binance uses for a position of `notional`
+    /// USDT; None on a venue whose rate the app does not read.
+    pub async fn maint_rate(&self, cred: &ExchangeCredential, symbol: &str, notional: f64) -> Result<Option<f64>, E> {
+        if cred.exchange_id != "binance" {
+            return Ok(None);
+        }
+        self.bn_maint_rate(&cred.api_key, cred.binance_signer(), symbol, notional).await.map(Some)
+    }
+
+    /// Funding `symbol` received (+) or paid (-) in [start, end], USDT
+    /// (Binance only).
+    pub async fn funding_between(&self, cred: &ExchangeCredential, symbol: &str, start_ms: u64, end_ms: u64) -> Result<f64, E> {
+        if cred.exchange_id != "binance" {
+            return Err(unsupported());
+        }
+        self.bn_funding(&cred.api_key, cred.binance_signer(), symbol, start_ms, end_ms).await
     }
 }
 

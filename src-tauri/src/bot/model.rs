@@ -130,11 +130,11 @@ impl BotKind {
         }
     }
 
+    pub const ALL: [BotKind; 5] = [BotKind::Futures, BotKind::Spot, BotKind::Pump, BotKind::Tradingview, BotKind::Pine];
+
     /// Inverse of `as_str` (the stored `bot_kind` column).
     pub fn parse(s: &str) -> Option<Self> {
-        [BotKind::Futures, BotKind::Spot, BotKind::Pump, BotKind::Tradingview, BotKind::Pine]
-            .into_iter()
-            .find(|k| k.as_str() == s)
+        Self::ALL.into_iter().find(|k| k.as_str() == s)
     }
 
     /// Pump, Futures, the TradingView and the Pine bot trade the leveraged

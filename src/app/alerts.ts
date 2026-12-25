@@ -12,6 +12,7 @@ import { BUDGET_REASONS, groupSkips, isBotFailure, skipParams } from "@/lib/skip
 import { crossedChecks } from "@/lib/riskView";
 import { closedToday as cyclesClosedToday, closedTodayParts } from "@/lib/cycleResult";
 import i18n, { localeForLanguage } from "@/i18n";
+import type { TradeRecord } from "@/lib/ipc/trades/trades";
 import type { StrategyLiveView } from "@/lib/ipc/strategy/strategy";
 
 export const ALERT_CATEGORIES = [
@@ -38,10 +39,12 @@ export interface DeskAlert {
   countInTitle?: boolean;
   /** When the source event happened (UNIX ms), if known. */
   at?: number;
+  /** Which money the newest event was: History opens on that scope, where its row is. */
+  scope?: "real" | "simulated";
 }
 
 /** The page an alert opens (route path and its nav label), or null. */
-export function alertTarget(a: Pick<DeskAlert, "key" | "category">): { to: string; labelKey: string } | null {
+export function alertTarget(a: Pick<DeskAlert, "key" | "category" | "scope">): { to: string; labelKey: string } | null {
   if (a.key.startsWith("strategyDead:")) return { to: "/bots", labelKey: "nav.allBots" };
   switch (a.category) {
     case "killSwitch":
@@ -49,7 +52,7 @@ export function alertTarget(a: Pick<DeskAlert, "key" | "category">): { to: strin
       return { to: "/risk", labelKey: "nav.risk" };
     case "stopLoss":
     case "dealClosed":
-      return { to: "/history", labelKey: "nav.history" };
+      return { to: a.scope ? `/history?scope=${a.scope}` : "/history", labelKey: "nav.history" };
     case "budget":
     case "botError":
       return { to: "/bots", labelKey: "nav.allBots" };
@@ -90,6 +93,9 @@ function utcDayStart(now: number): number {
   const d = new Date(now);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
+
+const newestScope = (trades: TradeRecord[]): "real" | "simulated" =>
+  trades.reduce((a, b) => (b.closedAt > a.closedAt ? b : a)).live ? "real" : "simulated";
 
 /** DCA / Grid exits that a protective level forced (strategy.exit.*). */
 const CYCLE_STOP_EXITS = new Set<string>(["sl", "liq", "stop", "ddstop", "portfolioDd", "dailyStop"]);
@@ -194,6 +200,7 @@ export function deriveAlerts(
       count: slToday.length,
       countInTitle: true,
       at: Math.max(...slToday.map((tr) => tr.closedAt)),
+      scope: newestScope(slToday),
     });
   }
   if (closedToday.length > 0) {
@@ -205,6 +212,7 @@ export function deriveAlerts(
       count: closedToday.length,
       countInTitle: true,
       at: Math.max(...closedToday.map((tr) => tr.closedAt)),
+      scope: newestScope(closedToday),
     });
   }
   // DCA / Grid (paper): cycles closed today, those a stop closed, and bots a
@@ -221,6 +229,7 @@ export function deriveAlerts(
       count: stoppedToday.length,
       countInTitle: true,
       at: Math.max(...stoppedToday.map((c) => c.closedAt)),
+      scope: "simulated",
     });
   }
   // With what they made: Paper (simulated) and Live (real) apart, never summed.
@@ -240,6 +249,7 @@ export function deriveAlerts(
       detail: closedTodayParts(t, locale, closedSummary).join(" · "),
       count: closedCycles,
       countInTitle: true,
+      scope: closedSummary.latest?.real ? "real" : "simulated",
       at: closedSummary.latest?.facts.closedAt ?? (cyclesToday.length > 0 ? Math.max(...cyclesToday.map((c) => c.closedAt)) : undefined),
     });
   }

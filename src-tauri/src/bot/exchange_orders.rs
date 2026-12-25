@@ -107,7 +107,8 @@ pub async fn exchange_open_orders(
     if exchange_id != "binance" {
         return Err("exchangeBinanceOnly".into());
     }
-    let cred = vault.credential(&exchange_id).ok_or_else(|| "noVaultedKey".to_string())?;
+    // Polled by Positions: a quiet read, so auto-lock still counts.
+    let cred = vault.credential_quiet(&exchange_id).ok_or_else(|| "noVaultedKey".to_string())?;
     let orders = exchange.open_orders(&cred).await.map_err(|e| match e {
         crate::exchange::model::BinanceKeyCheckError::NetworkUnavailable => "binanceUnreachable".to_string(),
         crate::exchange::model::BinanceKeyCheckError::RateLimited => "binanceRateLimited".to_string(),

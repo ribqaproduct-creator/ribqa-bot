@@ -140,10 +140,6 @@
   --glow: rgba(14, 165, 163, 0.18);
   --grid: rgba(60, 80, 160, 0.055);
 
-  /* Glassmorphism (.ae-glass): frosted translucent surface. */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --blur: blur(10px);
-
   /* Elevation */
   --shadow-sm: 0 1px 2px rgba(16, 20, 30, 0.06),
     0 1px 1px rgba(16, 20, 30, 0.04);
@@ -228,10 +224,6 @@
   --glow: rgba(46, 232, 208, 0.25);
   --grid: rgba(124, 146, 255, 0.05);
 
-  /* Glassmorphism: deep translucent navy + real blur. */
-  --glass-bg: rgba(11, 17, 36, 0.55);
-  --blur: blur(14px);
-
   --shadow-sm: 0 1px 2px rgba(2, 6, 18, 0.4);
   --shadow-md: 0 10px 30px rgba(2, 6, 18, 0.35);
   --shadow-lg: 0 16px 40px rgba(2, 6, 18, 0.55);
@@ -309,10 +301,6 @@
   /* Decorative layers off for maximum legibility. */
   --glow: transparent;
   --grid: transparent;
-
-  /* No blur in contrast — solid black for legibility. */
-  --glass-bg: #000000;
-  --blur: none;
 
   --shadow-sm: 0 0 0 1px var(--border);
   --shadow-md: 0 0 0 1px var(--border);

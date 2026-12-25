@@ -49,9 +49,9 @@ export function Ed25519Setup({ busy, onReady }: Ed25519SetupProps) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
 
-  // A pair made earlier in this session (form closed and reopened) is shown
-  // again rather than silently replaced: its public key may already be on
-  // Binance.
+  // A pair made earlier in this session (the tab was left without Cancel) is
+  // shown again rather than silently replaced: its public key may already be
+  // on Binance. Cancel drops it.
   useEffect(() => {
     let live = true;
     vaultEd25519Pending()

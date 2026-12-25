@@ -84,10 +84,10 @@ describe("Presets page: DCA Long Classic recommended, DCA Long Wide also under r
     const el = await mount(<PresetsPage />);
     const pick = el.querySelector<HTMLElement>(".ae-preset__pick")!;
     expect(pick.textContent).toContain("Recommended: DCA Long Classic");
-    expect(pick.textContent).toContain("TEST +1.90% per bot-month, worst bot -20.7%.");
+    expect(pick.textContent).toContain("TEST +1.90% per bot per month, worst bot -20.7%.");
     expect(pick.textContent).not.toContain("months positive");
     expect(pick.textContent).toContain("on the top 30 pairs the worst bot fell -97.7%");
-    expect(pick.textContent).toContain("Also under review: DCA Long Wide, TEST +1.45% per bot-month. Every other template is experimental.");
+    expect(pick.textContent).toContain("Also under review: DCA Long Wide, TEST +1.45% per bot per month. Every other template is experimental.");
     expect(buttons(pick, "Start DCA Long Wide on paper")).toHaveLength(0);
     // One click: the Paper bot is created and started, and the line says so (12 Dec 2026).
     await click(buttons(pick, "Start DCA Long Classic on paper")[0]);
@@ -139,7 +139,7 @@ describe("Preset detail: DCA Long Steady", () => {
     expect(text).toContain("20/23");
     expect(text).toContain("-2.88% (January 2026)");
     expect(text).toContain("DCA Long Classic, same months");
-    expect(text).toContain("+0.53% per bot-month; this one ahead in 11 of 23 months");
+    expect(text).toContain("+0.53% per bot per month; this one ahead in 11 of 23 months");
     expect(text).not.toContain("First test, by data window");
     expect(text).not.toContain("Sign test");
   });
@@ -177,7 +177,7 @@ describe("New bot page: the proven template is the first choice", () => {
     expect(el.textContent).not.toMatch(/proven/i);
     expect(el.textContent).toContain("DCA Long Classic, under review. First test: +1.90% a month per bot on average (likely range");
     expect(el.querySelector('[data-testid="review-note"]')!.textContent).toBe("Has not passed a test with the current stop rule.");
-    expect(el.textContent).not.toMatch(/95% CI|bot-month/);
+    expect(el.textContent).not.toMatch(/95% CI|per bot per month/);
     expect(el.textContent).toContain("No template of this type passed the first test. Every one is experimental.");
     await click(start[0]);
     await settle();

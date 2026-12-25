@@ -140,6 +140,41 @@ pub fn manual(sl_pct: f64, leverage: f64, mmr: f64, s: f64) -> Option<StopDistan
     })
 }
 
+/// The share of the real liquidation distance a Live stop may use.
+const LIVE_LIQ_CAP: f64 = 0.9;
+
+/// Pure: whether the stop of `cfg` at `leverage` is reached before Binance
+/// liquidates, with the coin's own maintenance rate `mmr`. A grid's
+/// stop-out is measured from its range, not the entry, and is not judged here.
+fn stop_before_liquidation(cfg: &StrategyConfig, leverage: f64, mmr: f64) -> bool {
+    let sides: &[f64] = match cfg.side {
+        Side::Long => &[1.0],
+        Side::Short => &[-1.0],
+        Side::Neutral => &[1.0, -1.0],
+    };
+    let (typed, l) = match &cfg.params {
+        StrategyParams::Dca(p) => (p.sl_pct.filter(|v| *v > 0.0), p.stop_margin_pct),
+        StrategyParams::Grid(p) => (None, p.stop_margin_pct),
+    };
+    sides.iter().all(|s| {
+        let d = typed.or_else(|| distance(l?, leverage, 0.0, *s).map(|d| d.distance_pct));
+        match (d, liq_distance(leverage, mmr, *s)) {
+            (Some(d), Some(liq)) => d / 100.0 < LIVE_LIQ_CAP * liq,
+            _ => true,
+        }
+    })
+}
+
+/// Refuses Live when the coin is liquidated before the bot's stop:
+/// `liveStopPastLiquidation|<leverage>x|<highest leverage that works>x`.
+pub fn live_margin_refusal(cfg: &StrategyConfig, mmr: f64) -> Option<String> {
+    if stop_before_liquidation(cfg, f64::from(cfg.leverage), mmr) {
+        return None;
+    }
+    let works = (1..cfg.leverage).rev().find(|l| stop_before_liquidation(cfg, f64::from(*l), mmr)).unwrap_or(1);
+    Some(format!("liveStopPastLiquidation|{}x|{works}x", cfg.leverage))
+}
+
 /// Safety orders a stop `dist_pct` from the average entry leaves room for.
 /// The stop follows the average entry: safety order k+1 stays only when the
 /// stop of the position held through order k has not been reached first

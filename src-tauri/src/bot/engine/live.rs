@@ -190,15 +190,18 @@ const RETRY_PAUSE: std::time::Duration = std::time::Duration::from_millis(1_000)
 /// Why a real entry left no position, and whether the entry order's
 /// outcome stayed unknown (sent, no verdict): such an entry is never sent
 /// again; its client id (`entry_client_id(sig.id)`) is looked up later.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LiveRefusal {
     pub key: &'static str,
     pub outcome_unknown: bool,
+    /// The entry that filled and was closed again at once (no usable stop):
+    /// real money moved, so the caller books it (`live_close::book_flattened`).
+    pub flattened: Option<OrderFill>,
 }
 
 impl From<&'static str> for LiveRefusal {
     fn from(key: &'static str) -> Self {
-        Self { key, outcome_unknown: false }
+        Self { key, outcome_unknown: false, flattened: None }
     }
 }
 
@@ -339,7 +342,9 @@ pub async fn open_live_with(
     }
     let leverage = exchange_leverage(notional, cfg.capital, leverage_cap);
     let stop_frac = (live_price - sig.sl).abs() / live_price;
-    if stop_beyond_liquidation(stop_frac, leverage) {
+    // The coin's own rate; unread, the usual one decides as before.
+    let maint = exchange.maint_rate(&cred, symbol, notional).await.ok().flatten().unwrap_or(super::sizing::MAINT_MARGIN_FRAC);
+    if super::sizing::stop_beyond_liquidation_at(stop_frac, leverage, maint) {
         return Err(SKIP_STOP_BEYOND_LIQUIDATION.into());
     }
     // Isolated margin at the leverage the sizing assumed: on CROSS (Binance's
@@ -378,7 +383,7 @@ pub async fn open_live_with(
                     bots.push_skip(symbol, skip, None);
                     // Sent and never confirmed either way: the caller must
                     // never send it again (the lookup can still find it).
-                    return Err(LiveRefusal { key: skip, outcome_unknown: true });
+                    return Err(LiveRefusal { key: skip, outcome_unknown: true, flattened: None });
                 }
             }
         }
@@ -410,7 +415,7 @@ pub async fn open_live_with(
                 Err(_) => {
                     if flatten_confirmed(&exchange, &cred, symbol, long, fill.executed_qty).await {
                         bots.push_skip(symbol, SKIP_LEVELS_AFTER_FILL, None);
-                        return Err(SKIP_LEVELS_AFTER_FILL.into());
+                        return Err(LiveRefusal { flattened: Some(fill), ..SKIP_LEVELS_AFTER_FILL.into() });
                     }
                     // Still exposed: the book flattens it every tick.
                     bots.push_skip(symbol, NOTE_UNPROTECTED, None);
@@ -431,7 +436,8 @@ pub async fn open_live_with(
     let protection = protect_fill(
         &exchange, &bots, &cred, sig, target, &fill, live_price, rules.tick,
     )
-    .await?;
+    .await
+    .map_err(|key| LiveRefusal { flattened: Some(fill.clone()), ..key.into() })?;
     Ok(LiveOpen {
         entry: fill.avg_price,
         qty: fill.executed_qty,

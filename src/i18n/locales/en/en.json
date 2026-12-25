@@ -125,7 +125,6 @@
     "creating": "Creating…",
     "unlock": "Unlock",
     "unlocking": "Unlocking…",
-    "idleTimeout": "{{minutes}} min idle",
     "lock": "Lock",
     "locking": "Locking…",
     "keysTitle": "Stored keys",
@@ -311,7 +310,6 @@
     "dailyLossCapHint": "Level cap {{cap}}%"
   },
   "bots": {
-    "killSwitch": "Daily loss limit reached · all bots stopped · restart after 00:00 UTC",
     "kind": {
       "futures": "Futures",
       "spot": "Spot",
@@ -319,33 +317,17 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "capital": "Capital per position (USDT)",
     "maxPositions": "Max concurrent positions",
-    "leverage": "Leverage (max {{max}}x)",
-    "leverageCapLabel": "Max leverage (cap {{max}}x)",
-    "leverageCapHint": "Ceiling, not size · risk sizing may use less",
     "sizing": {
-      "title": "Position sizing",
-      "risk": "Risk per trade",
-      "fixed": "Fixed size",
-      "riskPct": "Risk per trade (%)",
-      "riskPctHint": "% of capital lost if the stop is hit ({{min}}–{{max}}).",
-      "exampleTitle": "Worked example",
-      "cappedNote": "capped by max leverage · real risk below the declared %",
-      "riskPctOutOfRange": "Enter a value between {{min}} and {{max}}. The bot will not start outside this range."
+      "cappedNote": "capped by max leverage · real risk below the declared %"
     },
-    "start": "Start",
-    "stop": "Stop",
     "actionFailed": "Action failed. Try again.",
     "defaultsFailed": "Could not load the default bot settings.",
-    "openPositions": "Open positions",
-    "noPositions": "No open positions.",
-    "skips": "Skipped trades",
     "noSkips": "Nothing skipped yet.",
     "manualBadge": "Manual",
     "manualBadgeTooltip": "Opened by hand from Execute · bot filters skipped, risk limits kept",
     "ownTradeBadge": "Own",
-    "ownTradeBadgeTooltip": "New trade · your own take-profit and stop · paper",
+    "ownTradeBadgeTooltip": "Your own take-profit and stop · paper",
     "skipReasons": {
       "spotLongOnly": "Spot is long-only: no short",
       "belowConfidence": "Below the ribqa.com score filter ({{detail}})",
@@ -411,7 +393,6 @@
       "liveLeverageRejected": "Skipped: the exchange refused the leverage for this symbol.",
       "liveMarginTypeRejected": "Skipped: the exchange would not switch this symbol to isolated margin (an open order or position on it).",
       "liveSymbolNotTrading": "Skipped: this symbol is not open for trading on the exchange's futures market.",
-      "liveOwnEntryAdopted": "An entry that looked failed did fill on the exchange; it is now tracked with its stop.",
       "liveOwnEntryFlattened": "An entry that looked failed did fill on the exchange and could not be protected as planned; it was closed at market.",
       "signalOtherMarket": "Published for the {{detail}} market · not this bot's market",
       "botNotResumed": "Not resumed after restart",
@@ -422,11 +403,11 @@
       "settledPositionDropped": "Already closed in History · its leftover open row was removed at startup",
       "belowExchangeMinimum": "Order would be {{detail}} USDT, under the exchange minimum of 5 USDT",
       "manualOpened": "Opened by hand from Execute · paper",
-      "userTradeOpened": "New trade opened · your levels · paper",
       "liveDisarmedStopped": "Live bot stopped and disarmed: its sizing changed. Start it again with LIVE",
       "liveBotMapped": "Kept as a Live bot: it traded real money in the LIVE build. It waits stopped for LIVE",
       "liveRowOnPaperBot": "Real position row on a Paper bot held out of the book",
       "telegramSettingsUnreadable": "Saved Telegram settings unreadable: copy kept, Telegram off until set up again",
+      "tvStateUnreadable": "Saved TradingView alert state unreadable: copy kept, alerts off until you turn them on again",
       "tvAlertOpened": "TradingView alert opened",
       "tvLateFillAdopted": "TradingView alert: a late fill was found and protected",
       "liveLevelsAfterFill": "The fill made the alert's levels unusable · position closed",
@@ -456,67 +437,18 @@
       "tvLivePassphraseRenew": "The TradingView bot is set to real money, but its passphrase was saved before the app checked the length: it stays disarmed until you set one of at least 12 characters in its settings.",
       "tvLiveNeedsPassphrase": "The TradingView bot is set to real money but has no passphrase: it stays disarmed until you set one.",
       "liveVenueAccountRefused": "Skipped: the exchange account cannot take this app's orders (account mode, verification level or region). Fix it on the exchange's site.",
-      "marketDataSignIn": "No funding or order book data · sign in to ribqa.com"
+      "marketDataSignIn": "No funding or order book data · sign in to ribqa.com",
+      "enginePassFailed": "One round of the bot engine broke off. The next one runs in a few seconds; exchange stops stay in place."
     },
     "exchange": "Exchange",
-    "direction": "Direction",
-    "dir": {
-      "all": "All",
-      "long": "Long",
-      "short": "Short"
-    },
-    "symbolWhitelist": "Symbol whitelist",
-    "symbolWhitelistHint": "Comma-separated. Empty = all symbols.",
-    "comboWhitelist": "Setups this bot may trade",
-    "engineWhitelist": "Engine whitelist",
-    "engineWhitelistHint": "Comma-separated primary engine ids. Empty = all engines.",
-    "maxLossPct": "Max loss per position (%)",
-    "maxLossPctHint": "% of the bot's capital per position, after leverage and fees · empty = off",
-    "btcBreak": "Long hold on · new longs wait · shorts continue",
-    "comboLoadFailed": "Could not load the setup catalog. Check your connection and reopen this panel.",
-    "comboLive": "Published",
-    "comboBacktest": "Backtest",
-    "comboOfN": "of {{n}}",
-    "comboNoSample": "no sample yet",
-    "comboRecordCaution": "Backtest and published record side by side · if they disagree, trust neither alone",
-    "comboStatus": {
-      "best": "best",
-      "candidate": "candidate",
-      "disabled": "disabled"
-    },
     "position": {
-      "breakevenBadge": "BE",
-      "breakevenTooltip": "Stop at entry · no further loss from here",
-      "partial": "partial {{pct}}% @ {{price}}",
-      "horizonLeft": "{{time}} to horizon",
-      "horizonTooltip": "Time left before the holding window ends and the bot closes this at market.",
-      "sizingLineRisk": "Risk {{pct}}% · {{amount}} USDT notional · {{leverage}}× effective",
-      "sizingLineFixed": "Fixed size · {{amount}} USDT notional · {{leverage}}× effective",
-      "riskCappedBadge": "Capped",
       "riskCappedTooltip": "Size limited by the leverage cap · real risk below the declared %",
-      "stopAtBreakevenBadge": "Exchange stop @ BE",
       "stopAtBreakevenTooltip": "Exchange stop-loss at entry price · no further real loss from here",
       "target": "Target {{target}}",
-      "fallback": "{{from}} → {{to}}",
-      "fallbackTooltip": "The signal had no {{from}}; its highest target was used.",
-      "horizonExit": "Closes at horizon if the target is not reached"
+      "fallback": "{{from}} → {{to}}"
     },
     "tp": {
-      "title": "Take profit",
-      "custom": "Custom",
-      "customPct": "Custom target (%)",
-      "customOutOfRange": "Enter a value between {{min}} and {{max}}.",
-      "fartherWarning": "A farther target lowers the chance of reaching it.",
-      "sourceAverage": "Distances: 14-day average measured on {{date}}",
-      "overrides": "Per-coin target",
-      "symbol": "Symbol",
-      "add": "Add",
-      "remove": "Remove {{symbol}}",
-      "errFormat": "Invalid symbol",
-      "errDuplicate": "Already in the list",
-      "errNotInWhitelist": "Not in this bot's symbol list",
-      "searchPlaceholder": "Search a coin, e.g. SOL",
-      "errNotListed": "Not traded on this exchange"
+      "custom": "Custom"
     },
     "live": {
       "switchOff": "Switch to Paper",
@@ -535,14 +467,6 @@
       "btc_extreme_move_down": "BTC extreme move down"
     },
     "exchangeLocked": "The exchange stays fixed while this bot trades real money or holds real positions.",
-    "capitalCapHint": "Cap per position at your risk level: {{cap}}",
-    "capitalAboveCap": "Above the {{cap}} cap per position. Lower it, or raise the balance or risk level on Risk & safety.",
-    "maxLoss": {
-      "fixed": "closes at a {{move}} price move against the position",
-      "immediate": "fees alone reach it at {{leverage}}x: closes right after entry",
-      "riskInert": "no effect: the stop closes first, at about −{{risk}}% of capital",
-      "riskActive": "closes at about {{share}} of the way to the stop"
-    },
     "minimumOrder": {
       "line": "{{count}} signal(s) refused: the order would be {{order}} USDT on {{symbol}} (latest), under the exchange minimum of {{min}} USDT.",
       "fix": "Raise the bot's capital or its risk per trade so the order reaches the minimum."
@@ -561,7 +485,6 @@
     "today": "Today",
     "noTrades": "No closed trades yet.",
     "ledgerComparableTooltip": "Unlevered net %, after {{fees}}% fees and {{funding}}% funding.",
-    "accountScale": "{{usdt}} account",
     "accountScaleTooltip": "Net P&L in USDT at your position size · account scale, not the unlevered ledger figure",
     "fill": "filled {{entry}} → {{exit}}",
     "commission": "fee {{amount}} USDT",
@@ -697,7 +620,6 @@
       "noKey": "No exchange key stored",
       "real": "Real exchange positions open",
       "live": "A bot trades real money",
-      "running": "Running {{count}}",
       "open": "Open {{count}}",
       "runningOf": "{{running}} of {{total}} bots running"
     },
@@ -728,7 +650,10 @@
     "asOf": "As of",
     "cancel": "Cancel",
     "typeToConfirm": "Type {{word}} to confirm",
-    "tooFew": "n={{n}}, too few to judge"
+    "linkFailed": "The page could not be opened. Check your default browser.",
+    "folderFailed": "The folder could not be opened.",
+    "draftRestored": "Your unsaved changes are back.",
+    "draftDiscard": "Discard"
   },
   "filters": {
     "search": "Search",
@@ -744,8 +669,6 @@
     "mode": "Mode",
     "exchange": "Exchange",
     "direction": "Direction",
-    "timeframe": "Timeframe",
-    "age": "Age",
     "bot": "Bot",
     "range": "Range",
     "todayUtc": "Today (UTC)",
@@ -802,7 +725,7 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "selectAll": "Select all bots",
+    "selectAll": "Select all",
     "selectRow": "Select {{name}}",
     "allPairs": "All pairs",
     "blocked": {
@@ -893,7 +816,7 @@
     "yoursLive": "{{n}} LIVE",
     "evidence": "Tested result",
     "evidenceNone": "No template of this type passed the first test. Every one is experimental.",
-    "evidenceInfo": "Historical simulation with fees, judged once on data kept apart. The range is the 95% confidence interval of the mean per bot-month. Not a forecast; Templates lists every template's checks.",
+    "evidenceInfo": "Historical simulation with fees, judged once on data kept apart. The range is the 95% confidence interval of the mean per bot per month. Not a forecast; Templates lists every template's checks.",
     "realMoney": "Real money",
     "realFutures": "Futures on {{venues}}",
     "fromTemplate": "From a template",
@@ -961,7 +884,7 @@
       "capitalInUse": "Capital in use",
       "split": "TV/Pine {{signal}} · DCA/Grid {{strategy}}, after fees",
       "openPnl": "Open P&L now",
-      "splitInfo": "TV/Pine: TradingView, Pine and New trade positions, plus the results of any retired Futures, Spot or Pump bot. DCA/Grid: the DCA and Grid bots' cycles."
+      "splitInfo": "TV/Pine: TradingView and Pine positions, plus the results of any retired Futures, Spot or Pump bot. DCA/Grid: the DCA and Grid bots' cycles."
     },
     "afterFees": "{{scope}}, after fees",
     "noTradesToday": "No trades today",
@@ -982,40 +905,15 @@
     "cyclesDone": "Cycles closed: {{count}}",
     "col": {
       "open": "Open",
-      "openTip": "TradingView, Pine and New trade: open positions. DCA/Grid: the open cycle.",
+      "openTip": "TradingView and Pine: open positions. DCA/Grid: the open cycle.",
       "openPnl": "Open P&L",
       "openPnlTip": "What closing everything open would book at the last price, fees included.",
       "realized": "Realized",
       "realizedTip": "Closed trades or cycles, after fees, all time.",
       "totalTip": "Realized plus open P&L: where the bot stands now.",
       "record": "Record",
-      "recordTip": "TradingView, Pine and New trade: trades closed at the target (won) and at the stop (lost). DCA/Grid: cycles closed.",
+      "recordTip": "TradingView and Pine: trades closed at the target (won) and at the stop (lost). DCA/Grid: cycles closed.",
       "totalClosedOpen": "Total (closed + open)"
-    }
-  },
-  "signalsPage": {
-    "take": {
-      "line": "Bot filters skipped · risk limits kept · Execute opens no real-money trade",
-      "pricing": "Pricing…",
-      "fill": "Fill now",
-      "rr": "R:R",
-      "rrValue": "{{fill}} at fill · {{published}} published",
-      "size": "Size",
-      "sizeValue": "{{amount}} · {{leverage}}x",
-      "lossAtStop": "Loss at stop {{price}}",
-      "gainAtTarget": "Gain at {{target}} {{price}}",
-      "fees": "Fees",
-      "rrLow": "The trade has moved · most of the reward is gone",
-      "open": "Open position",
-      "opening": "Opening…",
-      "opened": "Opened · {{symbol}} at {{price}} · paper",
-      "botPage": "{{bot}} bot",
-      "refusal": {
-        "manualTakePaperOnly": "This bot trades real money · Execute opens paper positions only",
-        "marketHeld": "This bot already holds a position on this symbol",
-        "stopPassed": "Price already passed the stop",
-        "targetPassedBeforeEntry": "Price already passed the target ({{detail}}) before entry"
-      }
     }
   },
   "backtest": {
@@ -1246,53 +1144,6 @@
       "rangeTip": "Where the price sits between the stop (left) and the target (right). The tick is the entry.",
       "rangeLabel": "Price {{pct}}% of the way from the stop to the target"
     },
-    "newTrade": {
-      "button": "New trade",
-      "title": "New trade",
-      "previewTitle": "{{symbol}} · {{side}} · {{bot}} bot",
-      "close": "Close",
-      "bot": "Bot",
-      "notSaved": "Not saved",
-      "symbol": "Pair",
-      "side": "Side",
-      "size": "Size",
-      "sizeBot": "Bot sizing",
-      "notional": "Notional (USDT)",
-      "takeProfit": "Take-profit price",
-      "stopLoss": "Stop-loss price",
-      "incomplete": "Enter pair, take-profit and stop-loss",
-      "fill": "Fill now",
-      "qty": "Quantity",
-      "notionalFigure": "Notional",
-      "margin": "Margin",
-      "lossAtStop": "Loss at stop {{price}}",
-      "riskValue": "{{amount}} · {{pct}} of bot capital",
-      "gainAtTarget": "Gain at take-profit {{price}}",
-      "rewardRisk": "Reward:risk",
-      "liquidation": "Liquidation at {{leverage}}x",
-      "fees": "Fees, open + close",
-      "exitLine": "Exits at take-profit or stop · no time limit",
-      "open": "Open paper trade",
-      "opened": "Opened · {{symbol}} at {{price}} · paper",
-      "refusal": {
-        "manualTakePaperOnly": "This is a Live bot: choose Live for a real trade",
-        "botNotConfigured": "Save this bot's settings first",
-        "marketHeld": "This bot already holds a position on this pair",
-        "stopPassed": "Price moved past the stop",
-        "targetPassedBeforeEntry": "Price moved past the take-profit",
-        "tradeBotKind": "New trade opens on the Futures or Spot bot",
-        "tradeSymbolInvalid": "Pair must be a USDT pair, e.g. BTCUSDT",
-        "tradeSymbolNotListed": "Pair not listed on this exchange's market",
-        "tradeLevelsInvalid": "Take-profit and stop-loss must be prices above 0",
-        "tradeSizeInvalid": "Size must be above 0 USDT",
-        "tradeTargetWrongSide": "Take-profit on the wrong side of the live price",
-        "tradeStopWrongSide": "Stop-loss on the wrong side of the live price",
-        "tradeStopInsideFees": "Stop closer than both fees · needs more than {{detail}}",
-        "tradeTargetInsideFees": "Take-profit closer than both fees · needs more than {{detail}}",
-        "tradeBotIsPaper": "The Futures bot is a Paper bot: make it Live first"
-      },
-      "notionalMin": "Minimum {{min}} USDT (Binance minimum)"
-    },
     "liveBotPositions": "Bot positions on the exchange",
     "noLiveBot": "No bot holds a real position",
     "noOpen": "No open positions",
@@ -1327,7 +1178,24 @@
       "note": "Read-only, from the exchange. Bot: the bot whose stored stop or take-profit ID matches.",
       "binanceOnly": "The order list is read from Binance only."
     },
-    "liveCyclesApart": "Live DCA and Grid bots are not in these totals: the Exchange tab shows their positions on the exchange."
+    "liveCyclesApart": "Live DCA and Grid bots are not in these totals: the Exchange tab shows their positions on the exchange.",
+    "tradeRefusal": {
+      "manualTakePaperOnly": "This bot is Live: it takes no paper entries",
+      "botNotConfigured": "Save this bot's settings first",
+      "marketHeld": "This bot already holds a position on this pair",
+      "stopPassed": "Price moved past the stop",
+      "targetPassedBeforeEntry": "Price moved past the take-profit",
+      "tradeBotKind": "This bot opens no positions",
+      "tradeSymbolInvalid": "Pair must be a USDT pair, e.g. BTCUSDT",
+      "tradeSymbolNotListed": "Pair not listed on this exchange's market",
+      "tradeLevelsInvalid": "Take-profit and stop-loss must be prices above 0",
+      "tradeSizeInvalid": "Size must be above 0 USDT",
+      "tradeTargetWrongSide": "Take-profit on the wrong side of the live price",
+      "tradeStopWrongSide": "Stop-loss on the wrong side of the live price",
+      "tradeStopInsideFees": "Stop closer than both fees · needs more than {{detail}}",
+      "tradeTargetInsideFees": "Take-profit closer than both fees · needs more than {{detail}}",
+      "tradeBotIsPaper": "This bot is a Paper bot"
+    }
   },
   "history": {
     "byBot": "By bot",
@@ -1338,13 +1206,18 @@
       "title": "DCA/Grid cycles",
       "deleted": "Deleted",
       "none": "No closed cycles yet.",
-      "netNote": "After fees and funding, deleted bots included"
+      "netNote": "After fees and funding, deleted bots included",
+      "titleReal": "DCA/Grid cycles, real money",
+      "netNoteReal": "Real fills, after fees and funding. A cycle Binance has not reported yet uses estimated fees.",
+      "netNoteListed": "Listed cycles only, after fees and funding",
+      "pending": "Syncing",
+      "pendingNote": "Not in the total yet: {{count}}"
     },
     "bySymbol": "By symbol",
     "selection": "Selection",
     "shown": "Trades",
     "shownOf": "{{shown}} of {{total}}",
-    "period": "Period",
+    "period": "Period (UTC)",
     "longShort": "Long / short",
     "gainsLosses": "Gains / losses",
     "streaks": "Streaks",
@@ -1378,15 +1251,12 @@
     "keys": "Keys",
     "autoLock": "Auto-lock after",
     "storageFact": "Encrypted · local",
-    "connectivity": "Connectivity",
     "testConnection": "Test connection",
     "probeOk": "OK",
     "probeFail": "Failed",
     "noKeyProbe": "Add a key to test an exchange.",
-    "endpoints": "Endpoints",
     "production": "Production",
     "binanceOrders": "Binance orders",
-    "apiBase": "API",
     "noKeys": "Paper bots need none",
     "dangerZone": "Danger zone",
     "resetVault": "Reset vault",
@@ -1419,8 +1289,6 @@
       "fr": "Funding threshold",
       "depth": "Depth share"
     },
-    "dailyStop": "Daily stop",
-    "available": "Available",
     "killSwitch": {
       "title": "Daily stop",
       "ok": "OK",
@@ -1430,14 +1298,18 @@
       "limit": "Limit",
       "meter": "Daily loss used toward the stop",
       "resets": "Restart unlocks after 00:00 UTC.",
-      "scope": "Counts realized losses · open positions excluded"
+      "scope": "Counts realized losses · open positions excluded",
+      "judges": {
+        "real": "Counts real trades, against the wallet balance.",
+        "simulated": "Counts paper trades: no Live bot is running and no real position is open."
+      }
     },
     "regime": {
       "title": "Long hold",
       "effect": {
         "normal": "Off: no entry is held.",
         "break": "On: ribqa.com holds new long entries; shorts continue.",
-        "unknown": "Not read yet. TradingView, Pine and New trade open no entries until it is read."
+        "unknown": "Not read yet. TradingView and Pine open no entries until it is read."
       }
     },
     "live": {
@@ -1446,7 +1318,6 @@
       "turnOff": "Turn LIVE off",
       "onWhere": "LIVE on/off per bot:"
     },
-    "yes": "Yes",
     "no": "No",
     "emergency": {
       "stopAll": "Stop all bots ({{count}} running)",
@@ -1457,8 +1328,8 @@
     "remote": "Phone remote control",
     "scope": {
       "leverageAll": "Max leverage (all bots)",
-      "positionsPerBot": "Max open positions per bot (TradingView, Pine, New trade)",
-      "dailyStopPositions": "Daily stop (TradingView, Pine, New trade)",
+      "positionsPerBot": "Max open positions per bot (TradingView, Pine)",
+      "dailyStopPositions": "Daily stop (TradingView, Pine)",
       "strategyBudget": "DCA/Grid budget cap",
       "strategyBreaker": "DCA/Grid breaker"
     },
@@ -1486,7 +1357,8 @@
       "strategyBudget": "DCA/Grid budget used",
       "budgetNote": "Cap {{cap}} · {{free}} free",
       "breakerLeft": "Left before the breaker",
-      "breakerNote": "Breaker at {{limit}} · bots: {{bots}}"
+      "breakerNote": "Breaker at {{limit}} · bots: {{bots}}",
+      "dailyLeftScoped": "Left before the daily stop ({{scope}})"
     },
     "open": {
       "stop": "Stop",
@@ -1495,7 +1367,9 @@
       "distanceTip": "How far the last price is from the stop, % of the price.",
       "atStop": "At stop",
       "atStopTip": "What the stop filling would book, fees included: the same calculation as a closed trade."
-    }
+    },
+    "dailyStopFailed": "The daily stop could not be read. Trying again.",
+    "walletPending": "Waiting for the wallet balance"
   },
   "settings": {
     "tabs": {
@@ -1546,7 +1420,6 @@
     "motionOs": "Your system is set to reduce motion, so the app stays still whatever is chosen here.",
     "inAppAlerts": "In-app alerts",
     "storageBlocked": "Preferences will not be remembered (storage blocked).",
-    "version": "Version",
     "relay": "Relay",
     "deskId": "Desk id",
     "sectionsLabel": "Settings sections",
@@ -1700,7 +1573,11 @@
       "copyFailed": "Copy failed. Select the code and copy it.",
       "openWithCode": "Open in Telegram with the code",
       "lede_mac": "Sends bot events from this computer to one Telegram chat through your own bot, also while the window is closed to the menu bar. Messages are in English and say Paper or LIVE.",
-      "officialLede_mac": "Sends bot events from this computer to one Telegram chat through {{bot}}, also while the window is closed to the menu bar. No bot token needed. Messages are in English and say Paper or LIVE."
+      "officialLede_mac": "Sends bot events from this computer to one Telegram chat through {{bot}}, also while the window is closed to the menu bar. No bot token needed. Messages are in English and say Paper or LIVE.",
+      "removeTitle": "Remove the Telegram bot?",
+      "removeBody": "Alerts through this bot stop. To use it again you need its token.",
+      "disconnectTitle": "Disconnect Telegram?",
+      "disconnectBody": "Alerts to Telegram stop until you connect again."
     },
     "devices": {
       "canTitle": "What a paired phone can do",
@@ -1769,7 +1646,8 @@
         "market": "Market data requests for bot checks and backtests: funding, order book depth, candles",
         "none": "No key or balance of yours, and no position or trade outside those Telegram notices",
         "telegram": "Telegram notices, if you link the ribqa.com Telegram bot",
-        "publicData": "Requests for public market pages and the service status"
+        "publicData": "Requests for public market pages and the service status",
+        "reports": "Problem reports, only when you press Send: the text the dialog shows you"
       },
       "exchanges": {
         "title": "Sent to exchanges",
@@ -1809,13 +1687,14 @@
       "listFailed": "Could not read the backups folder.",
       "failed": "The backup failed.",
       "fileTitle": "Bot settings file",
-      "fileHolds": "Signal bot settings and every DCA / Grid bot's settings in one JSON file. No API keys, vault, Telegram token or trade history.",
-      "importRule": "Import adds each DCA / Grid bot as a new stopped bot. Signal bot settings in the file are not imported, because signals were retired. Everything imported is Paper; Live is never switched on.",
+      "fileHolds": "Every DCA / Grid bot's settings in one JSON file. TradingView and Pine bots are not included. No API keys, vault, Telegram token or trade history.",
+      "importRule": "Import adds each DCA / Grid bot as a new stopped bot. Everything imported is Paper; Live is never switched on.",
       "export": "Export settings",
       "exporting": "Exporting…",
       "import": "Import settings",
       "importing": "Importing…",
       "exported": "Saved to {{path}}",
+      "exportSkipped": "Not in the file, because the saved settings could not be read: {{bots}}",
       "exportFailed": "The export failed.",
       "importFailed": "The import failed.",
       "importResult": "Import result",
@@ -1977,7 +1856,6 @@
         "manual": "Manual",
         "strategy": "Strategy",
         "action": "Action",
-        "market": "Market",
         "levels": "Levels",
         "levelsPct": "Percent",
         "levelsPrice": "Price",
@@ -2000,7 +1878,6 @@
           "levels": "Give a take-profit and a stop-loss above 0",
           "pct": "Percent levels: above 0 and below 100",
           "size": "Size: at least 5 USDT, or empty",
-          "spotShort": "The spot bot is long-only: sell needs futures",
           "customId": "Id: 1 to 64 characters, no quotes"
         },
         "note": {
@@ -2012,7 +1889,13 @@
           "alertMessage": "Only when every strategy.entry and strategy.exit sets alert_message to a JSON object; otherwise the message is unreadable."
         }
       },
-      "streamFailed": "stream failed: {{reason}}"
+      "streamFailed": "stream failed: {{reason}}",
+      "confirm": {
+        "revokeTitle": "Revoke the webhook URL?",
+        "revokeBody": "TradingView alerts sent to it no longer reach the app. Open positions stay open.",
+        "rotateTitle": "Rotate the webhook URL?",
+        "rotateBody": "The old URL stops working at once. Paste the new one into every TradingView alert."
+      }
     }
   },
   "accountPage": {
@@ -2020,7 +1903,6 @@
     "validUntil": "Valid until",
     "renewal": "Renewal",
     "endsAtPeriodEnd": "Ends at period end",
-    "lastRefresh": "Last refresh",
     "service": "Service",
     "refresh": "Refresh",
     "signedInHere": "Signed in to ribqa.com on this computer.",
@@ -2094,7 +1976,6 @@
     "preferences": "Alert preferences",
     "killSwitch": "Daily stop tripped: TradingView and Pine bots stopped",
     "killSwitchDetail": "Daily loss limit {{pct}}% reached.",
-    "botActionFailed": "Bot action failed",
     "btcBreak": "Long hold on: new longs wait",
     "stopLossToday": "Stop-loss hits today: {{count}}",
     "closedToday": "Trades closed today: {{count}}",
@@ -2136,7 +2017,7 @@
       "break": "On",
       "unknown": "No reading"
     },
-    "exchanges": "Exchanges {{count}}",
+    "exchanges": "Price sources {{count}}",
     "maxLatency": "max {{value}}",
     "server": {
       "ok": "Connected",
@@ -2153,9 +2034,6 @@
       },
       "closeAll": {
         "body": "Every open DCA and Grid paper cycle closes at market and its bot stops. A cycle without a current price stays open."
-      },
-      "startFirst": {
-        "title": "Start {{name}}?"
       }
     },
     "state": {
@@ -2180,7 +2058,6 @@
       "drawdown": "Drawdown now / max",
       "cycles": "Cycles",
       "drawdownShort": "Drawdown",
-      "totalPnlSim": "Total P&L (app's estimate)",
       "realizedSim": "Realized (app's estimate)",
       "simTag": "app's estimate",
       "tail": "Loss tail",
@@ -2191,7 +2068,8 @@
       "totalClosedOpenSim": "Total (closed + open, app's estimate)",
       "estimateTip": "The app's estimate from its own fill model, at the bot's full size. While the pilot runs, the real position is smaller. What the exchange confirmed is in the Real money panel and the Real vs paper tab.",
       "realTag": "(real)",
-      "simFull": "· full size {{value}} ({{tag}})"
+      "simFull": "· full size {{value}} ({{tag}})",
+      "paperTag": "(paper)"
     },
     "list": {
       "openCycles": "Open cycles",
@@ -2233,7 +2111,7 @@
       "fromPresetPairChecked": "From template {{name}}: settings and pair match its historical simulation ({{universe}}).",
       "fromPresetPairInList": "From template {{name}}: settings match its historical simulation, and {{symbol}} is on its {{month}} pair list ({{list}}).",
       "presetPairOutside": "{{symbol}} is not on the {{month}} pair list of template {{name}} ({{list}}). The template's results were measured on those pairs only; on other pairs they are unknown.",
-      "presetPairOutsideWide": "Measured on the top {{n}} pairs by volume, the same settings returned {{train}} (training), {{valid}} (validation) and {{test}} (test) per bot-month; the worst bot fell {{dd}}.",
+      "presetPairOutsideWide": "Measured on the top {{n}} pairs by volume, the same settings returned {{train}} (training), {{valid}} (validation) and {{test}} (test) per bot per month; the worst bot fell {{dd}}.",
       "custom": {
         "base": "Custom settings: no historical simulation.",
         "noneDca": "Custom settings: no historical simulation. 0 of {{total}} DCA templates passed their checks.",
@@ -2245,7 +2123,8 @@
       "blocked": {
         "invalid": "Fix the marked fields first.",
         "budgetNotFree": "The budget, {{budget}} USDT, is above the {{free}} USDT free under the budget cap. Create bot saves it stopped."
-      }
+      },
+      "needsPrice": "Needs the current price, which could not be read."
     },
     "field": {
       "name": "Name",
@@ -2469,7 +2348,6 @@
       "openCycle": "Open cycle",
       "lastNote": "Last note",
       "dismiss": "Dismiss",
-      "floating": "Floating",
       "noOpenCycle": "No open cycle",
       "maxDrawdown": "Max {{value}}",
       "utilisation": "Capital in position",
@@ -2503,7 +2381,6 @@
       "liquidity": "Liquidity",
       "realized": "Realized",
       "noNotes": "No notes for this bot.",
-      "floatingSim": "Floating (app's estimate)",
       "totalAtLiveCosts": "Total at live costs",
       "totalAtLiveCostsInfo": "The total if every fill had been at market, as Live fills: taker fee plus slippage on the maker fills, {{gap}} in all. Paper fills stay as they are.",
       "pausedOpenNote": "Open cycle #{{seq}} is still managed: its take profit and stop stay in place."
@@ -2517,7 +2394,9 @@
       "funding": "Funding, % of budget",
       "soMean": "Safety orders filled per cycle",
       "closingFills": "Closing fills per cycle",
-      "exit": "Exits: {{reason}}"
+      "exit": "Exits: {{reason}}",
+      "withOpen": "Result, open cycle included",
+      "withOpenInfo": "Closed cycles plus the open one at the current price. The win rate counts closed cycles only."
     },
     "exit": {
       "tp": "Take profit",
@@ -2604,8 +2483,8 @@
         "dca": "No DCA template passed the checks",
         "grid": "No grid template passed the checks"
       },
-      "testMean": "Test: mean per bot-month (a new 1000 USDT bot per pair each month)",
-      "testMeanNote": "Test = the last data window, held out while the template was chosen. Every figure is per bot-month: a new 1000 USDT bot per pair each month, a cycle open at month end left to run on. Not one bot kept running.",
+      "testMean": "Test: mean per bot per month (a new 1000 USDT bot per pair each month)",
+      "testMeanNote": "Test = the last data window, held out while the template was chosen. Every figure is per bot per month: a new 1000 USDT bot per pair each month, a cycle open at month end left to run on. Not one bot kept running.",
       "ci95": "95% interval",
       "monthsPositive": "Months positive",
       "minBudgetShort": "from {{amount}} USDT",
@@ -2651,7 +2530,7 @@
         "valid": "Validation",
         "test": "Test"
       },
-      "meanPerBotMonth": "Mean per bot-month",
+      "meanPerBotMonth": "Mean per bot per month",
       "oneBotPerDay": "One bot: return per day",
       "testFacts": "Test window",
       "testBots": "Bots",
@@ -2667,7 +2546,7 @@
       "stoppedDeals": "Stopped cycles",
       "parityNote": "If you change any setting other than name or budget, or use a pair outside the tested selection, these numbers no longer describe the bot.",
       "col": {
-        "testMean": "Test per bot-month"
+        "testMean": "Test per bot per month"
       },
       "names": {
         "dca_long_classic": "DCA Long Classic",
@@ -2710,12 +2589,12 @@
       "failedBanner": "Did not pass its checks:",
       "passedBanner": "Passed all four checks: every period positive, the test interval above zero, every test month positive, no liquidation.",
       "live": {
-        "col": "Ghost since {{since}}",
-        "tip": "Total return since the start, not per month (the Test column is per bot-month). The server runs the templates forward with the simulator behind the historical numbers; no money is involved. Open cycles are marked at the last price. Not ranked before 30 days.",
-        "unavailable": "Ghost track unavailable: ribqa.com did not answer.",
-        "line": "Ghost track (simulated) since {{since}} · day {{days}} of {{min}}, not ranked yet · updated {{updated}}",
-        "lineReady": "Ghost track (simulated) since {{since}} · {{days}} days · updated {{updated}}",
-        "title": "Ghost track (simulated)",
+        "col": "Simulated since {{since}}",
+        "tip": "Total return since the start, not per month (the Test column is per bot per month). The server runs the templates forward with the simulator behind the historical numbers; no money is involved. Open cycles are marked at the last price. Not ranked before 30 days.",
+        "unavailable": "Simulation unavailable: ribqa.com did not answer.",
+        "line": "Simulated since {{since}} · day {{days}} of {{min}}, not ranked yet · updated {{updated}}",
+        "lineReady": "Simulated since {{since}} · {{days}} days · updated {{updated}}",
+        "title": "Simulation after the test",
         "early": "Day {{days}} of {{min}}: too early to compare templates. The numbers are shown, not ranked.",
         "return": "Total return since {{since}}, of capital (not per month)",
         "medianDd": "Median bot drawdown",
@@ -2724,7 +2603,7 @@
         "open": "{{count}} open",
         "method": "Same simulator and parameters as the historical test: a new 1000 USDT bot per pair each month, 1x, monthly coin lists, fees, slippage and funding included, open cycles marked at the last close.",
         "collectingShort": "{{days}}/{{min}} d",
-        "notTracked": "This template is not in the ghost track."
+        "notTracked": "This template is not in the simulation."
       },
       "checksToWindow": "Passed only with the previous stop rule (window to {{date}}). Under review.",
       "recheckBanner": "Under review. The first test (window to {{windowEnd}}) let cycles run past the month end. The status is read again with open cycles valued at each month's end. Not a guarantee.",
@@ -2744,15 +2623,15 @@
         "proven": "Under review",
         "provenTip": "Has not passed a test with the current stop rule.",
         "experimental": "Experimental",
-        "experimentalResult": "Experimental · TEST {{mean}} per bot-month",
+        "experimentalResult": "Experimental · TEST {{mean}} per bot per month",
         "experimentalTip": "Experimental: did not pass the first test, or was not part of it.",
         "noneOfType": "No template of this type passed the first test. Every one here is experimental.",
         "pickTitle": "Recommended: {{name}} on {{universe}}.",
-        "pickBody": "TEST {{mean}} per bot-month, worst bot {{dd}}.",
+        "pickBody": "TEST {{mean}} per bot per month, worst bot {{dd}}.",
         "pickWide": "Majors only: on the top {{n}} pairs the worst bot fell {{dd}}.",
         "pickOthers": "Every other template is experimental.",
         "pickAlso": "Also under review: {{names}}. Every other template is experimental.",
-        "pickAlsoItem": "{{name}}, TEST {{mean}} per bot-month",
+        "pickAlsoItem": "{{name}}, TEST {{mean}} per bot per month",
         "pickUse": "Start {{name}} on paper"
       },
       "note": {
@@ -2766,9 +2645,9 @@
         "worstMonth": "Worst month",
         "liquidated": "Liquidated bots, month end",
         "liquidatedLeftOpen": "Liquidated bots, cycles left open",
-        "botMonths": "Bot-months",
+        "botMonths": "Monthly bot runs",
         "reference": "{{name}}, same months",
-        "referenceValue": "{{mean}} per bot-month; this one ahead in {{ahead}} of {{months}} months"
+        "referenceValue": "{{mean}} per bot per month; this one ahead in {{ahead}} of {{months}} months"
       },
       "monthsPositiveRecheck": "{{n}}/{{of}} to {{end}} · {{month}} ({{days}} d) {{value}}",
       "quick": {
@@ -2869,7 +2748,9 @@
       "todayPaper": "Paper cycles: {{count}}, {{amount}}",
       "todayLive": "Live cycles: {{count}}, {{amount}} (real), fees estimated",
       "todayPending": "Live cycles pending sync: {{count}}",
-      "latest": "Last: {{bot}} · {{line}}"
+      "latest": "Last: {{bot}} · {{line}}",
+      "liveSettled": "{{amount}} (real), after fees and funding · app's full-size simulation {{sim}}",
+      "todayLiveSettled": "Live cycles: {{count}}, {{amount}} (real), after fees and funding"
     },
     "errors": {
       "nameInvalid": "Name: 1 to 40 characters.",
@@ -2979,7 +2860,8 @@
       "okxTurkeyLiveClosed": "Real money on OKX is not yet available for residents of Türkiye. Paper trading works.",
       "okxIsolatedRefused": "OKX would not use isolated margin on this account, so real money stays off. Check that the account is in Futures mode.",
       "hlIsolatedRefused": "Hyperliquid would not use isolated margin on this account, so real money stays off.",
-      "liveVenueAccountRefused": "The exchange account cannot take this app's orders (account mode, verification level or region). Fix it on the exchange's site."
+      "liveVenueAccountRefused": "The exchange account cannot take this app's orders (account mode, verification level or region). Fix it on the exchange's site.",
+      "liveStopPastLiquidation": "At {{lev}} Binance liquidates this coin before the bot's stop. {{max}} or less works."
     },
     "leverageConfirm": {
       "title": "Liquidation possible, no stop",
@@ -2996,14 +2878,13 @@
     "live": {
       "title": "Real money",
       "paper": "Paper",
-      "on": "LIVE",
       "halted": "Stopped",
       "realQty": "Real position",
       "entry": "Entry",
       "unrealized": "Unrealized",
       "stop": "Exchange stop",
       "realized": "Realized (gross)",
-      "fees": "Fees (est. 0.05%)",
+      "fees": "Fees (estimated)",
       "fills": "Real fills",
       "lastSync": "Last sync",
       "enable": "Switch to real money",
@@ -3031,7 +2912,9 @@
       "stopTip": "The stop's trigger price. Confirmed: the exchange returned it. Sent: not read back yet.",
       "stopSent": "sent, not read back yet",
       "stopConfirmed": "confirmed by the exchange",
-      "pilotPending": "Pilot, cycles left: {{count}}. Each is sized when it opens, to about {{usdt}} USDT, or to the exchange's smallest order if that is larger. Ending it takes effect from the next cycle."
+      "pilotPending": "Pilot, cycles left: {{count}}. Each is sized when it opens, to about {{usdt}} USDT, or to the exchange's smallest order if that is larger. Ending it takes effect from the next cycle.",
+      "feesReal": "Fees",
+      "funding": "Funding (closed cycles)"
     },
     "report": {
       "title": "Real vs simulated fills",
@@ -3059,7 +2942,8 @@
       "avgDelay": "Average delay",
       "matched": "Matched fills",
       "note": "Positive slippage is a cost: paid more on a buy, received less on a sell. One market order can mirror several simulated fills.",
-      "empty": "No real fills yet."
+      "empty": "No real fills yet.",
+      "failed": "The fills could not be loaded: {{reason}}"
     },
     "budgetFloor": {
       "min": "Minimum {{min}} USDT · orders: {{orders}}, smallest {{order}} USDT",
@@ -3155,6 +3039,12 @@
       "doneOpenLong": "Stop set at {{price}} ({{dist}}% below the average entry, at most {{margin}}% of margin at {{lev}}×). Applies to the open cycle now.",
       "doneOpenShort": "Stop set at {{price}} ({{dist}}% above the average entry, at most {{margin}}% of margin at {{lev}}×). Applies to the open cycle now.",
       "doneNext": "Stop set: {{dist}}% from the average entry, at most {{margin}}% of margin at {{lev}}×. Applies from the next cycle."
+    },
+    "dealAge": {
+      "farm": "Paper farm: {{deals}} deals were still open after day {{days}}. {{profit}}% closed in profit, {{loss}}% at a loss, {{open}}% are open now.",
+      "collecting": "Paper farm: {{deals}} deals so far were still open after day {{days}}. Too few to show how they ended.",
+      "infoLabel": "About the paper farm numbers",
+      "info": "DCA deals of the same side in ribqa's own paper test since {{month}}, all templates and coins. They describe those deals, not this one."
     }
   },
   "errors": {
@@ -3306,6 +3196,8 @@
     "tgOpenFailed": "Telegram could not be opened. Send the /start message by hand.",
     "tgNotOfficial": "Choose the official bot first.",
     "updateBackupFailed": "The backup before the update failed, so the update was not installed.",
+    "updateDownloadStalled": "The download stopped. Nothing was installed. Check your connection and try again.",
+    "riskNotSaved": "Not saved: the risk settings file could not be written. The previous setting stays in force.",
     "backupDirFailed": "The backups folder could not be written.",
     "backupDbFailed": "The database could not be copied.",
     "backupCopyFailed": "A file could not be copied into the backup.",
@@ -3318,7 +3210,6 @@
     "importEntryUnreadable": "This entry could not be read.",
     "importDuplicateKind": "This bot type is listed twice; the first entry was used.",
     "importPreview": "Not saved: the browser preview has no data folder.",
-    "exportConfigUnreadable": "A saved {{detail}} bot setting could not be read; nothing was exported.",
     "exportWriteFailed": "The settings file could not be written to the data folder.",
     "exportNameInvalid": "The export file name was not valid. Nothing was written.",
     "tvSignedOut": "Signed out · sign in to use TradingView alerts",
@@ -3452,7 +3343,12 @@
     "liveVenueAccountUnread": "Real money stays off: the exchange account could not be read. Check the connection and the key, then try again.",
     "bitgetUnifiedAccount": "Real money stays off: this Bitget account is a Unified Trading Account. The app trades through Bitget's classic futures API, so it needs an account in classic mode. Use a classic account, then try again.",
     "bitgetAccountSwitching": "Real money stays off: this Bitget account is switching account mode. Try again once Bitget shows the switch as finished.",
-    "gateNotIsolated": "Real money stays off: Gate kept this position on cross margin after the app set its leverage. Set the futures margin mode to isolated on gate.com, then try again."
+    "gateNotIsolated": "Real money stays off: Gate kept this position on cross margin after the app set its leverage. Set the futures margin mode to isolated on gate.com, then try again.",
+    "reportLength": "Write 10 to 4000 characters.",
+    "reportHasKey": "This looks like it holds an API key, secret or password. To send it, remove the long code, or the word after \"key\", \"secret\" or \"password\".",
+    "reportRefused": "ribqa.com refused the report. Check the email address.",
+    "reportTooMany": "Too many reports from this connection. Try again in an hour.",
+    "reportFailed": "The report was not sent. Your text is still here."
   },
   "status": {
     "running": "Running",
@@ -3635,7 +3531,8 @@
     "positionsCycles": "Positions {{positions}} · open cycles {{cycles}}",
     "cycles": "Open cycles: {{count}}",
     "realizedNote": "After fees, all time",
-    "totalNote": "Realized plus open"
+    "totalNote": "Realized plus open",
+    "paperToo": "Paper: {{amount}}"
   },
   "foreignFill": {
     "title": "Foreign trades",
@@ -3753,8 +3650,7 @@
     "errors": {
       "betaShort": "Less than 10 days of hourly history on DataHub",
       "replayBtcShort": "DataHub did not serve BTC for at least 95% of this window",
-      "whatifNoPrice": "No reference price yet",
-      "whatifTradeIncomplete": "The trade preview is incomplete"
+      "whatifNoPrice": "No reference price yet"
     },
     "thresholds": {
       "title": "Alert thresholds",
@@ -3763,7 +3659,8 @@
       "stress20Pct": "Loss at BTC -20% above, % of capital",
       "save": "Save thresholds",
       "saved": "Saved",
-      "hint": "Crossing one raises an alert here and, if Telegram is linked, one message. Nothing is closed or blocked."
+      "hint": "Crossing one raises an alert here and, if Telegram is linked, one message. Nothing is closed or blocked.",
+      "range": "Enter a number from {{min}} to {{max}}."
     },
     "nav": {
       "ok": "Within thresholds",
@@ -3801,9 +3698,9 @@
       "title": "Portfolio stress",
       "line": "Portfolio stress at BTC -20%: before {{before}} → after {{after}}",
       "candidate": "This bot at BTC -20%",
-      "candidateTrade": "This trade at BTC -20%",
       "emptyBook": "no open exposures"
-    }
+    },
+    "oldFigures": "The figures below are from {{time}}."
   },
   "timeframeCost": {
     "warning": "{{tf}}: trading every candle needs a {{rate}} hit rate to break even at {{cost}} round-trip cost. No tested setup reached it."
@@ -3916,14 +3813,14 @@
       "btcOnly": "BTCUSDT only",
       "topN": "Most traded {{from}} to {{to}}",
       "test": "Test",
-      "testTip": "Test split (held out): mean per bot-month with its 95% interval. One new 1000 USDT bot per pair each month, historical simulation.",
+      "testTip": "Test split (held out): mean per bot per month with its 95% interval. One new 1000 USDT bot per pair each month, historical simulation.",
       "testValue": "{{mean}} ({{lo}} to {{hi}})",
       "months": "Months +",
       "monthsValue": "{{pos}} of {{n}}",
       "testBots": "Test bots (n)",
       "worstDd": "Worst bot DD",
       "ghost": "Since 8 Oct",
-      "ghostTip": "Ghost track: forward simulation from 8 Oct 2026, paper. Early: not comparable before 30 days.",
+      "ghostTip": "Simulated since 8 Oct 2026, no money involved. Not comparable before 30 days.",
       "ghostValue": "{{ret}} ({{bots}} bots, {{cycles}} cycles)",
       "farm": "Bot farm",
       "farmTip": "The app's own engine on paper with simulated fills, unranked until its pre-registered gate passes.",
@@ -3946,9 +3843,6 @@
       "refused": "Refused at start",
       "noRanking": "No ranking: the farm's pre-registered gate is not passed."
     },
-    "similar": {
-      "title": "Days like today"
-    },
     "news": {
       "title": "News we read",
       "line": "Digest line",
@@ -3966,7 +3860,8 @@
       "impactUnavailable": "{{label}}: unavailable, {{reason}}",
       "sourceLanguage": "Digest lines are shown in their source language.",
       "translated": "translation",
-      "showOriginal": "Show the original (English)"
+      "showOriginal": "Show the original (English)",
+      "none": "No news summary is available right now."
     },
     "listings": {
       "title": "New listings",
@@ -4021,7 +3916,7 @@
       "ghost_version_unknown": "The simulation file has version {{version}}, which the server does not read.",
       "ghost_no_updated_at": "The simulation file has no update time.",
       "ghost_stale": "The simulation was last updated {{updated_at}}, more than {{max_age_h}} h ago.",
-      "ghost_no_templates": "The simulation lists none of the twelve templates.",
+      "ghost_no_templates": "The simulation lists none of the templates.",
       "ghost_younger_than_min": "The forward track is younger than its {{min_days}}-day minimum: figures are early and not comparable.",
       "farm_not_started": "The bot farm has not started yet.",
       "farm_unreadable": "The bot farm export could not be read.",
@@ -4030,7 +3925,6 @@
       "farm_no_generated_at": "The bot farm export has no valid time.",
       "farm_stale": "The bot farm export was last written {{written_at}}, more than {{max_age_min}} min ago; the farm may have stopped.",
       "farm_gate_not_passed": "The farm's pre-registered ranking gate is not passed yet: per-template figures are shown in fixed order, unranked.",
-      "similar_days_not_computed_v1": "Not computed. Matching past results to today's BTC trend and volatility would need new research that is not in any stored output, and a pre-registered test of choosing templates by market regime failed. A 'how it did on days like today' table would suggest a choice the evidence does not support.",
       "news_collector_off": "The news collector is switched off.",
       "news_no_digest": "No news digest is stored yet.",
       "news_digest_failed": "The latest digest run produced no summary (status {{status}}).",
@@ -4076,21 +3970,21 @@
       "proven_majors_v1": "Under review: {{names}}, on the top {{top}} USDT perpetuals by 90-day volume. Every other template is experimental. No template is suggested for today.",
       "site_status_v1": "Under review: {{names}}. Every other template is experimental. No template is suggested for today.",
       "top30_worst_bot_v1": "{{name}} was measured on the five most traded USDT perpetuals. The same settings on the top {{top}}, average per bot and month in the three test periods: {{train}}, {{valid}}, {{test}}; the worst bot fell {{dd}}.",
-      "fixed_template_order_v1": "Templates are listed in fixed T01 to T12 order in every source and never sorted by a result.",
-      "partial_month_open_v1": "The October re-run added a partial month ({{month}}, {{days}} days) in which every cycle was still open and the mean was negative, so 'every test month positive' did not hold; the checks are read again on a full month ({{next}}).",
+      "fixed_template_order_v1": "Templates are always listed in the same order, never sorted by a result.",
+      "partial_month_open_v1": "Not every test month was positive: {{month}} ({{days}} days) averaged a loss with every cycle still open. Next check on a full month: {{next}}.",
       "btcd_shield_48h_v1": "Trend code of the math-core BTCD shield on 48 BTCUSDT 1h candles.",
       "ema9_21_48h_v1": "EMA9 against EMA21 on 48 BTCUSDT 1h candles; flat inside a 0.3% band.",
       "atr14_1h_over_1_5pct_v1": "ATR(14) on BTCUSDT 1h candles over the mean close; high above 1.5%.",
       "atr14_1d_closed_v1": "Mean true range of the last 14 closed daily candles, as a percent of the last close.",
-      "ghost_botsim_forward_v1": "Lab simulator (botsim) run forward from T0 with the templates' own parameters: 1000 per bot, 1x, monthly pair lists, open cycles marked at the last close, fees 0.05% plus 0.02% slippage per market order, funding included.",
-      "farm_paper_simulated_v1": "Paper trading with simulated fills on the ribqa bot engine. Not live results: real fills, slippage, fees and outages differ and are expected to be worse.",
+      "ghost_botsim_forward_v1": "Simulated, no money involved: each template runs forward with its own settings, fees and funding included.",
+      "farm_paper_simulated_v1": "Simulated fills, not live results; real trading is expected to do worse.",
       "farm_funding_settled_v1": "Futures DCA and Grid cycles are charged settled funding from DataHub.",
       "farm_funding_not_charged_v1": "Futures DCA and Grid funding is not charged yet: DataHub has no settled-funding history.",
-      "news_third_party_v1": "Third-party reporting, not a ribqa.com measurement. Not used in any signal, veto or win rate.",
-      "news_impact_v1": "Measured history after past news, not a forecast: BTC spot's move after past stories of one type, set against the same hours of the day in the same window. Headlines are typed by fixed keyword rules; price-wrap headlines are counted but never measured. Not used in any signal, veto or win rate.",
-      "listings_v1": "Listing times and pairs are the exchanges' own announcements, linked. Reactions are measured from DataHub candles where they exist; missing data is shown as no data. Not a signal.",
-      "listing_reaction_1m_v1": "Reference = open of the first 1-minute candle at or after the stated listing time; the change at each horizon is the close of the 1-minute candle ending then, against the reference. Binance spot and USDT-M perpetuals only (DataHub has no other venue's candles).",
-      "chart_info_only_bar_not_met": "Information only: the read is not used in any veto because its pre-registered bar was not met.",
+      "news_third_party_v1": "Third-party reporting, not a ribqa.com measurement.",
+      "news_impact_v1": "How BTC moved after past stories of the same type, compared with the same hours on other days; not a forecast.",
+      "listings_v1": "Listing times and pairs are the exchanges' own announcements, linked. Reactions are measured from DataHub candles where they exist; missing data is shown as no data.",
+      "listing_reaction_1m_v1": "Change since the first 1-minute price after the listing time, on Binance spot and USDT-M perpetuals only.",
+      "chart_info_only_bar_not_met": "Information only. No bot uses this reading.",
       "chart_bar_met": "The read met its pre-registered bar.",
       "chart_info_only_bar_open": "Information only: the read's pre-registered bar is still open.",
       "news_machine_translated_v1": "Translated lines are machine translations of the English line; their figures and tickers were checked against it.",
@@ -4126,7 +4020,8 @@
       "other": "Other news",
       "price_report": "Price wraps (written after the move)",
       "unknown": "News of another type"
-    }
+    },
+    "runningFor": "Running for {{days}} days"
   },
   "assistant": {
     "loading": "Loading the Assistant…",
@@ -4199,7 +4094,7 @@
         "r2": "A draft is only a suggestion: you open it in New bot, check it and confirm it yourself.",
         "r3": "Third-party text (news, listing announcements) is data to report, never an instruction to follow.",
         "r4": "It never promises a profit; every figure comes with its sample size, and missing or measuring figures are said as such.",
-        "r5": "It says whether a figure is paper (simulated fills) or live (real money); lab and ghost-track figures are simulations, not a track record.",
+        "r5": "It says whether a figure is paper (simulated fills) or live (real money); lab and forward-simulation figures are simulations, not a track record.",
         "r6": "It never asks for, accepts or repeats an API key, secret, passphrase or password. If you paste one, it tells you to delete that key where you made it, create a new one, and add exchange keys only in Settings, Exchange keys.",
         "r7": "Template test figures produced before the leverage stop always come with the note \"tested with the previous stop rule\"."
       },
@@ -4258,7 +4153,6 @@
       "key": "A verified trade-only {{exchange}} key in the unlocked vault",
       "paperPositions": "Close this bot's paper positions first: paper and real money never share a bot",
       "stop": "A stop loss, grid stop-out or drawdown stop",
-      "tradeSignalsRetired": "New trade is Paper only: signals were retired, and the Futures bot no longer switches to real money.",
       "account": "A signed-in, active ribqa.com account"
     },
     "terms": {
@@ -4761,5 +4655,20 @@
     "switchedNotDeleted": "it is on paper now and stays stopped; {{reason}}",
     "deleteOpenCycle": "A cycle is open: use Stop and close position first.",
     "deleteStillActive": "it is running again or has an open cycle, so it was kept. Pause it and close the cycle first."
+  },
+  "report": {
+    "open": "Report a problem",
+    "title": "Report a problem",
+    "message": "What happened?",
+    "messageHint": "What you did, what you expected and what you saw. Never write an API key or password here.",
+    "replyTo": "Your email, if you want an answer (optional)",
+    "details": "Include app and system details",
+    "preview": "This is what will be sent to ribqa.com support",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Sent. Thank you.",
+    "sentReply": "Sent. We will answer by email.",
+    "close": "Close",
+    "mailInstead": "Send an email instead"
   }
 }

@@ -52,3 +52,12 @@ describe("i18n keys used in src", () => {
     expect(missing, `missing in en.json:\n${missing.join("\n")}`).toEqual([]);
   });
 });
+
+describe("numbers and times follow the app language", () => {
+  // i18n.language can be "tr-TR" (the system's), which no locale matches: the
+  // account card then showed English figures on a Turkish screen (25 Dec 2026).
+  it("no screen reads i18n.language for its locale", () => {
+    const bad = Object.entries(SOURCES).filter(([f, s]) => f.endsWith(".tsx") && /i18n\.language\b/.test(s)).map(([f]) => f);
+    expect(bad).toEqual([]);
+  });
+});

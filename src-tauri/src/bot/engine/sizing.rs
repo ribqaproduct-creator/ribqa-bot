@@ -121,7 +121,13 @@ pub fn exchange_leverage(notional: f64, capital: f64, cap: u8) -> u8 {
 /// price reaches the stop (`stop_frac` = |entry − stop| / entry), with a 10%
 /// margin of safety. Liquidation sits roughly 1/leverage − maintenance away.
 pub fn stop_beyond_liquidation(stop_frac: f64, leverage: u8) -> bool {
-    let liq_frac = 1.0 / f64::from(leverage.max(1)) - MAINT_MARGIN_FRAC;
+    stop_beyond_liquidation_at(stop_frac, leverage, MAINT_MARGIN_FRAC)
+}
+
+/// `stop_beyond_liquidation` with the symbol's own maintenance rate, when it
+/// is higher than the usual one (thin coins).
+pub fn stop_beyond_liquidation_at(stop_frac: f64, leverage: u8, maint: f64) -> bool {
+    let liq_frac = 1.0 / f64::from(leverage.max(1)) - maint.max(MAINT_MARGIN_FRAC);
     stop_frac.is_nan() || stop_frac >= liq_frac * 0.9
 }
 

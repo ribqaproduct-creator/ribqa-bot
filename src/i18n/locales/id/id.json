@@ -103,7 +103,6 @@
     "creating": "Membuat…",
     "unlock": "Buka",
     "unlocking": "Membuka…",
-    "idleTimeout": "{{minutes}} mnt tanpa aktivitas",
     "lock": "Kunci",
     "locking": "Mengunci…",
     "keysTitle": "Kunci tersimpan",
@@ -289,7 +288,6 @@
     "dailyLossCapHint": "Batas level {{cap}}%"
   },
   "bots": {
-    "killSwitch": "Batas rugi harian tercapai · semua bot berhenti · mulai ulang setelah 00:00 UTC",
     "kind": {
       "futures": "Futures",
       "spot": "Spot",
@@ -297,19 +295,12 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "capital": "Modal per posisi (USDT)",
     "maxPositions": "Posisi bersamaan maks",
-    "leverage": "Leverage (maks {{max}}x)",
-    "start": "Mulai",
-    "stop": "Berhenti",
-    "openPositions": "Posisi terbuka",
-    "noPositions": "Tidak ada posisi terbuka.",
-    "skips": "Trade yang dilewati",
     "noSkips": "Belum ada yang dilewati.",
     "manualBadge": "Manual",
     "manualBadgeTooltip": "Dibuka manual dari Execute · filter bot dilewati, batas risiko berlaku",
     "ownTradeBadge": "Sendiri",
-    "ownTradeBadgeTooltip": "Trade baru · take-profit dan stop Anda sendiri · paper",
+    "ownTradeBadgeTooltip": "Take-profit dan stop Anda sendiri · paper",
     "skipReasons": {
       "spotLongOnly": "Spot hanya long: tidak ada short",
       "belowConfidence": "Di bawah filter skor ribqa.com ({{detail}})",
@@ -375,7 +366,6 @@
       "liveLeverageRejected": "Dilewati: bursa menolak leverage untuk simbol ini.",
       "liveMarginTypeRejected": "Dilewati: bursa tidak mau mengubah simbol ini ke margin terisolasi (ada order atau posisi terbuka).",
       "liveSymbolNotTrading": "Dilewati: simbol ini tidak dibuka untuk trading di pasar futures bursa.",
-      "liveOwnEntryAdopted": "Entri yang tampak gagal ternyata terisi di bursa; kini dilacak bersama stop-nya.",
       "liveOwnEntryFlattened": "Entri yang tampak gagal ternyata terisi di bursa dan tidak dapat dilindungi sesuai rencana; ditutup pada harga pasar.",
       "signalOtherMarket": "Diterbitkan untuk pasar {{detail}} · bukan pasar bot ini",
       "botNotResumed": "Tidak dilanjutkan setelah restart",
@@ -386,11 +376,11 @@
       "settledPositionDropped": "Sudah tertutup di Riwayat · baris terbuka yang tersisa dihapus saat mulai",
       "belowExchangeMinimum": "Order akan sebesar {{detail}} USDT, di bawah minimum bursa 5 USDT",
       "manualOpened": "Dibuka manual dari Execute · paper",
-      "userTradeOpened": "Trade baru dibuka · level Anda · paper",
       "liveDisarmedStopped": "Bot Live berhenti dan siaganya dilepas: ukurannya berubah. Mulai lagi dengan LIVE",
       "liveBotMapped": "Tetap sebagai bot Live: bot ini memakai uang nyata di build LIVE. Bot tetap berhenti sampai LIVE diketik",
       "liveRowOnPaperBot": "Baris posisi nyata pada bot Paper ditahan di luar buku",
       "telegramSettingsUnreadable": "Pengaturan Telegram tidak terbaca: salinan disimpan, Telegram mati sampai diatur lagi",
+      "tvStateUnreadable": "Status alert TradingView tidak terbaca: salinan disimpan, alert mati sampai Anda menyalakannya lagi",
       "tvAlertOpened": "Alert TradingView dibuka",
       "tvLateFillAdopted": "Alert TradingView: fill terlambat ditemukan dan dilindungi",
       "liveLevelsAfterFill": "Fill membuat level alert tak terpakai · posisi ditutup",
@@ -420,81 +410,23 @@
       "tvLivePassphraseRenew": "Bot TradingView diatur ke uang nyata, tetapi frasa sandinya disimpan sebelum aplikasi memeriksa panjangnya: tetap nonaktif sampai Anda menetapkan yang minimal 12 karakter di pengaturannya.",
       "tvLiveNeedsPassphrase": "Bot TradingView diatur ke uang nyata tetapi tidak punya frasa sandi: tetap nonaktif sampai Anda menetapkannya.",
       "liveVenueAccountRefused": "Dilewati: akun bursa tidak dapat menerima order dari aplikasi ini (mode akun, level verifikasi, atau wilayah). Perbaiki di situs bursa.",
-      "marketDataSignIn": "Tidak ada data funding atau order book · masuk ke ribqa.com"
+      "marketDataSignIn": "Tidak ada data funding atau order book · masuk ke ribqa.com",
+      "enginePassFailed": "Satu putaran mesin bot terhenti. Putaran berikutnya berjalan dalam beberapa detik; stop di bursa tetap terpasang."
     },
     "exchange": "Bursa",
-    "direction": "Arah",
-    "dir": {
-      "all": "Semua",
-      "long": "Long",
-      "short": "Short"
-    },
-    "symbolWhitelist": "Daftar putih simbol",
-    "symbolWhitelistHint": "Pisahkan dengan koma. Kosong = semua simbol.",
-    "comboWhitelist": "Setup yang boleh ditradingkan bot ini",
-    "engineWhitelist": "Daftar mesin",
-    "engineWhitelistHint": "Id mesin utama dipisah koma. Kosong = semua mesin.",
-    "maxLossPct": "Rugi maks per posisi (%)",
-    "maxLossPctHint": "% modal bot per posisi, setelah leverage dan biaya · kosong = nonaktif",
-    "btcBreak": "Jeda long aktif · long baru menunggu · short berlanjut",
-    "comboLoadFailed": "Katalog setup gagal dimuat. Periksa koneksi lalu buka kembali panel ini.",
-    "comboLive": "Dipublikasikan",
-    "comboBacktest": "Backtest",
-    "comboOfN": "dari {{n}}",
-    "comboNoSample": "belum ada sampel",
-    "comboRecordCaution": "Backtest dan catatan terbit berdampingan · jika berbeda, jangan percayai salah satunya saja",
-    "comboStatus": {
-      "best": "terbaik",
-      "candidate": "kandidat",
-      "disabled": "nonaktif"
-    },
     "position": {
-      "breakevenBadge": "BE",
-      "breakevenTooltip": "Stop di harga masuk · tidak ada rugi lagi dari sini",
-      "partial": "parsial {{pct}}% @ {{price}}",
-      "horizonLeft": "{{time}} menuju horizon",
-      "horizonTooltip": "Sisa waktu sebelum jendela penahanan berakhir dan bot menutup ini di harga pasar.",
-      "sizingLineRisk": "Risiko {{pct}}% · {{amount}} USDT nosional · {{leverage}}× efektif",
-      "sizingLineFixed": "Ukuran tetap · {{amount}} USDT nosional · {{leverage}}× efektif",
-      "riskCappedBadge": "Dibatasi",
       "riskCappedTooltip": "Ukuran dibatasi plafon leverage · risiko nyata di bawah % yang dinyatakan",
-      "stopAtBreakevenBadge": "Stop exchange @ BE",
       "stopAtBreakevenTooltip": "Stop-loss bursa di harga masuk · tidak ada rugi nyata lagi dari sini",
       "target": "Target {{target}}",
-      "fallback": "{{from}} → {{to}}",
-      "fallbackTooltip": "Sinyal tidak memiliki {{from}}; target tertingginya yang dipakai.",
-      "horizonExit": "Ditutup di horizon jika target tidak tercapai"
+      "fallback": "{{from}} → {{to}}"
     },
     "actionFailed": "Tindakan gagal. Coba lagi.",
     "defaultsFailed": "Tidak dapat memuat pengaturan bawaan bot.",
-    "leverageCapLabel": "Leverage maks (batas {{max}}x)",
-    "leverageCapHint": "Batas atas, bukan ukuran · sizing risiko bisa memakai lebih sedikit",
     "sizing": {
-      "title": "Sizing posisi",
-      "risk": "Risiko per trade",
-      "fixed": "Ukuran tetap",
-      "riskPct": "Risiko per trade (%)",
-      "riskPctHint": "% modal yang hilang jika stop kena ({{min}}–{{max}}).",
-      "exampleTitle": "Contoh perhitungan",
-      "cappedNote": "dibatasi leverage maks. · risiko nyata di bawah % yang dinyatakan",
-      "riskPctOutOfRange": "Masukkan nilai antara {{min}} dan {{max}}. Bot tidak akan berjalan di luar rentang ini."
+      "cappedNote": "dibatasi leverage maks. · risiko nyata di bawah % yang dinyatakan"
     },
     "tp": {
-      "title": "Take profit",
-      "custom": "Kustom",
-      "customPct": "Target kustom (%)",
-      "customOutOfRange": "Masukkan nilai antara {{min}} dan {{max}}.",
-      "fartherWarning": "Target yang lebih jauh menurunkan peluang tercapainya.",
-      "sourceAverage": "Jarak: rata-rata 14 hari yang diukur pada {{date}}",
-      "overrides": "Target per koin",
-      "symbol": "Simbol",
-      "add": "Tambah",
-      "remove": "Hapus {{symbol}}",
-      "errFormat": "Simbol tidak valid",
-      "errDuplicate": "Sudah ada di daftar",
-      "errNotInWhitelist": "Tidak ada di daftar simbol bot ini",
-      "searchPlaceholder": "Cari koin, mis. SOL",
-      "errNotListed": "Tidak diperdagangkan di bursa ini"
+      "custom": "Kustom"
     },
     "live": {
       "switchOff": "Beralih ke Paper",
@@ -513,14 +445,6 @@
       "btc_extreme_move_down": "Penurunan ekstrem BTC"
     },
     "exchangeLocked": "Bursa tidak bisa diganti selama bot ini memakai uang nyata atau memegang posisi nyata.",
-    "capitalCapHint": "Batas per posisi pada level risiko Anda: {{cap}}",
-    "capitalAboveCap": "Di atas batas {{cap}} per posisi. Turunkan, atau naikkan saldo atau level risiko di Risiko & keamanan.",
-    "maxLoss": {
-      "fixed": "menutup pada pergerakan harga {{move}} melawan posisi",
-      "immediate": "di {{leverage}}x biaya saja sudah mencapainya: menutup tepat setelah entri",
-      "riskInert": "tidak berpengaruh: stop menutup lebih dulu, di sekitar −{{risk}}% modal",
-      "riskActive": "menutup di sekitar {{share}} jalan menuju stop"
-    },
     "minimumOrder": {
       "line": "{{count}} sinyal ditolak: order akan sebesar {{order}} USDT pada {{symbol}} (terbaru), di bawah minimum bursa {{min}} USDT.",
       "fix": "Naikkan modal bot atau risikonya per trade agar order mencapai minimum."
@@ -571,7 +495,6 @@
       "keyResetBookClose": "Brankas direset setelah posisi ini dibuka. Tidak ada yang dikirim ke bursa dan harga keluar tidak diketahui, jadi hasilnya dicatat 0"
     },
     "exportFailed": "Ekspor gagal. Coba lagi.",
-    "accountScale": "{{usdt}} akun",
     "accountScaleTooltip": "PnL bersih dalam USDT sesuai ukuran posisi · skala akun, bukan angka buku besar tanpa leverage",
     "fill": "terisi {{entry}} → {{exit}}",
     "commission": "biaya {{amount}} USDT",
@@ -697,7 +620,6 @@
       "noKey": "Belum ada kunci exchange",
       "real": "Ada posisi nyata terbuka di exchange",
       "live": "Ada bot yang memakai uang nyata",
-      "running": "Berjalan {{count}}",
       "open": "Terbuka {{count}}",
       "runningOf": "{{running}} dari {{total}} bot berjalan"
     },
@@ -728,7 +650,10 @@
     "asOf": "Per",
     "cancel": "Batal",
     "typeToConfirm": "Ketik {{word}} untuk konfirmasi",
-    "tooFew": "n={{n}}, terlalu sedikit untuk dinilai"
+    "linkFailed": "Halaman tidak dapat dibuka. Periksa browser default Anda.",
+    "folderFailed": "Folder tidak dapat dibuka.",
+    "draftRestored": "Perubahan yang belum disimpan sudah dikembalikan.",
+    "draftDiscard": "Buang"
   },
   "filters": {
     "search": "Cari",
@@ -744,8 +669,6 @@
     "mode": "Mode",
     "exchange": "Exchange",
     "direction": "Arah",
-    "timeframe": "Timeframe",
-    "age": "Usia",
     "bot": "Bot",
     "range": "Rentang",
     "todayUtc": "Hari ini (UTC)",
@@ -802,7 +725,7 @@
       "tradingview": "TradingView",
       "pine": "Pine"
     },
-    "selectAll": "Pilih semua bot",
+    "selectAll": "Pilih semua",
     "selectRow": "Pilih {{name}}",
     "allPairs": "Semua pair",
     "blocked": {
@@ -893,7 +816,7 @@
     "yoursLive": "{{n}} LIVE",
     "evidence": "Hasil teruji",
     "evidenceNone": "Tidak ada templat jenis ini yang lulus uji pertama. Semuanya eksperimental.",
-    "evidenceInfo": "Simulasi historis dengan biaya, dinilai sekali pada data yang disisihkan. Kisaran adalah interval kepercayaan 95% dari rata-rata per bot-bulan. Bukan ramalan; halaman Templat mencantumkan pemeriksaan tiap templat.",
+    "evidenceInfo": "Simulasi historis dengan biaya, dinilai sekali pada data yang disisihkan. Kisaran adalah interval kepercayaan 95% dari rata-rata per bot per bulan. Bukan ramalan; halaman Templat mencantumkan pemeriksaan tiap templat.",
     "realMoney": "Uang nyata",
     "realFutures": "Futures di {{venues}}",
     "fromTemplate": "Dari templat",
@@ -961,7 +884,7 @@
       "capitalInUse": "Modal terpakai",
       "split": "TV/Pine {{signal}} · DCA/Grid {{strategy}}, setelah biaya",
       "openPnl": "P&L terbuka saat ini",
-      "splitInfo": "TV/Pine: posisi TradingView, Pine, dan Trade baru, ditambah hasil bot Futures, Spot, atau Pump yang sudah dipensiunkan. DCA/Grid: siklus bot DCA dan Grid."
+      "splitInfo": "TV/Pine: posisi TradingView dan Pine, ditambah hasil bot Futures, Spot, atau Pump yang sudah dipensiunkan. DCA/Grid: siklus bot DCA dan Grid."
     },
     "afterFees": "{{scope}}, setelah biaya",
     "noTradesToday": "Tidak ada trade hari ini",
@@ -982,40 +905,15 @@
     "cyclesDone": "Siklus ditutup: {{count}}",
     "col": {
       "open": "Terbuka",
-      "openTip": "TradingView, Pine, dan Trade baru: posisi terbuka. DCA/Grid: siklus yang terbuka.",
+      "openTip": "TradingView dan Pine: posisi terbuka. DCA/Grid: siklus yang terbuka.",
       "openPnl": "P&L terbuka",
       "openPnlTip": "Hasil jika semua yang terbuka ditutup pada harga terakhir, termasuk biaya.",
       "realized": "Terealisasi",
       "realizedTip": "Trade atau siklus yang ditutup, setelah biaya, sepanjang waktu.",
       "totalTip": "Terealisasi ditambah P&L terbuka: kondisi bot saat ini.",
       "record": "Hasil",
-      "recordTip": "TradingView, Pine, dan Trade baru: trade yang ditutup di target (menang) dan di stop (kalah). DCA/Grid: siklus yang ditutup.",
+      "recordTip": "TradingView dan Pine: trade yang ditutup di target (menang) dan di stop (kalah). DCA/Grid: siklus yang ditutup.",
       "totalClosedOpen": "Total (tertutup + terbuka)"
-    }
-  },
-  "signalsPage": {
-    "take": {
-      "line": "Filter bot dilewati · batas risiko berlaku · Execute tidak membuka trade uang nyata",
-      "pricing": "Menghitung harga…",
-      "fill": "Fill sekarang",
-      "rr": "R:R",
-      "rrValue": "{{fill}} saat fill · {{published}} saat terbit",
-      "size": "Ukuran",
-      "sizeValue": "{{amount}} · {{leverage}}x",
-      "lossAtStop": "Rugi di stop {{price}}",
-      "gainAtTarget": "Untung di {{target}} {{price}}",
-      "fees": "Biaya",
-      "rrLow": "Harga sudah bergerak · sebagian besar imbalan sudah hilang",
-      "open": "Buka posisi",
-      "opening": "Membuka…",
-      "opened": "Dibuka · {{symbol}} di {{price}} · paper",
-      "botPage": "Bot {{bot}}",
-      "refusal": {
-        "manualTakePaperOnly": "Bot ini memakai uang nyata · Execute hanya membuka posisi paper",
-        "marketHeld": "Bot ini sudah memegang posisi di simbol ini",
-        "stopPassed": "Harga sudah melewati stop",
-        "targetPassedBeforeEntry": "Harga sudah melewati target ({{detail}}) sebelum entri"
-      }
     }
   },
   "backtest": {
@@ -1246,53 +1144,6 @@
       "rangeTip": "Letak harga di antara stop (kiri) dan target (kanan). Tanda kecil adalah harga masuk.",
       "rangeLabel": "Harga di {{pct}}% jarak dari stop ke target"
     },
-    "newTrade": {
-      "button": "Trade baru",
-      "title": "Trade baru",
-      "previewTitle": "{{symbol}} · {{side}} · bot {{bot}}",
-      "close": "Tutup",
-      "bot": "Bot",
-      "notSaved": "Belum disimpan",
-      "symbol": "Pair",
-      "side": "Arah",
-      "size": "Ukuran",
-      "sizeBot": "Ukuran dari bot",
-      "notional": "Nosional (USDT)",
-      "takeProfit": "Harga take-profit",
-      "stopLoss": "Harga stop-loss",
-      "incomplete": "Isi pair, take-profit, dan stop-loss",
-      "fill": "Fill sekarang",
-      "qty": "Jumlah",
-      "notionalFigure": "Nosional",
-      "margin": "Margin",
-      "lossAtStop": "Rugi di stop {{price}}",
-      "riskValue": "{{amount}} · {{pct}} dari modal bot",
-      "gainAtTarget": "Untung di take-profit {{price}}",
-      "rewardRisk": "Imbal:risiko",
-      "liquidation": "Likuidasi di {{leverage}}x",
-      "fees": "Biaya, buka + tutup",
-      "exitLine": "Keluar di take-profit atau stop · tanpa batas waktu",
-      "open": "Buka trade paper",
-      "opened": "Dibuka · {{symbol}} di {{price}} · paper",
-      "refusal": {
-        "manualTakePaperOnly": "Ini bot Live: pilih Live untuk trade nyata",
-        "botNotConfigured": "Simpan dulu pengaturan bot ini",
-        "marketHeld": "Bot ini sudah memegang posisi pada pair ini",
-        "stopPassed": "Harga sudah melewati stop",
-        "targetPassedBeforeEntry": "Harga sudah melewati take-profit",
-        "tradeBotKind": "Trade baru dibuka di bot Futures atau Spot",
-        "tradeSymbolInvalid": "Pair harus pair USDT, mis. BTCUSDT",
-        "tradeSymbolNotListed": "Pair tidak terdaftar di pasar bursa ini",
-        "tradeLevelsInvalid": "Take-profit dan stop-loss harus harga di atas 0",
-        "tradeSizeInvalid": "Ukuran harus di atas 0 USDT",
-        "tradeTargetWrongSide": "Take-profit di sisi yang salah dari harga live",
-        "tradeStopWrongSide": "Stop-loss di sisi yang salah dari harga live",
-        "tradeStopInsideFees": "Stop lebih dekat dari kedua biaya · perlu lebih dari {{detail}}",
-        "tradeTargetInsideFees": "Take-profit lebih dekat dari kedua biaya · perlu lebih dari {{detail}}",
-        "tradeBotIsPaper": "Bot Futures adalah bot Paper: jadikan Live dulu"
-      },
-      "notionalMin": "Minimum {{min}} USDT (minimum Binance)"
-    },
     "liveBotPositions": "Posisi bot di bursa",
     "noLiveBot": "Tidak ada bot yang memegang posisi nyata",
     "noOpen": "Tidak ada posisi terbuka",
@@ -1327,7 +1178,24 @@
       "note": "Hanya baca, dari bursa. Bot: bot yang ID stop atau take profit tersimpannya cocok.",
       "binanceOnly": "Daftar order hanya dibaca dari Binance."
     },
-    "liveCyclesApart": "Bot DCA dan Grid Live tidak masuk total ini: posisinya di bursa ada di tab Exchange."
+    "liveCyclesApart": "Bot DCA dan Grid Live tidak masuk total ini: posisinya di bursa ada di tab Exchange.",
+    "tradeRefusal": {
+      "manualTakePaperOnly": "Bot ini Live: tidak menerima entri paper",
+      "botNotConfigured": "Simpan dulu pengaturan bot ini",
+      "marketHeld": "Bot ini sudah memegang posisi pada pair ini",
+      "stopPassed": "Harga sudah melewati stop",
+      "targetPassedBeforeEntry": "Harga sudah melewati take-profit",
+      "tradeBotKind": "Bot ini tidak membuka posisi",
+      "tradeSymbolInvalid": "Pair harus pair USDT, mis. BTCUSDT",
+      "tradeSymbolNotListed": "Pair tidak terdaftar di pasar bursa ini",
+      "tradeLevelsInvalid": "Take-profit dan stop-loss harus harga di atas 0",
+      "tradeSizeInvalid": "Ukuran harus di atas 0 USDT",
+      "tradeTargetWrongSide": "Take-profit di sisi yang salah dari harga live",
+      "tradeStopWrongSide": "Stop-loss di sisi yang salah dari harga live",
+      "tradeStopInsideFees": "Stop lebih dekat dari kedua biaya · perlu lebih dari {{detail}}",
+      "tradeTargetInsideFees": "Take-profit lebih dekat dari kedua biaya · perlu lebih dari {{detail}}",
+      "tradeBotIsPaper": "Bot ini adalah bot Paper"
+    }
   },
   "history": {
     "byBot": "Per bot",
@@ -1338,13 +1206,18 @@
       "title": "Siklus DCA/Grid",
       "deleted": "Dihapus",
       "none": "Belum ada siklus tertutup.",
-      "netNote": "Setelah biaya dan funding, termasuk bot yang dihapus"
+      "netNote": "Setelah biaya dan funding, termasuk bot yang dihapus",
+      "titleReal": "Siklus DCA/Grid, uang nyata",
+      "netNoteReal": "Sesuai fill nyata, setelah biaya dan funding. Untuk siklus yang belum dilaporkan Binance, biayanya perkiraan.",
+      "netNoteListed": "Hanya siklus yang ditampilkan, setelah biaya dan funding",
+      "pending": "Menyinkronkan",
+      "pendingNote": "Belum masuk total: {{count}}"
     },
     "bySymbol": "Per simbol",
     "selection": "Pilihan",
     "shown": "Trade",
     "shownOf": "{{shown}} dari {{total}}",
-    "period": "Periode",
+    "period": "Periode (UTC)",
     "longShort": "Long / short",
     "gainsLosses": "Untung / rugi",
     "streaks": "Rentetan",
@@ -1378,15 +1251,12 @@
     "keys": "Kunci",
     "autoLock": "Kunci otomatis setelah",
     "storageFact": "Terenkripsi · lokal",
-    "connectivity": "Konektivitas",
     "testConnection": "Uji koneksi",
     "probeOk": "OK",
     "probeFail": "Gagal",
     "noKeyProbe": "Tambahkan kunci untuk menguji exchange.",
-    "endpoints": "Endpoint",
     "production": "Produksi",
     "binanceOrders": "Order Binance",
-    "apiBase": "API",
     "noKeys": "Bot Paper tidak memerlukan kunci",
     "dangerZone": "Zona berbahaya",
     "resetVault": "Reset brankas",
@@ -1419,8 +1289,6 @@
       "fr": "Ambang funding",
       "depth": "Porsi kedalaman"
     },
-    "dailyStop": "Stop harian",
-    "available": "Tersedia",
     "killSwitch": {
       "title": "Stop harian",
       "ok": "Normal",
@@ -1430,14 +1298,18 @@
       "limit": "Batas",
       "meter": "Rugi harian terpakai menuju stop",
       "resets": "Bisa dimulai lagi setelah 00:00 UTC.",
-      "scope": "Menghitung rugi terealisasi · posisi terbuka tidak termasuk"
+      "scope": "Menghitung rugi terealisasi · posisi terbuka tidak termasuk",
+      "judges": {
+        "real": "Menghitung trade nyata, terhadap saldo dompet.",
+        "simulated": "Menghitung trade paper: tidak ada bot LIVE yang berjalan dan tidak ada posisi nyata terbuka."
+      }
     },
     "regime": {
       "title": "Jeda long",
       "effect": {
         "normal": "Mati: tidak ada entri yang ditahan.",
         "break": "Aktif: ribqa.com menahan entri long baru; short tetap berjalan.",
-        "unknown": "Belum terbaca. Sampai terbaca, TradingView, Pine, dan Trade baru tidak membuka entri."
+        "unknown": "Belum terbaca. Sampai terbaca, TradingView dan Pine tidak membuka entri."
       }
     },
     "live": {
@@ -1446,7 +1318,6 @@
       "turnOff": "Matikan LIVE",
       "onWhere": "LIVE nyala/mati per bot:"
     },
-    "yes": "Ya",
     "no": "Tidak",
     "emergency": {
       "stopAll": "Hentikan semua bot ({{count}} berjalan)",
@@ -1457,8 +1328,8 @@
     "remote": "Kendali jarak jauh dari ponsel",
     "scope": {
       "leverageAll": "Leverage maks. (semua bot)",
-      "positionsPerBot": "Maks. posisi terbuka per bot (TradingView, Pine, Trade baru)",
-      "dailyStopPositions": "Stop harian (TradingView, Pine, Trade baru)",
+      "positionsPerBot": "Maks. posisi terbuka per bot (TradingView, Pine)",
+      "dailyStopPositions": "Stop harian (TradingView, Pine)",
       "strategyBudget": "Batas anggaran DCA/Grid",
       "strategyBreaker": "Pemutus DCA/Grid"
     },
@@ -1486,7 +1357,8 @@
       "strategyBudget": "Anggaran DCA/Grid terpakai",
       "budgetNote": "Batas {{cap}} · sisa {{free}}",
       "breakerLeft": "Sisa sebelum pemutus",
-      "breakerNote": "Pemutus di {{limit}} · bot: {{bots}}"
+      "breakerNote": "Pemutus di {{limit}} · bot: {{bots}}",
+      "dailyLeftScoped": "Sisa sebelum stop harian ({{scope}})"
     },
     "open": {
       "stop": "Stop",
@@ -1495,7 +1367,9 @@
       "distanceTip": "Jarak harga terakhir ke stop, % dari harga.",
       "atStop": "Di stop",
       "atStopTip": "Hasil jika stop terisi, termasuk biaya: perhitungan yang sama dengan trade tertutup."
-    }
+    },
+    "dailyStopFailed": "Stop harian tidak dapat dibaca. Mencoba lagi.",
+    "walletPending": "Menunggu saldo dompet"
   },
   "settings": {
     "tabs": {
@@ -1546,7 +1420,6 @@
     "motionOs": "Sistem Anda diatur untuk mengurangi gerakan, jadi aplikasi tetap diam apa pun pilihan di sini.",
     "inAppAlerts": "Peringatan dalam aplikasi",
     "storageBlocked": "Preferensi tidak akan diingat (penyimpanan diblokir).",
-    "version": "Versi",
     "relay": "Relay",
     "deskId": "ID meja",
     "sectionsLabel": "Bagian pengaturan",
@@ -1700,7 +1573,11 @@
       "copyFailed": "Gagal menyalin. Pilih kodenya lalu salin.",
       "openWithCode": "Buka di Telegram dengan kode",
       "lede_mac": "Mengirim peristiwa bot dari komputer ini ke satu chat Telegram melalui bot Anda sendiri, juga saat jendela ditutup ke bilah menu. Pesan berbahasa Inggris dan menyebut Paper atau LIVE.",
-      "officialLede_mac": "Mengirim peristiwa bot dari komputer ini ke satu chat Telegram melalui {{bot}}, juga saat jendela ditutup ke bilah menu. Tidak perlu token bot. Pesan berbahasa Inggris dan menyebut Paper atau LIVE."
+      "officialLede_mac": "Mengirim peristiwa bot dari komputer ini ke satu chat Telegram melalui {{bot}}, juga saat jendela ditutup ke bilah menu. Tidak perlu token bot. Pesan berbahasa Inggris dan menyebut Paper atau LIVE.",
+      "removeTitle": "Hapus bot Telegram?",
+      "removeBody": "Peringatan lewat bot ini berhenti. Untuk memakainya lagi, Anda perlu tokennya.",
+      "disconnectTitle": "Putuskan Telegram?",
+      "disconnectBody": "Notifikasi Telegram berhenti sampai Anda menghubungkannya lagi."
     },
     "devices": {
       "canTitle": "Yang bisa dilakukan ponsel yang sudah di-pairing",
@@ -1769,7 +1646,8 @@
         "market": "Permintaan data pasar untuk pemeriksaan bot dan backtest: funding, kedalaman order book, candle",
         "none": "Tidak ada kunci atau saldo Anda, dan tidak ada posisi atau trade di luar notifikasi Telegram tersebut",
         "telegram": "Notifikasi Telegram, jika Anda menautkan bot Telegram ribqa.com",
-        "publicData": "Permintaan halaman pasar publik dan status layanan"
+        "publicData": "Permintaan halaman pasar publik dan status layanan",
+        "reports": "Laporan masalah, hanya saat Anda menekan Kirim: teks yang ditampilkan dialog"
       },
       "exchanges": {
         "title": "Dikirim ke exchange",
@@ -1809,13 +1687,14 @@
       "listFailed": "Folder cadangan tidak dapat dibaca.",
       "failed": "Pencadangan gagal.",
       "fileTitle": "File pengaturan bot",
-      "fileHolds": "Pengaturan bot sinyal dan setiap bot DCA / Grid dalam satu file JSON. Tanpa kunci API, brankas, token Telegram, atau riwayat trade.",
-      "importRule": "Impor menambahkan setiap bot DCA / Grid sebagai bot baru yang berhenti. Pengaturan bot sinyal dalam file tidak diimpor, karena sinyal dihentikan. Semua yang diimpor berjalan sebagai Paper; Live tidak pernah diaktifkan.",
+      "fileHolds": "Pengaturan setiap bot DCA / Grid dalam satu file JSON. Bot TradingView dan Pine tidak termasuk. Tanpa kunci API, brankas, token Telegram, atau riwayat trade.",
+      "importRule": "Impor menambahkan setiap bot DCA / Grid sebagai bot baru yang berhenti. Semua yang diimpor berjalan sebagai Paper; Live tidak pernah diaktifkan.",
       "export": "Ekspor pengaturan",
       "exporting": "Mengekspor…",
       "import": "Impor pengaturan",
       "importing": "Mengimpor…",
       "exported": "Disimpan di {{path}}",
+      "exportSkipped": "Tidak ada di file karena pengaturan tersimpannya tidak terbaca: {{bots}}",
       "exportFailed": "Ekspor gagal.",
       "importFailed": "Impor gagal.",
       "importResult": "Hasil impor",
@@ -1977,7 +1856,6 @@
         "manual": "Manual",
         "strategy": "Strategi",
         "action": "Aksi",
-        "market": "Pasar",
         "levels": "Level",
         "levelsPct": "Persen",
         "levelsPrice": "Harga",
@@ -2000,7 +1878,6 @@
           "levels": "Isi take-profit dan stop-loss di atas 0",
           "pct": "Level persen: di atas 0 dan di bawah 100",
           "size": "Ukuran: minimal 5 USDT, atau kosong",
-          "spotShort": "Bot spot hanya long: sell perlu futures",
           "customId": "Id: 1 sampai 64 karakter, tanpa tanda kutip"
         },
         "note": {
@@ -2012,7 +1889,13 @@
           "alertMessage": "Hanya bila setiap strategy.entry dan strategy.exit mengisi alert_message dengan objek JSON; jika tidak, pesan tak terbaca."
         }
       },
-      "streamFailed": "stream gagal: {{reason}}"
+      "streamFailed": "stream gagal: {{reason}}",
+      "confirm": {
+        "revokeTitle": "Cabut URL webhook?",
+        "revokeBody": "Alert TradingView ke URL ini tidak lagi sampai ke aplikasi. Posisi terbuka tetap terbuka.",
+        "rotateTitle": "Ganti URL webhook?",
+        "rotateBody": "URL lama langsung berhenti berfungsi. Tempelkan yang baru di setiap alert TradingView."
+      }
     }
   },
   "accountPage": {
@@ -2020,7 +1903,6 @@
     "validUntil": "Berlaku hingga",
     "renewal": "Perpanjangan",
     "endsAtPeriodEnd": "Berakhir di akhir periode",
-    "lastRefresh": "Pembaruan terakhir",
     "service": "Layanan",
     "refresh": "Perbarui",
     "signedInHere": "Masuk ke ribqa.com di komputer ini.",
@@ -2094,7 +1976,6 @@
     "preferences": "Preferensi peringatan",
     "killSwitch": "Stop harian terpicu: bot TradingView dan Pine berhenti",
     "killSwitchDetail": "Batas rugi harian {{pct}}% tercapai.",
-    "botActionFailed": "Aksi bot gagal",
     "btcBreak": "Jeda long aktif: long baru menunggu",
     "stopLossToday": "Stop loss kena hari ini: {{count}}",
     "closedToday": "Trade ditutup hari ini: {{count}}",
@@ -2136,7 +2017,7 @@
       "break": "Aktif",
       "unknown": "Tidak terbaca"
     },
-    "exchanges": "Bursa {{count}}",
+    "exchanges": "Sumber harga {{count}}",
     "maxLatency": "maks {{value}}",
     "server": {
       "ok": "Terhubung",
@@ -2153,9 +2034,6 @@
       },
       "closeAll": {
         "body": "Semua siklus paper DCA dan Grid yang terbuka ditutup di harga pasar dan botnya berhenti. Siklus tanpa harga terkini tetap terbuka."
-      },
-      "startFirst": {
-        "title": "Mulai {{name}}?"
       }
     },
     "state": {
@@ -2180,7 +2058,6 @@
       "drawdown": "Drawdown kini / maks.",
       "cycles": "Siklus",
       "drawdownShort": "Drawdown",
-      "totalPnlSim": "Total P&L (perkiraan aplikasi)",
       "realizedSim": "Terealisasi (perkiraan aplikasi)",
       "simTag": "perkiraan aplikasi",
       "tail": "Ekor kerugian",
@@ -2191,7 +2068,8 @@
       "totalClosedOpenSim": "Total (tertutup + terbuka, perkiraan aplikasi)",
       "estimateTip": "Perkiraan aplikasi dari model fill-nya sendiri, pada ukuran penuh bot. Selama pilot berjalan, posisi nyata lebih kecil. Yang dikonfirmasi bursa ada di panel Uang nyata dan tab Nyata vs paper.",
       "realTag": "(nyata)",
-      "simFull": "· ukuran penuh {{value}} ({{tag}})"
+      "simFull": "· ukuran penuh {{value}} ({{tag}})",
+      "paperTag": "(paper)"
     },
     "list": {
       "openCycles": "Siklus terbuka",
@@ -2233,7 +2111,7 @@
       "fromPresetPairChecked": "Dari templat {{name}}: pengaturan dan pasangan sama dengan simulasi historisnya ({{universe}}).",
       "fromPresetPairInList": "Dari templat {{name}}: pengaturan sama dengan simulasi historisnya, dan {{symbol}} ada di daftar pair {{month}} ({{list}}).",
       "presetPairOutside": "{{symbol}} tidak ada di daftar pair {{month}} templat {{name}} ({{list}}). Hasil templat hanya diukur pada pair tersebut; pada pair lain hasilnya tidak diketahui.",
-      "presetPairOutsideWide": "Diukur pada {{n}} pair dengan volume teratas, pengaturan yang sama menghasilkan {{train}} (latih), {{valid}} (validasi) dan {{test}} (uji) per bot-bulan; bot terburuk turun {{dd}}.",
+      "presetPairOutsideWide": "Diukur pada {{n}} pair dengan volume teratas, pengaturan yang sama menghasilkan {{train}} (latih), {{valid}} (validasi) dan {{test}} (uji) per bot per bulan; bot terburuk turun {{dd}}.",
       "custom": {
         "base": "Pengaturan kustom: tanpa simulasi historis.",
         "noneDca": "Pengaturan kustom: tanpa simulasi historis. 0 dari {{total}} templat DCA lolos pemeriksaan.",
@@ -2245,7 +2123,8 @@
       "blocked": {
         "invalid": "Perbaiki dulu kolom yang ditandai.",
         "budgetNotFree": "Anggaran {{budget}} USDT melebihi {{free}} USDT yang bebas di bawah batas anggaran. Buat bot menyimpannya dalam keadaan berhenti."
-      }
+      },
+      "needsPrice": "Perlu harga saat ini, yang tidak dapat dibaca."
     },
     "field": {
       "name": "Nama",
@@ -2469,7 +2348,6 @@
       "openCycle": "Siklus terbuka",
       "lastNote": "Catatan terakhir",
       "dismiss": "Tutup",
-      "floating": "Mengambang",
       "noOpenCycle": "Tidak ada siklus terbuka",
       "maxDrawdown": "Maks. {{value}}",
       "utilisation": "Modal dalam posisi",
@@ -2503,7 +2381,6 @@
       "liquidity": "Likuiditas",
       "realized": "Terealisasi",
       "noNotes": "Tidak ada catatan untuk bot ini.",
-      "floatingSim": "Mengambang (perkiraan aplikasi)",
       "totalAtLiveCosts": "Total pada biaya Live",
       "totalAtLiveCostsInfo": "Total jika setiap fill terjadi di harga pasar, seperti fill Live: biaya taker plus slippage pada fill maker, total {{gap}}. Fill Paper tetap seperti adanya.",
       "pausedOpenNote": "Siklus terbuka #{{seq}} tetap dikelola: take profit dan stop-nya tetap terpasang."
@@ -2517,7 +2394,9 @@
       "funding": "Funding, % anggaran",
       "soMean": "Safety order terisi per siklus",
       "closingFills": "Fill penutup per siklus",
-      "exit": "Exit: {{reason}}"
+      "exit": "Exit: {{reason}}",
+      "withOpen": "Hasil termasuk siklus terbuka",
+      "withOpenInfo": "Siklus tertutup ditambah yang terbuka pada harga saat ini. Tingkat kemenangan hanya menghitung yang tertutup."
     },
     "exit": {
       "tp": "Take profit",
@@ -2604,8 +2483,8 @@
         "dca": "Tidak ada templat DCA yang lolos pemeriksaan",
         "grid": "Tidak ada templat grid yang lolos pemeriksaan"
       },
-      "testMean": "Uji: rata-rata per bot-bulan (bot baru 1000 USDT per pair setiap bulan)",
-      "testMeanNote": "Uji = jendela data terakhir, disisihkan saat templat dipilih. Setiap angka per bot-bulan: bot baru 1000 USDT per pair setiap bulan, siklus yang masih terbuka di akhir bulan berjalan sampai tutup. Bukan satu bot yang berjalan berbulan-bulan.",
+      "testMean": "Uji: rata-rata per bot per bulan (bot baru 1000 USDT per pair setiap bulan)",
+      "testMeanNote": "Uji = jendela data terakhir, disisihkan saat templat dipilih. Setiap angka per bot per bulan: bot baru 1000 USDT per pair setiap bulan, siklus yang masih terbuka di akhir bulan berjalan sampai tutup. Bukan satu bot yang berjalan berbulan-bulan.",
       "ci95": "Interval 95%",
       "monthsPositive": "Bulan positif",
       "minBudgetShort": "mulai {{amount}} USDT",
@@ -2651,7 +2530,7 @@
         "valid": "Validasi",
         "test": "Uji"
       },
-      "meanPerBotMonth": "Rata-rata per bot-bulan",
+      "meanPerBotMonth": "Rata-rata per bot per bulan",
       "oneBotPerDay": "Satu bot: hasil per hari",
       "testFacts": "Jendela uji",
       "testBots": "Bot",
@@ -2667,7 +2546,7 @@
       "stoppedDeals": "Siklus kena stop",
       "parityNote": "Mengubah pengaturan apa pun selain nama atau anggaran, atau memakai pair di luar pilihan yang diuji, membuat angka ini tidak lagi menggambarkan bot.",
       "col": {
-        "testMean": "Uji per bot-bulan"
+        "testMean": "Uji per bot per bulan"
       },
       "names": {
         "dca_long_classic": "DCA Long Klasik",
@@ -2710,12 +2589,12 @@
       "failedBanner": "Tidak lolos pemeriksaan:",
       "passedBanner": "Lolos keempat pemeriksaan: setiap periode positif, interval uji di atas nol, setiap bulan uji positif, tanpa likuidasi.",
       "live": {
-        "col": "Jejak bayangan sejak {{since}}",
-        "tip": "Imbal hasil total sejak awal, bukan per bulan (kolom Uji per bot-bulan). Templat berjalan maju di server dengan simulator yang sama dengan angka historis; tidak ada uang yang terlibat. Siklus terbuka dinilai pada harga terakhir. Tidak diperingkat sebelum 30 hari.",
-        "unavailable": "Jejak bayangan tidak tersedia: ribqa.com tidak menjawab.",
-        "line": "Jejak bayangan (simulasi) sejak {{since}} · hari {{days}} dari {{min}}, belum diperingkat · diperbarui {{updated}}",
-        "lineReady": "Jejak bayangan (simulasi) sejak {{since}} · {{days}} hari · diperbarui {{updated}}",
-        "title": "Jejak bayangan (simulasi)",
+        "col": "Simulasi sejak {{since}}",
+        "tip": "Imbal hasil total sejak awal, bukan per bulan (kolom Uji per bot per bulan). Templat berjalan maju di server dengan simulator yang sama dengan angka historis; tidak ada uang yang terlibat. Siklus terbuka dinilai pada harga terakhir. Tidak diperingkat sebelum 30 hari.",
+        "unavailable": "Simulasi tidak tersedia: ribqa.com tidak menjawab.",
+        "line": "Simulasi sejak {{since}} · hari {{days}} dari {{min}}, belum diperingkat · diperbarui {{updated}}",
+        "lineReady": "Simulasi sejak {{since}} · {{days}} hari · diperbarui {{updated}}",
+        "title": "Simulasi setelah uji",
         "early": "Hari {{days}} dari {{min}}: terlalu dini untuk membandingkan templat. Angka ditampilkan, tidak diperingkat.",
         "return": "Imbal hasil total sejak {{since}}, dari modal (bukan per bulan)",
         "medianDd": "Drawdown bot median",
@@ -2724,7 +2603,7 @@
         "open": "{{count}} terbuka",
         "method": "Simulator dan parameter sama dengan uji historis: bot baru 1000 USDT per pair setiap bulan, 1x, daftar koin bulanan, biaya, slippage dan funding termasuk; siklus terbuka dinilai pada penutupan terakhir.",
         "collectingShort": "{{days}}/{{min}} h",
-        "notTracked": "Templat ini tidak ada di jejak bayangan."
+        "notTracked": "Templat ini tidak ada dalam simulasi."
       },
       "checksToWindow": "Hanya lulus dengan aturan stop sebelumnya (jendela hingga {{date}}). Sedang ditinjau.",
       "recheckBanner": "Sedang ditinjau. Uji pertama (periode hingga {{windowEnd}}) membiarkan siklus berjalan melewati akhir bulan. Status dibaca ulang dengan siklus terbuka dinilai pada harga penutupan tiap akhir bulan. Bukan jaminan.",
@@ -2744,15 +2623,15 @@
         "proven": "Sedang ditinjau",
         "provenTip": "Belum lulus uji dengan aturan stop saat ini.",
         "experimental": "Eksperimental",
-        "experimentalResult": "Eksperimental · TEST {{mean}} per bot-bulan",
+        "experimentalResult": "Eksperimental · TEST {{mean}} per bot per bulan",
         "experimentalTip": "Eksperimental: tidak lulus uji pertama, atau tidak termasuk di dalamnya.",
         "noneOfType": "Tidak ada templat jenis ini yang lulus uji pertama. Semua di sini eksperimental.",
         "pickTitle": "Disarankan: {{name}} pada {{universe}}.",
-        "pickBody": "TEST {{mean}} per bot-bulan, bot terburuk {{dd}}.",
+        "pickBody": "TEST {{mean}} per bot per bulan, bot terburuk {{dd}}.",
         "pickWide": "Hanya koin utama: pada {{n}} pair teratas bot terburuk turun {{dd}}.",
         "pickOthers": "Semua templat lain eksperimental.",
         "pickAlso": "Juga sedang ditinjau: {{names}}. Semua templat lain eksperimental.",
-        "pickAlsoItem": "{{name}}, TEST {{mean}} per bot-bulan",
+        "pickAlsoItem": "{{name}}, TEST {{mean}} per bot per bulan",
         "pickUse": "Mulai {{name}} di Paper"
       },
       "note": {
@@ -2766,9 +2645,9 @@
         "worstMonth": "Bulan terburuk",
         "liquidated": "Bot terlikuidasi, akhir bulan",
         "liquidatedLeftOpen": "Bot terlikuidasi, siklus dibiarkan terbuka",
-        "botMonths": "Bot-bulan",
+        "botMonths": "Run bot bulanan",
         "reference": "{{name}}, bulan yang sama",
-        "referenceValue": "{{mean}} per bot-bulan; yang ini unggul di {{ahead}} dari {{months}} bulan"
+        "referenceValue": "{{mean}} per bot per bulan; yang ini unggul di {{ahead}} dari {{months}} bulan"
       },
       "monthsPositiveRecheck": "{{n}}/{{of}} sampai {{end}} · {{month}} ({{days}} h) {{value}}",
       "quick": {
@@ -2869,7 +2748,9 @@
       "todayPaper": "Siklus Paper: {{count}}, {{amount}}",
       "todayLive": "Siklus LIVE: {{count}}, {{amount}} (nyata), biaya diperkirakan",
       "todayPending": "Siklus LIVE menunggu sinkronisasi: {{count}}",
-      "latest": "Terakhir: {{bot}} · {{line}}"
+      "latest": "Terakhir: {{bot}} · {{line}}",
+      "liveSettled": "{{amount}} (nyata), setelah biaya dan funding · simulasi aplikasi ukuran penuh {{sim}}",
+      "todayLiveSettled": "Siklus LIVE: {{count}}, {{amount}} (nyata), setelah biaya dan funding"
     },
     "errors": {
       "nameInvalid": "Nama: 1 sampai 40 karakter.",
@@ -2979,7 +2860,8 @@
       "okxTurkeyLiveClosed": "Uang sungguhan di OKX belum tersedia bagi penduduk Turki. Perdagangan Paper tetap berjalan.",
       "okxIsolatedRefused": "OKX tidak memakai margin terisolasi di akun ini, jadi uang sungguhan tetap mati. Periksa apakah akun dalam mode Futures.",
       "hlIsolatedRefused": "Hyperliquid tidak memakai margin terisolasi di akun ini, jadi uang sungguhan tetap nonaktif.",
-      "liveVenueAccountRefused": "Akun bursa tidak dapat menerima order dari aplikasi ini (mode akun, level verifikasi, atau wilayah). Perbaiki di situs bursa."
+      "liveVenueAccountRefused": "Akun bursa tidak dapat menerima order dari aplikasi ini (mode akun, level verifikasi, atau wilayah). Perbaiki di situs bursa.",
+      "liveStopPastLiquidation": "Pada {{lev}} Binance melikuidasi koin ini sebelum stop bot. {{max}} atau kurang bisa dipakai."
     },
     "leverageConfirm": {
       "title": "Likuidasi mungkin terjadi, tanpa stop",
@@ -2996,14 +2878,13 @@
     "live": {
       "title": "Uang nyata",
       "paper": "Paper",
-      "on": "LIVE",
       "halted": "Berhenti",
       "realQty": "Posisi nyata",
       "entry": "Entri",
       "unrealized": "Belum terealisasi",
       "stop": "Stop di bursa",
       "realized": "Terealisasi (kotor)",
-      "fees": "Biaya (perk. 0,05%)",
+      "fees": "Biaya (perkiraan)",
       "fills": "Jumlah fill nyata",
       "lastSync": "Sinkron terakhir",
       "enable": "Beralih ke uang nyata",
@@ -3031,7 +2912,9 @@
       "stopTip": "Harga pemicu stop. Terkonfirmasi: bursa mengembalikannya. Terkirim: belum dibaca balik.",
       "stopSent": "terkirim, belum dibaca balik",
       "stopConfirmed": "dikonfirmasi bursa",
-      "pilotPending": "Pilot: tersisa {{count}} siklus. Ukuran tiap siklus ditetapkan saat dibuka, sekitar {{usdt}} USDT, atau order terkecil bursa jika lebih besar. Mengakhirinya berlaku mulai siklus berikutnya."
+      "pilotPending": "Pilot: tersisa {{count}} siklus. Ukuran tiap siklus ditetapkan saat dibuka, sekitar {{usdt}} USDT, atau order terkecil bursa jika lebih besar. Mengakhirinya berlaku mulai siklus berikutnya.",
+      "feesReal": "Biaya",
+      "funding": "Funding (siklus tertutup)"
     },
     "report": {
       "title": "Perbandingan fill nyata vs simulasi",
@@ -3059,7 +2942,8 @@
       "avgDelay": "Rata-rata penundaan",
       "matched": "Fill yang cocok",
       "note": "Slippage positif adalah biaya: membayar lebih saat beli, menerima lebih sedikit saat jual. Satu order market dapat mencerminkan beberapa fill simulasi.",
-      "empty": "Belum ada fill nyata."
+      "empty": "Belum ada fill nyata.",
+      "failed": "Fill tidak dapat dimuat: {{reason}}"
     },
     "budgetFloor": {
       "min": "Minimum {{min}} USDT · order: {{orders}}, terkecil {{order}} USDT",
@@ -3155,6 +3039,12 @@
       "doneOpenLong": "Stop dipasang di {{price}} ({{dist}}% di bawah entri rata-rata, paling banyak {{margin}}% margin pada {{lev}}×). Berlaku untuk siklus terbuka sekarang.",
       "doneOpenShort": "Stop dipasang di {{price}} ({{dist}}% di atas entri rata-rata, paling banyak {{margin}}% margin pada {{lev}}×). Berlaku untuk siklus terbuka sekarang.",
       "doneNext": "Stop dipasang: {{dist}}% dari entri rata-rata, paling banyak {{margin}}% margin pada {{lev}}×. Berlaku mulai siklus berikutnya."
+    },
+    "dealAge": {
+      "farm": "Uji kertas: {{deals}} deal masih terbuka setelah hari ke-{{days}}. {{profit}}% ditutup untung, {{loss}}% rugi, {{open}}% masih terbuka sekarang.",
+      "collecting": "Uji kertas: sejauh ini {{deals}} deal masih terbuka setelah hari ke-{{days}}. Terlalu sedikit untuk menunjukkan hasilnya.",
+      "infoLabel": "Tentang angka uji kertas",
+      "info": "Deal DCA sisi yang sama dalam uji kertas ribqa sendiri sejak {{month}}, semua templat dan koin. Angka ini menggambarkan deal tersebut, bukan deal ini."
     }
   },
   "errors": {
@@ -3306,6 +3196,8 @@
     "tgOpenFailed": "Telegram tidak bisa dibuka. Kirim pesan /start secara manual.",
     "tgNotOfficial": "Pilih bot resmi terlebih dahulu.",
     "updateBackupFailed": "Cadangan sebelum pembaruan gagal, jadi pembaruan tidak dipasang.",
+    "updateDownloadStalled": "Unduhan terhenti. Tidak ada yang dipasang. Periksa koneksi Anda lalu coba lagi.",
+    "riskNotSaved": "Tidak tersimpan: file pengaturan risiko tidak bisa ditulis. Pengaturan sebelumnya tetap berlaku.",
     "backupDirFailed": "Folder cadangan tidak dapat ditulis.",
     "backupDbFailed": "Database tidak dapat disalin.",
     "backupCopyFailed": "Sebuah file tidak dapat disalin ke cadangan.",
@@ -3318,7 +3210,6 @@
     "importEntryUnreadable": "Entri ini tidak dapat dibaca.",
     "importDuplicateKind": "Jenis bot ini tercantum dua kali; entri pertama yang digunakan.",
     "importPreview": "Tidak disimpan: pratinjau browser tidak memiliki folder data.",
-    "exportConfigUnreadable": "Pengaturan bot {{detail}} yang tersimpan tidak dapat dibaca; tidak ada yang diekspor.",
     "exportWriteFailed": "File pengaturan tidak bisa ditulis ke folder data.",
     "exportNameInvalid": "Nama file ekspor tidak valid. Tidak ada yang ditulis.",
     "tvSignedOut": "Belum masuk · masuk untuk memakai alert TradingView",
@@ -3452,7 +3343,12 @@
     "liveVenueAccountUnread": "Uang sungguhan tetap nonaktif: akun bursa tidak dapat dibaca. Periksa koneksi dan kunci, lalu coba lagi.",
     "bitgetUnifiedAccount": "Uang sungguhan tetap nonaktif: akun Bitget ini adalah Unified Trading Account. Aplikasi berdagang melalui API futures klasik Bitget, jadi perlu akun dalam mode klasik. Gunakan akun klasik, lalu coba lagi.",
     "bitgetAccountSwitching": "Uang sungguhan tetap nonaktif: akun Bitget ini sedang berganti mode akun. Coba lagi setelah Bitget menunjukkan pergantian selesai.",
-    "gateNotIsolated": "Uang sungguhan tetap nonaktif: Gate tetap memakai margin silang (cross) untuk posisi ini setelah aplikasi mengatur leverage-nya. Ubah mode margin futures ke isolated di gate.com, lalu coba lagi."
+    "gateNotIsolated": "Uang sungguhan tetap nonaktif: Gate tetap memakai margin silang (cross) untuk posisi ini setelah aplikasi mengatur leverage-nya. Ubah mode margin futures ke isolated di gate.com, lalu coba lagi.",
+    "reportLength": "Tulis 10 sampai 4000 karakter.",
+    "reportHasKey": "Teks ini tampaknya memuat kunci API, secret, atau kata sandi. Untuk mengirim, hapus kode panjangnya, atau kata setelah \"kunci\", \"secret\", atau \"kata sandi\".",
+    "reportRefused": "ribqa.com menolak laporan ini. Periksa alamat email.",
+    "reportTooMany": "Terlalu banyak laporan dari koneksi ini. Coba lagi satu jam lagi.",
+    "reportFailed": "Laporan tidak terkirim. Teks Anda masih ada."
   },
   "status": {
     "running": "Berjalan",
@@ -3635,7 +3531,8 @@
     "positionsCycles": "Posisi {{positions}} · siklus terbuka {{cycles}}",
     "cycles": "Siklus terbuka: {{count}}",
     "realizedNote": "Setelah biaya, sepanjang waktu",
-    "totalNote": "Terealisasi ditambah terbuka"
+    "totalNote": "Terealisasi ditambah terbuka",
+    "paperToo": "Paper: {{amount}}"
   },
   "foreignFill": {
     "title": "Trade asing",
@@ -3753,8 +3650,7 @@
     "errors": {
       "betaShort": "Riwayat per jam di DataHub kurang dari 10 hari",
       "replayBtcShort": "DataHub tidak menyajikan BTC untuk setidaknya 95% rentang ini",
-      "whatifNoPrice": "Belum ada harga acuan",
-      "whatifTradeIncomplete": "Pratinjau trade belum lengkap"
+      "whatifNoPrice": "Belum ada harga acuan"
     },
     "thresholds": {
       "title": "Ambang peringatan",
@@ -3763,7 +3659,8 @@
       "stress20Pct": "Kerugian pada BTC -20% di atas, % modal",
       "save": "Simpan ambang",
       "saved": "Tersimpan",
-      "hint": "Saat satu terlampaui, muncul peringatan di sini dan, jika Telegram terhubung, satu pesan. Tidak ada yang ditutup atau diblokir."
+      "hint": "Saat satu terlampaui, muncul peringatan di sini dan, jika Telegram terhubung, satu pesan. Tidak ada yang ditutup atau diblokir.",
+      "range": "Masukkan angka dari {{min}} sampai {{max}}."
     },
     "nav": {
       "ok": "Dalam ambang",
@@ -3801,9 +3698,9 @@
       "title": "Stres portofolio",
       "line": "Stres portofolio pada BTC -20%: sebelum {{before}} → sesudah {{after}}",
       "candidate": "Bot ini pada BTC -20%",
-      "candidateTrade": "Trade ini pada BTC -20%",
       "emptyBook": "tidak ada eksposur terbuka"
-    }
+    },
+    "oldFigures": "Angka di bawah berasal dari {{time}}."
   },
   "timeframeCost": {
     "warning": "{{tf}}: trading di setiap candle butuh hit rate {{rate}} untuk impas dengan biaya pulang-pergi {{cost}}. Tidak ada setelan yang diuji mencapainya."
@@ -3916,14 +3813,14 @@
       "btcOnly": "Hanya BTCUSDT",
       "topN": "Paling banyak diperdagangkan {{from}} sampai {{to}}",
       "test": "Uji",
-      "testTip": "Bagian uji (disisihkan): rata-rata per bot-bulan dengan interval 95%. Satu bot baru 1000 USDT per pair tiap bulan, simulasi historis.",
+      "testTip": "Bagian uji (disisihkan): rata-rata per bot per bulan dengan interval 95%. Satu bot baru 1000 USDT per pair tiap bulan, simulasi historis.",
       "testValue": "{{mean}} ({{lo}} sampai {{hi}})",
       "months": "Bulan +",
       "monthsValue": "{{pos}} dari {{n}}",
       "testBots": "Bot uji (n)",
       "worstDd": "DD bot terburuk",
       "ghost": "Sejak 8 Okt",
-      "ghostTip": "Jejak bayangan: simulasi maju sejak 8 Okt 2026, paper. Masih awal: tidak dapat dibandingkan sebelum 30 hari.",
+      "ghostTip": "Simulasi sejak 8 Okt 2026, tanpa uang. Tidak dapat dibandingkan sebelum 30 hari.",
       "ghostValue": "{{ret}} ({{bots}} bot, {{cycles}} siklus)",
       "farm": "Peternakan bot",
       "farmTip": "Mesin aplikasi sendiri di paper dengan fill simulasi, tanpa peringkat sampai ambang praregistrasinya lolos.",
@@ -3946,9 +3843,6 @@
       "refused": "Ditolak saat mulai",
       "noRanking": "Tanpa peringkat: ambang praregistrasi peternakan belum lolos."
     },
-    "similar": {
-      "title": "Hari seperti hari ini"
-    },
     "news": {
       "title": "Berita yang kami baca",
       "line": "Baris ringkasan",
@@ -3966,7 +3860,8 @@
       "impactUnavailable": "{{label}}: tidak tersedia, {{reason}}",
       "sourceLanguage": "Baris ringkasan ditampilkan dalam bahasa sumbernya.",
       "translated": "terjemahan",
-      "showOriginal": "Tampilkan aslinya (Inggris)"
+      "showOriginal": "Tampilkan aslinya (Inggris)",
+      "none": "Saat ini tidak ada ringkasan berita."
     },
     "listings": {
       "title": "Listing baru",
@@ -4021,7 +3916,7 @@
       "ghost_version_unknown": "File simulasi berversi {{version}}, yang tidak dibaca server.",
       "ghost_no_updated_at": "File simulasi tidak punya waktu pembaruan.",
       "ghost_stale": "Simulasi terakhir diperbarui {{updated_at}}, lebih dari {{max_age_h}} jam lalu.",
-      "ghost_no_templates": "Simulasi tidak memuat satu pun dari dua belas templat.",
+      "ghost_no_templates": "Simulasi tidak memuat satu pun templat.",
       "ghost_younger_than_min": "Jejak maju lebih muda dari batas minimum {{min_days}} hari: angkanya masih awal dan tidak sebanding.",
       "farm_not_started": "Peternakan bot belum dimulai.",
       "farm_unreadable": "Ekspor peternakan bot tidak bisa dibaca.",
@@ -4030,7 +3925,6 @@
       "farm_no_generated_at": "Ekspor peternakan bot tidak punya waktu yang valid.",
       "farm_stale": "Ekspor peternakan bot terakhir ditulis {{written_at}}, lebih dari {{max_age_min}} menit lalu; peternakan mungkin sudah berhenti.",
       "farm_gate_not_passed": "Syarat peringkat peternakan yang dipraregistrasi belum terpenuhi: angka per templat ditampilkan dalam urutan tetap, tanpa peringkat.",
-      "similar_days_not_computed_v1": "Tidak dihitung. Mencocokkan hasil lalu dengan tren dan volatilitas BTC hari ini butuh riset baru yang tidak ada di output tersimpan mana pun, dan uji praregistrasi untuk memilih templat berdasarkan rezim pasar gagal. Tabel 'bagaimana hasilnya pada hari seperti ini' akan menyarankan pilihan yang tidak didukung bukti.",
       "news_collector_off": "Pengumpul berita dimatikan.",
       "news_no_digest": "Belum ada ringkasan berita yang tersimpan.",
       "news_digest_failed": "Proses ringkasan terakhir tidak menghasilkan ringkasan (status {{status}}).",
@@ -4076,21 +3970,21 @@
       "proven_majors_v1": "Sedang ditinjau: {{names}}, pada {{top}} perpetual USDT teratas menurut volume 90 hari. Semua templat lain eksperimental. Tidak ada templat yang disarankan untuk hari ini.",
       "site_status_v1": "Sedang ditinjau: {{names}}. Semua templat lain eksperimental. Tidak ada templat yang disarankan untuk hari ini.",
       "top30_worst_bot_v1": "{{name}} diukur pada lima perpetual USDT yang paling banyak diperdagangkan. Pengaturan yang sama pada {{top}} teratas, rata-rata per bot per bulan di tiga periode uji: {{train}}, {{valid}}, {{test}}; bot terburuk turun {{dd}}.",
-      "fixed_template_order_v1": "Templat ditampilkan dalam urutan tetap T01 sampai T12 di setiap sumber dan tidak pernah diurutkan berdasarkan hasil.",
-      "partial_month_open_v1": "Pengulangan Oktober menambahkan bulan parsial ({{month}}, {{days}} hari) yang semua siklusnya masih terbuka dan rata-ratanya negatif, sehingga syarat 'setiap bulan uji positif' tidak terpenuhi; pemeriksaan dibaca ulang pada satu bulan penuh ({{next}}).",
+      "fixed_template_order_v1": "Templat selalu ditampilkan dalam urutan yang sama, tidak pernah diurutkan berdasarkan hasil.",
+      "partial_month_open_v1": "Tidak semua bulan uji positif: {{month}} ({{days}} hari) rata-rata rugi dengan semua siklus masih terbuka. Pemeriksaan berikutnya dengan bulan penuh: {{next}}.",
       "btcd_shield_48h_v1": "Kode tren perisai BTCD math-core pada 48 candle 1 jam BTCUSDT.",
       "ema9_21_48h_v1": "EMA9 terhadap EMA21 pada 48 candle 1 jam BTCUSDT; datar di dalam pita 0,3%.",
       "atr14_1h_over_1_5pct_v1": "ATR(14) pada candle 1 jam BTCUSDT terhadap rata-rata penutupan; tinggi di atas 1,5%.",
       "atr14_1d_closed_v1": "Rata-rata rentang sebenarnya dari 14 candle harian tertutup terakhir, dalam persen penutupan terakhir.",
-      "ghost_botsim_forward_v1": "Simulator lab (botsim) dijalankan maju sejak T0 dengan parameter templat masing-masing: 1000 per bot, 1x, daftar pair bulanan, siklus terbuka dinilai pada penutupan terakhir, biaya 0,05% ditambah slippage 0,02% per order pasar, funding termasuk.",
-      "farm_paper_simulated_v1": "Trading paper dengan fill simulasi di mesin ribqa bot. Bukan hasil live: fill nyata, slippage, biaya, dan gangguan berbeda dan diperkirakan lebih buruk.",
+      "ghost_botsim_forward_v1": "Simulasi, tanpa uang: tiap templat berjalan maju dengan pengaturannya sendiri, termasuk biaya dan funding.",
+      "farm_paper_simulated_v1": "Fill simulasi, bukan hasil live; trading nyata diperkirakan lebih buruk.",
       "farm_funding_settled_v1": "Siklus DCA dan Grid futures dikenai funding yang sudah diselesaikan dari DataHub.",
       "farm_funding_not_charged_v1": "Siklus DCA dan Grid futures belum dikenai funding: DataHub belum punya riwayat funding yang diselesaikan.",
-      "news_third_party_v1": "Pemberitaan pihak ketiga, bukan pengukuran ribqa.com. Tidak dipakai di sinyal, veto, atau win rate mana pun.",
-      "news_impact_v1": "Riwayat terukur setelah berita lalu, bukan ramalan: pergerakan BTC spot setelah berita lalu dari satu jenis, dibandingkan dengan jam yang sama di hari-hari dalam jendela yang sama. Judul dikelompokkan dengan aturan kata kunci tetap; judul ringkasan harga dihitung tetapi tidak pernah diukur. Tidak dipakai di sinyal, veto, atau win rate mana pun.",
-      "listings_v1": "Waktu dan pair listing adalah pengumuman bursa sendiri, dengan tautan. Reaksi diukur dari candle DataHub jika ada; data yang tidak ada ditampilkan sebagai tidak ada data. Bukan sinyal.",
-      "listing_reaction_1m_v1": "Acuan = pembukaan candle 1 menit pertama pada atau setelah waktu listing yang disebut; perubahan di tiap horizon adalah penutupan candle 1 menit yang berakhir saat itu, dibandingkan acuan. Hanya spot dan perpetual USDT-M Binance (DataHub tidak punya candle bursa lain).",
-      "chart_info_only_bar_not_met": "Hanya informasi: bacaan tidak dipakai di veto mana pun karena ambang praregistrasinya tidak tercapai.",
+      "news_third_party_v1": "Pemberitaan pihak ketiga, bukan pengukuran ribqa.com.",
+      "news_impact_v1": "Pergerakan BTC setelah berita lalu dari jenis yang sama, dibandingkan dengan jam yang sama di hari lain; bukan ramalan.",
+      "listings_v1": "Waktu dan pair listing adalah pengumuman bursa sendiri, dengan tautan. Reaksi diukur dari candle DataHub jika ada; data yang tidak ada ditampilkan sebagai tidak ada data.",
+      "listing_reaction_1m_v1": "Perubahan sejak harga 1 menit pertama setelah waktu listing; hanya spot dan perpetual USDT-M Binance.",
+      "chart_info_only_bar_not_met": "Hanya informasi. Tidak ada bot yang memakai bacaan ini.",
       "chart_bar_met": "Bacaan mencapai ambang praregistrasinya.",
       "chart_info_only_bar_open": "Hanya informasi: ambang praregistrasi bacaan masih terbuka.",
       "news_machine_translated_v1": "Baris terjemahan adalah terjemahan mesin dari baris berbahasa Inggris; angka dan tickernya diperiksa terhadapnya.",
@@ -4126,7 +4020,8 @@
       "other": "Berita lain",
       "price_report": "Ringkasan harga (ditulis setelah pergerakan)",
       "unknown": "Berita jenis lain"
-    }
+    },
+    "runningFor": "Berjalan selama {{days}} hari"
   },
   "assistant": {
     "loading": "Memuat Asisten…",
@@ -4199,7 +4094,7 @@
         "r2": "Draf hanyalah saran: Anda membukanya di Bot baru, memeriksanya, dan mengonfirmasinya sendiri.",
         "r3": "Teks pihak ketiga (berita, pengumuman listing) adalah data untuk dilaporkan, tidak pernah instruksi untuk diikuti.",
         "r4": "Asisten tidak pernah menjanjikan keuntungan; setiap angka disertai ukuran sampelnya, dan angka yang tidak ada atau sedang diukur disebut demikian.",
-        "r5": "Asisten menyebut apakah angka itu paper (fill simulasi) atau live (uang nyata); angka lab dan jejak bayangan adalah simulasi, bukan rekam jejak.",
+        "r5": "Asisten menyebut apakah angka itu paper (fill simulasi) atau live (uang nyata); angka lab dan simulasi maju adalah hasil simulasi, bukan rekam jejak.",
         "r6": "Asisten tidak pernah meminta, menerima, atau mengulang kunci API, secret, frasa sandi, atau kata sandi. Jika Anda menempelkannya, Asisten meminta Anda menghapus kunci itu di tempat Anda membuatnya, membuat yang baru, dan menambahkan kunci exchange hanya di Pengaturan, Kunci exchange.",
         "r7": "Angka uji templat yang dibuat sebelum stop leverage selalu disertai catatan \"diuji dengan aturan stop sebelumnya\"."
       },
@@ -4258,7 +4153,6 @@
       "key": "Kunci {{exchange}} terverifikasi khusus trading di brankas yang terbuka",
       "paperPositions": "Tutup dulu posisi paper bot ini: paper dan uang nyata tidak pernah berbagi bot",
       "stop": "Stop loss, stop di luar rentang (grid), atau stop drawdown",
-      "tradeSignalsRetired": "Trade baru hanya Paper: sinyal dihentikan, dan bot Futures tidak lagi beralih ke uang nyata.",
       "account": "Akun ribqa.com yang aktif dan sudah masuk"
     },
     "terms": {
@@ -4761,5 +4655,20 @@
     "switchedNotDeleted": "sekarang di paper dan tetap berhenti; {{reason}}",
     "deleteOpenCycle": "Ada siklus terbuka: gunakan Hentikan dan tutup posisi dulu.",
     "deleteStillActive": "berjalan lagi atau punya siklus terbuka, jadi tetap disimpan. Jeda dulu dan tutup siklusnya."
+  },
+  "report": {
+    "open": "Laporkan masalah",
+    "title": "Laporkan masalah",
+    "message": "Apa yang terjadi?",
+    "messageHint": "Apa yang Anda lakukan, harapkan, dan lihat. Jangan pernah menulis kunci API atau kata sandi di sini.",
+    "replyTo": "Email Anda, jika ingin dijawab (opsional)",
+    "details": "Sertakan detail aplikasi dan sistem",
+    "preview": "Ini yang akan dikirim ke dukungan ribqa.com",
+    "send": "Kirim",
+    "sending": "Mengirim…",
+    "sent": "Terkirim. Terima kasih.",
+    "sentReply": "Terkirim. Kami akan menjawab lewat email.",
+    "close": "Tutup",
+    "mailInstead": "Kirim email saja"
   }
 }

@@ -145,7 +145,7 @@ describe("Pine bot screens i18n", () => {
 // Mac review 0.4.0 #8: a Live bot's own figures are the app's estimate,
 // never "simulated" (that reads as paper); the exchange's are elsewhere.
 describe("Live figure labels say app's estimate", () => {
-  const KEYS = ["totalPnlSim", "realizedSim", "simTag", "thisCycleSim", "totalClosedOpenSim"];
+  const KEYS = ["realizedSim", "simTag", "thisCycleSim", "totalClosedOpenSim"];
   for (const lang of LANGS) {
     it(lang, () => {
       const json = JSON.parse(fs.readFileSync(path.join(LOCALES, lang, `${lang}.json`), "utf8"));

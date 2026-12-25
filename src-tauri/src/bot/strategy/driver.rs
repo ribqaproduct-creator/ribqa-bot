@@ -16,6 +16,17 @@ pub const DATA_GAP_NOTE_MS: u64 = 5 * 60_000;
 /// A grid whose start is outside its stop band retries once an hour.
 pub const GRID_RETRY_MS: u64 = 3_600_000;
 
+/// Pure: the open cycle's P&L (USDT) at which the bot's drawdown stop fires;
+/// None without that stop. Set before every bar and again on restore: it is
+/// not stored with the cycle, and without it the real stop would rest at the
+/// farther stop loss until the first bar after a restart.
+pub fn dd_floor(bot: &StrategyBot) -> Option<f64> {
+    bot.cfg
+        .max_drawdown_pct
+        .filter(|p| *p > 0.0)
+        .map(|pct| bot.peak_equity - pct / 100.0 * bot.cfg.budget - bot.cfg.budget - bot.realized_quote)
+}
+
 /// One bar-close equity sample of a bot with an open (or just closed) cycle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EquityPoint {
@@ -325,9 +336,7 @@ pub fn on_bar(
     }
     let fund_unknown_before = c.core.funding_unknown;
     let seq = c.core.seq;
-    c.core.dd_floor = bot.cfg.max_drawdown_pct.filter(|p| *p > 0.0).map(|pct| {
-        bot.peak_equity - pct / 100.0 * bot.cfg.budget - bot.cfg.budget - bot.realized_quote
-    });
+    c.core.dd_floor = dd_floor(bot);
     out.events
         .extend(step_bar(c, bar, first).into_iter().map(|f| (seq, f)));
     if c.core.funding_unknown && !fund_unknown_before {

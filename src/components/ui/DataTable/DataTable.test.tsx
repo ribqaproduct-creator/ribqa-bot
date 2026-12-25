@@ -165,4 +165,25 @@ describe("Button disabledReason", () => {
     expect(el.querySelector(".ae-tip-anchor")).toBeNull();
     expect(el.querySelector("button")).not.toBeNull();
   });
+
+  it("actions that would cover a figure move to a line under the row, and the folded columns come back", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(558);
+    // The pinned actions alone push the table past the frame.
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.querySelector("td.ae-dt__actions") ? 700 : 500;
+    });
+    try {
+      const el = await mount(
+        <DataTable label="t" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.id} actions={(r) => <Button size="xs">{`Stop ${r.sym}`}</Button>} />,
+      );
+      expect(el.querySelector(".ae-dt__actions")).toBeNull();
+      const lines = [...el.querySelectorAll("tr.ae-dt__actrow")];
+      expect(lines.map((l) => l.textContent)).toEqual(["Stop BTCUSDT", "Stop ETHUSDT", "Stop SOLUSDT"]);
+      expect(lines[0].previousElementSibling?.getAttribute("data-rowkey")).toBe("a");
+      expect([...el.querySelectorAll("thead th")].map((h) => h.textContent)).toContain("Evidence");
+    } finally {
+      width.mockRestore();
+      scroll.mockRestore();
+    }
+  });
 });

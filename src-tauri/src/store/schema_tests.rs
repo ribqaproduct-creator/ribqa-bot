@@ -72,3 +72,21 @@ fn a_failed_migration_leaves_the_file_as_it_was() {
     assert_eq!(trades, 0, "the trades table created before the failure was rolled back");
     assert!(c.is_autocommit(), "no transaction left open");
 }
+
+// The Assistant's conversation is one row of `meta`: replaced on every
+// message, emptied by Clear.
+#[test]
+fn a_replaced_conversation_leaves_no_text_in_the_database_file() {
+    let dir = std::env::temp_dir().join(format!("ae-secure-delete-{}", uuid::Uuid::new_v4()));
+    let store = super::StoreManager::new();
+    let said = "a-line-the-user-deleted ".repeat(600);
+    store.set_meta(&dir, "assistant.conversation", &said).unwrap();
+    let holds = || {
+        let bytes = std::fs::read(dir.join("edge.db")).unwrap();
+        bytes.windows(23).any(|w| w == b"a-line-the-user-deleted")
+    };
+    assert!(holds());
+    store.set_meta(&dir, "assistant.conversation", "[]").unwrap();
+    assert!(!holds());
+    let _ = std::fs::remove_dir_all(&dir);
+}

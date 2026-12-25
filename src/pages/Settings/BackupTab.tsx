@@ -9,6 +9,7 @@ import { Panel } from "@/components/ui/Panel/Panel";
 import i18n, { localeForLanguage } from "@/i18n";
 import { localizeError } from "@/lib/errorText";
 import { formatNumber } from "@/lib/format";
+import { useAction } from "@/lib/useAction";
 import { errorMessage } from "@/lib/ipc/bridge";
 import {
   backupList,
@@ -18,6 +19,7 @@ import {
   settingsExportOpenDir,
   settingsImport,
   type BackupEntry,
+  type ExportResult,
   type ImportReport,
   type ImportRow,
 } from "@/lib/ipc/app/backup";
@@ -65,8 +67,10 @@ export function BackupTab() {
   const [busy, setBusy] = useState<"backup" | "export" | "import" | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [exported, setExported] = useState<string | null>(null);
+  const [exported, setExported] = useState<ExportResult | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
+  const backupFolder = useAction();
+  const exportFolder = useAction();
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
@@ -144,9 +148,10 @@ export function BackupTab() {
         ...report.strategyBots.map((r, i) => ({ ...r, key: `b${i}`, strategy: true })),
       ]
     : [];
+  const signalLabel = (kind: string) => t("settings.backup.signalBot", { kind: t(`bots.kind.${kind}`, { defaultValue: kind }) });
   const botLabel = (r: Row) => {
     if (!r.kind) return t("settings.backup.unreadableEntry");
-    if (!r.strategy) return t("settings.backup.signalBot", { kind: t(`bots.kind.${r.kind}`, { defaultValue: r.kind }) });
+    if (!r.strategy) return signalLabel(r.kind);
     const kind = r.kind === "grid" ? "Grid" : "DCA";
     return [kind, r.name, r.symbol].filter(Boolean).join(" · ");
   };
@@ -171,7 +176,7 @@ export function BackupTab() {
         title={t("settings.backup.listTitle")}
         aside={
           <div className="ae-toolbar">
-            <Button variant="secondary" size="sm" onClick={() => void backupOpenDir().catch(() => undefined)}>
+            <Button variant="secondary" size="sm" onClick={() => backupFolder.run(backupOpenDir, t("states.folderFailed"))}>
               <Icon name="folder" size={12} />
               {t("settings.backup.openFolder")}
             </Button>
@@ -200,6 +205,7 @@ export function BackupTab() {
             {backupError}
           </p>
         ) : null}
+        {backupFolder.error}
         <p className="ae-subtle">{t("settings.backup.contents")}</p>
       </Panel>
 
@@ -228,13 +234,19 @@ export function BackupTab() {
         {exported ? (
           <div className="ae-toolbar">
             <p className="ae-subtle ae-backup__path" role="status">
-              {t("settings.backup.exported", { path: exported })}
+              {t("settings.backup.exported", { path: exported.path })}
             </p>
-            <Button variant="secondary" size="sm" onClick={() => void settingsExportOpenDir().catch(() => undefined)}>
+            <Button variant="secondary" size="sm" onClick={() => exportFolder.run(settingsExportOpenDir, t("states.folderFailed"))}>
               <Icon name="folder" size={12} />
               {t("settings.backup.openFolder")}
             </Button>
+            {exportFolder.error}
           </div>
+        ) : null}
+        {exported?.skipped.length ? (
+          <p className="ae-subtle" role="status">
+            {t("settings.backup.exportSkipped", { bots: exported.skipped.map(signalLabel).join(", ") })}
+          </p>
         ) : null}
         {fileError ? (
           <p className="ae-error" role="alert">

@@ -522,29 +522,6 @@ pub async fn close_position_as(app: AppHandle, signal_id: String, kind: BotKind,
     Ok(app.state::<BotManager>().status())
 }
 
-/// "New trade": opens ONE paper position on the user's own symbol, side,
-/// size, take-profit and stop, at the live price now, through the entry
-/// pipeline the signal bots used (see engine/user_trade.rs). Paper only
-/// (`manualTakePaperOnly`); every other refusal is a code, `key|detail`.
-#[tauri::command]
-pub async fn bot_open_trade(
-    app: AppHandle,
-    request: super::engine::user_trade::TradeRequest,
-) -> Result<OpenPosition, String> {
-    super::engine::user_trade::open(&app, &request).await
-}
-
-/// What `bot_open_trade` would open now: fill, quantity, risk in USDT and %
-/// of the bot's capital, reward:risk, liquidation price, fees; or the same
-/// refusal.
-#[tauri::command]
-pub async fn bot_preview_trade(
-    app: AppHandle,
-    request: super::engine::user_trade::TradeRequest,
-) -> Result<super::engine::user_trade::TradePreview, String> {
-    super::engine::user_trade::preview(&app, &request).await
-}
-
 #[tauri::command]
 pub fn bot_status(app: AppHandle, bots: State<BotManager>) -> BotDeskStatus {
     let mut status = bots.status();

@@ -2,21 +2,27 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_AT_STOP, SAMPLE_POSITIONS } from "@/dev/shot/shot.mock";
 import type { StrategyRiskView } from "@/lib/ipc/strategy/strategy";
 import { stopDistancePct } from "@/pages/Risk/OpenRiskTable";
-import { dailyRoom, stopRisk, stopsWouldTrip, strategyRoom } from "./riskReadout";
+import { dailyLossUsed, judgedPositions, stopRisk, stopsWouldTrip, strategyRoom } from "./riskReadout";
 
 describe("daily stop room", () => {
-  it("is the limit plus today's net: the engine trips at today <= -limit", () => {
-    expect(dailyRoom(2000, 3, 0)).toEqual({ limit: 60, used: 0, left: 60 });
-    expect(dailyRoom(2000, 3, 8.45).left).toBeCloseTo(68.45);
-    expect(dailyRoom(2000, 3, -20)).toEqual({ limit: 60, used: 20, left: 40 });
-    expect(dailyRoom(2000, 3, -75).left).toBe(0);
+  it("is used by a loss only, and unknown without a limit", () => {
+    expect(dailyLossUsed({ todayPnl: -20, limit: 60 })).toBeCloseTo(1 / 3);
+    expect(dailyLossUsed({ todayPnl: 8, limit: 60 })).toBe(0);
+    expect(dailyLossUsed({ todayPnl: -20, limit: null })).toBe(0);
+    expect(dailyLossUsed(null)).toBe(0);
   });
 
   it("says whether every stop hitting would reach it", () => {
-    const room = dailyRoom(2000, 3, 0);
-    expect(stopsWouldTrip(-59.99, room)).toBe(false);
-    expect(stopsWouldTrip(-60, room)).toBe(true);
-    expect(stopsWouldTrip(12, room)).toBe(false);
+    expect(stopsWouldTrip(-59.99, 60)).toBe(false);
+    expect(stopsWouldTrip(-60, 60)).toBe(true);
+    expect(stopsWouldTrip(12, 60)).toBe(false);
+  });
+
+  it("counts only the positions of its own scope", () => {
+    const [a, b, c] = SAMPLE_POSITIONS;
+    const mixed = [{ ...a, live: true }, { ...b, live: false }, { ...c, live: false }];
+    expect(judgedPositions(mixed, "real")).toHaveLength(1);
+    expect(judgedPositions(mixed, "simulated")).toHaveLength(2);
   });
 });
 

@@ -4,7 +4,7 @@ import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable"
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { localeForLanguage } from "@/i18n";
 import { formatPrice, formatSignedUsdt, formatTableTime, formatUsdt, NO_VALUE, pnlToneAttr } from "@/lib/format";
-import type { StrategyBotView } from "@/lib/ipc/strategy/strategy";
+import { openCycleNet, type StrategyBotView } from "@/lib/ipc/strategy/strategy";
 import { sideText } from "@/lib/strategyText";
 import { LiveChip } from "@/components/ui/Chip/Chip";
 import { useStrategyLive } from "@/pages/Bots/strategy/useStrategyLive";
@@ -76,7 +76,7 @@ export function StrategyCyclesTable({ bots, fresh }: { bots: StrategyBotView[]; 
       numeric: true,
       cell: (b) => {
         const r = real(b);
-        const sim = formatSignedUsdt(b.openCycle!.unrealizedQuote, locale);
+        const sim = formatSignedUsdt(openCycleNet(b.openCycle!), locale);
         return r ? (
           <>
             {formatSignedUsdt(r.pnl, locale)}
@@ -86,7 +86,7 @@ export function StrategyCyclesTable({ bots, fresh }: { bots: StrategyBotView[]; 
           sim
         );
       },
-      tone: (b) => pnlToneAttr(real(b)?.pnl ?? b.openCycle!.unrealizedQuote),
+      tone: (b) => pnlToneAttr(real(b)?.pnl ?? openCycleNet(b.openCycle!)),
     },
     {
       id: "opened",

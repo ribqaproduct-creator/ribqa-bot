@@ -10,6 +10,7 @@
 use tauri::{AppHandle, Manager};
 
 use crate::exchange::providers::binance_fills::{summarize_fills, FillSummary};
+use crate::exchange::providers::binance_parse::OrderFill;
 use crate::exchange::ExchangeManager;
 use crate::signal::model::Direction;
 use crate::store::model::TradeRecord;
@@ -42,6 +43,8 @@ pub struct Settlement {
     pub exit: f64,
     pub qty: f64,
     pub commission_usdt: Option<f64>,
+    /// Funding received (+) or paid (-) over the hold, USDT; None = not read.
+    pub funding_usdt: Option<f64>,
     /// The exit is an executed price (fills or our own order's response),
     /// not a trigger level standing in for one.
     pub exit_is_fill: bool,
@@ -53,6 +56,7 @@ pub fn settlement_from_summary(s: &FillSummary) -> Settlement {
         exit: s.exit_price,
         qty: s.exit_qty,
         commission_usdt: s.commission_usdt,
+        funding_usdt: None,
         exit_is_fill: true,
     }
 }
@@ -72,13 +76,15 @@ pub fn fallback_settlement(pos: &OpenPosition, final_exit: f64, exit_is_fill: bo
         exit,
         qty: pos.qty,
         commission_usdt: None,
+        funding_usdt: None,
         exit_is_fill,
     }
 }
 
 /// The persisted record of a live trade. `unlevered_net_pct` stays on the
-/// ledger's scale: real move − real fees as % of entry notional − the
-/// ledger's funding assumption (not fetched). Unknown fees fall back to the
+/// ledger's scale: real move − real fees − real funding as % of entry
+/// notional; funding that could not be read is the ledger's assumption there,
+/// 0 in quote, and flagged (`funding_missing`). Unknown fees fall back to the
 /// ledger's 0.10 round trip there, and to the desk's taker model in quote.
 pub fn live_trade_record(
     pos: &OpenPosition,
@@ -98,15 +104,14 @@ pub fn live_trade_record(
         Some(c) if notional > 0.0 => c / notional * 100.0,
         _ => LEDGER_ROUND_TRIP_PCT,
     };
-    let funding = if long {
-        LEDGER_FUNDING_PCT
-    } else {
-        -LEDGER_FUNDING_PCT
+    let funding = match s.funding_usdt {
+        Some(f) if notional > 0.0 => -f / notional * 100.0,
+        _ => sign * LEDGER_FUNDING_PCT,
     };
     let fees_quote = s
         .commission_usdt
         .unwrap_or(notional * 2.0 * FUTURES_FEE_RATE);
-    let pnl_quote = sign * (s.exit - s.entry) * s.qty - fees_quote;
+    let pnl_quote = sign * (s.exit - s.entry) * s.qty - fees_quote + s.funding_usdt.unwrap_or(0.0);
     TradeRecord {
         id: 0,
         signal_id: pos.signal_id.clone(),
@@ -154,8 +159,8 @@ pub fn live_trade_record(
         tp_fallback_from: pos.tp_fallback_from.clone(),
         manual: pos.manual,
         recalc: None,
-        funding_pct: None,
-        funding_missing: false,
+        funding_pct: s.funding_usdt.filter(|_| pos.capital > 0.0).map(|f| if f == 0.0 { 0.0 } else { -f / pos.capital * 100.0 }),
+        funding_missing: s.funding_usdt.is_none(),
     }
 }
 
@@ -165,13 +170,14 @@ pub fn live_trade_record(
 /// entry, P&L 0, no fee) with no fill and no unlevered figure, so no total
 /// counts a result that was never measured.
 pub fn key_reset_book_record(pos: &OpenPosition, closed_at: u64) -> TradeRecord {
-    let s = Settlement { entry: pos.entry, exit: pos.entry, qty: pos.qty, commission_usdt: None, exit_is_fill: false };
+    let s = Settlement { entry: pos.entry, exit: pos.entry, qty: pos.qty, commission_usdt: None, funding_usdt: None, exit_is_fill: false };
     TradeRecord {
         pnl_pct: 0.0,
         pnl_quote: 0.0,
         pnl_usdt: 0.0,
         pnl_pct_of_capital: 0.0,
         unlevered_net_pct: None,
+        funding_missing: false,
         fill_entry: None,
         fill_exit: None,
         commission_usdt: None,
@@ -254,6 +260,25 @@ pub async fn settle_closed(
     cancel_leftovers(app, cred, pos).await;
     let exit = reference_exit(pos, reason).unwrap_or(book_price);
     settle(app, cred, pos, reason, exit, false).await
+}
+
+/// Books a real entry that was closed again at once for want of a usable stop:
+/// it never reached the book, but it cost a round trip, which history and the
+/// daily stop must count. `pos` is the planned position.
+pub async fn book_flattened(app: &AppHandle, pos: &OpenPosition, fill: &OrderFill) {
+    let Some(cred) = app.state::<crate::vault::VaultManager>().credential(&pos.exchange_id) else {
+        app.state::<BotManager>().push_skip(&pos.symbol, NOTE_FILLS_UNAVAILABLE, None);
+        return;
+    };
+    let pos = OpenPosition {
+        live: true,
+        entry: fill.avg_price,
+        qty: fill.executed_qty,
+        entry_order_id: Some(fill.order_id),
+        ..pos.clone()
+    };
+    let record = settle(app, &cred, &pos, "unprotected", fill.avg_price, false).await;
+    super::book::close_with_record(app, &pos, &record);
 }
 
 /// A closed position's leftover protective order (audit L3): its stop or
@@ -367,7 +392,8 @@ async fn settle(
             if s.commission_usdt.is_none() {
                 bots.push_skip(&pos.symbol, NOTE_FEE_NOT_USDT, None);
             }
-            settlement_from_summary(&s)
+            let funding = app.state::<ExchangeManager>().funding_between(cred, &pos.symbol, pos.opened_at, now_ms()).await;
+            Settlement { funding_usdt: funding.ok(), ..settlement_from_summary(&s) }
         }
         None => {
             bots.push_skip(&pos.symbol, NOTE_FILLS_UNAVAILABLE, None);

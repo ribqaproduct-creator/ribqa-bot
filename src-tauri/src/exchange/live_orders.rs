@@ -463,8 +463,8 @@ impl ExchangeManager {
         secret: BinanceSigner<'_>,
         symbol: &str,
         start_ms: u64,
+        end: u64,
     ) -> Result<Vec<UserTrade>, E> {
-        let end = now();
         let mut trades = Vec::new();
         for (from, to) in trade_windows(start_ms, end) {
             let body = signed(
@@ -479,6 +479,20 @@ impl ExchangeManager {
             trades.extend(parse_user_trades(&body).ok_or(E::Unknown)?);
         }
         Ok(trades)
+    }
+
+    pub(crate) async fn bn_maint_rate(&self, key: &str, secret: BinanceSigner<'_>, symbol: &str, notional: f64) -> Result<f64, E> {
+        use super::providers::binance_brackets as br;
+        let body = signed(&self.client, Method::GET, br::BRACKET_PATH, &br::bracket_query(symbol, now()), key, secret).await?;
+        br::parse_maint_rate(&body, symbol, notional).ok_or(E::Unknown)
+    }
+
+    /// Funding `symbol` received or paid in [start, end], USDT.
+    pub(crate) async fn bn_funding(&self, key: &str, secret: BinanceSigner<'_>, symbol: &str, start_ms: u64, end: u64) -> Result<f64, E> {
+        use super::providers::binance_income as inc;
+        let query = inc::funding_query(symbol, start_ms, end, now());
+        let body = signed(&self.client, Method::GET, inc::INCOME_PATH, &query, key, secret).await?;
+        inc::parse_funding_usdt(&body).ok_or(E::Unknown)
     }
 }
 

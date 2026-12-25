@@ -64,7 +64,7 @@ const SHOT_ROUTES = {
   "dca-new-eth": "/bots/dca/new?symbol=ETHUSDT",
   "grid-new": "/bots/grid/new",
   "dca-detail": "/bots/sb_sampledcabot",
-  "dca-live-detail": "/bots/sb_sampledcalive",
+  "dca-live-detail": "/bots/sb_samplelivebt",
   "grid-detail": "/bots/sb_samplegridbt",
   "dca-settings": "/bots/sb_sampledcabot?tab=settings",
   "dca-preset": "/bots/dca/new?preset=dca_long_classic",
@@ -110,6 +110,7 @@ export function isShotName(v: string | null): v is ShotName {
 const SAMPLE_LABEL: Record<string, string> = {
   en: "Sample data · simulated fills · not a trading record",
   tr: "Örnek veri · simülasyon dolumları · işlem kaydı değil",
+  de: "Beispieldaten · simulierte Ausführungen · keine echte Handelsbilanz",
 };
 
 setBrowserAppInfo(SAMPLE_APP_INFO);

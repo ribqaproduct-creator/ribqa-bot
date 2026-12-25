@@ -150,6 +150,18 @@ impl RefreshError {
     }
 }
 
+/// Whether an error reply to a refresh is the server refusing the token
+/// (pure). A 400 or 403 counts only with the server's own `{ "error": ... }`
+/// body: the proxy in front of it answers 403 with an HTML page, and that
+/// says nothing about the session.
+pub fn refresh_rejected(status: u16, body: &str) -> bool {
+    match status {
+        401 => true,
+        400 | 403 => error_code(status, body).starts_with("serverRejected|"),
+        _ => false,
+    }
+}
+
 pub async fn refresh(
     client: &Client,
     base: &str,
@@ -162,13 +174,11 @@ pub async fn refresh(
         .await
         .map_err(|_| RefreshError::Unavailable("sentinelUnreachable".to_string()))?;
     let status = res.status();
-    if matches!(
-        status,
-        StatusCode::BAD_REQUEST | StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN
-    ) {
-        return Err(RefreshError::Rejected);
-    }
     if !status.is_success() {
+        let body = res.text().await.unwrap_or_default();
+        if refresh_rejected(status.as_u16(), &body) {
+            return Err(RefreshError::Rejected);
+        }
         return Err(RefreshError::Unavailable(format!(
             "refreshFailed|{}",
             status.as_u16()

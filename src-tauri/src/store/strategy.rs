@@ -660,6 +660,23 @@ pub fn recent_closed_cycles(
     recent_closed_cycles_where(conn, limit, |row| !exclude.contains(&row.bot_id))
 }
 
+/// What a list calls a bot. Kept for a deleted bot too: its row is archived.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BotLabel {
+    pub name: String,
+    pub kind: String,
+    pub side: String,
+}
+
+pub fn bot_label(conn: &Connection, id: &str) -> Result<Option<BotLabel>, String> {
+    conn.query_row("SELECT name, kind, side FROM strategy_bots WHERE id = ?1", [id], |r| {
+        Ok(BotLabel { name: r.get(0)?, kind: r.get(1)?, side: r.get(2)? })
+    })
+    .optional()
+    .map_err(err)
+}
+
 /// The newest `limit` closed cycles that `keep` accepts, newest first,
 /// archived bots included.
 pub fn recent_closed_cycles_where(
@@ -1079,6 +1096,9 @@ mod tests {
         let recent = recent_closed_cycles(&c, 10, &exclude).unwrap();
         assert_eq!(recent.len(), 3);
         assert!(recent.iter().all(|r| r.archived), "deleted bots keep their history");
+        let label = bot_label(&c, &recent[0].bot_id).unwrap().expect("a deleted bot keeps its name");
+        assert_eq!((&label.name, &label.kind, &label.side), (&recent[0].bot_name, &recent[0].kind, &recent[0].side));
+        assert_eq!(bot_label(&c, "sb_none").unwrap(), None);
         assert_eq!(recent[2].closed_at as i64, day - 3_600_000, "newest first");
         assert!((recent.iter().map(|r| r.pnl_quote).sum::<f64>() + 6.4034).abs() < 1e-9);
         assert_eq!(recent_closed_cycles(&c, 1, &exclude).unwrap().len(), 1);

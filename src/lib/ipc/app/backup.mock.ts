@@ -7,7 +7,7 @@
  * preview).
  */
 
-import type { BackupEntry, ImportReport, ImportRow } from "./backup";
+import type { BackupEntry, ExportResult, ImportReport, ImportRow } from "./backup";
 
 const FORMAT = "aleph-edge-bot-settings";
 let entries: BackupEntry[] = [];
@@ -30,7 +30,7 @@ export function now(): BackupEntry {
 }
 
 /** No data folder to write to. */
-export function exportFile(_stamp: string): string {
+export function exportFile(_stamp: string): ExportResult {
   throw "importPreview";
 }
 

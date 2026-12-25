@@ -4,11 +4,9 @@
 
 use super::commands::{exchange_change_refusal, live_enable_refusal, off_mode, paper_book_refusal, saved_mode, KeepLive};
 use super::engine::test_fixtures::{position, signal};
-use super::engine::user_trade::{mode_refusal, TradeRequest, BOT_IS_PAPER, LIVE_FUTURES_ONLY};
 use super::model::{BotConfig, BotKind, OpenPosition, TradeMode};
 use super::strategy_live::{restored_blind_since, start_refusal_of, LiveState};
 use super::{mapped_mode, start_mode_refusal, BotManager, LIVE_CONFIRMATION};
-use crate::signal::model::Direction;
 
 fn cfg(mode: TradeMode, armed: bool) -> BotConfig {
     let mut c = BotConfig::new_default(BotKind::Futures, "binance");
@@ -132,46 +130,6 @@ fn an_armed_bot_or_a_real_position_is_money_in_play() {
     let bots = BotManager::new();
     bots.add_position(pos(BotKind::Futures, true));
     assert!(bots.has_live_exposure());
-}
-
-fn trade(mode: TradeMode, kind: BotKind, word: Option<&str>) -> TradeRequest {
-    TradeRequest {
-        kind,
-        symbol: "SOLUSDT".into(),
-        direction: Direction::Long,
-        notional_usdt: None,
-        take_profit: 110.0,
-        stop_loss: 95.0,
-        mode,
-        confirmation: word.map(str::to_string),
-        confirmed_margin_usdt: None,
-    }
-}
-
-#[test]
-fn a_new_trade_matches_its_bot_paper_to_paper_and_live_to_an_armed_live_bot() {
-    use super::engine::manual::PAPER_ONLY;
-    let paper_bot = cfg(TradeMode::Paper, false);
-    let live_bot = cfg(TradeMode::Live, true);
-    let disarmed = cfg(TradeMode::Live, false);
-    let p = trade(TradeMode::Paper, BotKind::Futures, None);
-    let l = trade(TradeMode::Live, BotKind::Futures, Some(LIVE_CONFIRMATION));
-    assert_eq!(mode_refusal(&paper_bot, &p), Ok(()), "Paper is the default");
-    assert_eq!(mode_refusal(&live_bot, &p), Err(PAPER_ONLY.into()), "no paper trade on a Live bot");
-    assert_eq!(mode_refusal(&disarmed, &p), Err(PAPER_ONLY.into()), "armed or not");
-    assert_eq!(mode_refusal(&live_bot, &l), Ok(()));
-    assert_eq!(mode_refusal(&paper_bot, &l), Err(BOT_IS_PAPER.into()));
-    assert_eq!(mode_refusal(&disarmed, &l), Err("liveArmRequired".into()));
-    let no_word = trade(TradeMode::Live, BotKind::Futures, None);
-    assert!(mode_refusal(&live_bot, &no_word).is_err_and(|e| e.starts_with("liveConfirmRequired|")));
-    let spot = trade(TradeMode::Live, BotKind::Spot, Some(LIVE_CONFIRMATION));
-    assert_eq!(mode_refusal(&live_bot, &spot), Err(LIVE_FUTURES_ONLY.into()));
-    // A request without the field (TradingView, an older UI) is Paper.
-    let r: TradeRequest = serde_json::from_str(
-        r#"{"kind":"futures","symbol":"SOLUSDT","direction":"long","takeProfit":110,"stopLoss":95}"#,
-    )
-    .unwrap();
-    assert_eq!(r.mode, TradeMode::Paper);
 }
 
 #[test]

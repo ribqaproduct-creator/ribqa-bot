@@ -16,7 +16,7 @@ import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { Tabs } from "@/components/ui/Tabs/Tabs";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatPnl, formatPrice, formatSignedPercent, formatTableTime, formatUsdt, NO_VALUE, pnlToneAttr } from "@/lib/format";
-import { errorMessage } from "@/lib/ipc/bridge";
+import { errorMessage, rawError } from "@/lib/ipc/bridge";
 import {
   isActive,
   strategyCycles,
@@ -28,6 +28,7 @@ import {
   strategyPresets,
   strategyStats,
   strategyUpdate,
+  openCycleNet,
   type CycleRow,
   type EquityRow,
   type FillRow,
@@ -41,7 +42,8 @@ import {
   type StrategyStats,
 } from "@/lib/ipc/strategy/strategy";
 import { cycleNetQuote, runStateText, presetIdName, sideText, strategyErrorText, strategyNoteText, waitingText } from "@/lib/strategyText";
-import { closedCycleMeta, cycleResultText, lastClosedFor, resultTone } from "@/lib/cycleResult";
+import { closedCycleMeta, cycleResultText, isLiveCycle, lastClosedFor, realResultFor, resultTone } from "@/lib/cycleResult";
+import { withTag } from "@/pages/Bots/botMoney";
 import { totalPnlPct } from "./StrategyBotsTable";
 import { useArrivals } from "@/lib/motionHooks";
 import { EquityChart } from "./EquityChart";
@@ -59,6 +61,7 @@ import { StopPauseBanner } from "./StopPauseBanner";
 import { NoStopNotice } from "./NoStopNotice";
 import { useStrategyLive } from "./useStrategyLive";
 import { freeBudget, paperBelowLiveLine, type FloorState } from "./budgetFloor";
+import { DealAgeNote } from "./DealAgeNote";
 import { useLiveSummary } from "./useLiveSummary";
 import "../bots.css";
 
@@ -182,7 +185,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
         setSaved(true);
         return null;
       } catch (e) {
-        return errorMessage(e, "botUnknown");
+        return rawError(e, "botUnknown");
       }
     },
     [id, strategy],
@@ -226,6 +229,16 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
   ];
   const ownNotes = strategy.notes.filter((n) => n.botId === id || n.botId === "").slice().reverse();
 
+  // A bot with real fills: the cycle, order and fill rows are its simulation,
+  // named as such, with each cycle's real result in its own column.
+  const simHeader = (label: string) => (hasReal ? withTag(label, `(${t("strategy.col.simTag")})`) : label);
+  const simNote = hasReal ? <p className="ae-subtle" data-testid="sim-note">{t("strategy.col.estimateTip")}</p> : null;
+  const realNet = (r: CycleRow): number | null => {
+    const live = viewFor(view.id);
+    if (r.closedAt === null || !isLiveCycle(isLive, live, r.seq)) return null;
+    const res = realResultFor(live, r.seq, r.closedAt, Date.now());
+    return res.state === "known" ? res.cycle.netUsdt : null;
+  };
   const cycleColumns: DataColumn<CycleRow>[] = [
     { id: "seq", header: "#", numeric: true, width: "1%", cell: (r) => r.seq },
     { id: "opened", header: t("strategy.detail.opened"), priority: 2, cell: (r) => when(r.openedAt) },
@@ -279,15 +292,16 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
     },
     {
       id: "pnlPct",
-      header: t("table.pnlPct"),
+      header: simHeader(t("table.pnlPct")),
       numeric: true,
+      priority: hasReal ? 3 : undefined,
       cell: (r) => (r.pnlPctBudget !== null ? formatSignedPercent(r.pnlPctBudget, locale, 3) : NO_VALUE),
       tone: (r) => pnlToneAttr(r.pnlPctBudget, 3),
     },
     {
       // The cycle's own money, never the stored % times today's budget.
       id: "pnlUsdt",
-      header: t("table.pnlUsdt"),
+      header: simHeader(t("table.pnlUsdt")),
       numeric: true,
       priority: 2,
       cell: (r) => {
@@ -299,6 +313,23 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
         return v !== null ? pnlToneAttr(v) : undefined;
       },
     },
+    ...(hasReal
+      ? [
+          {
+            id: "pnlReal",
+            header: withTag(t("table.pnlUsdt"), t("strategy.col.realTag")),
+            numeric: true,
+            cell: (r: CycleRow) => {
+              const v = realNet(r);
+              return v !== null ? formatPnl(v, locale, { unit: "none" }).text : NO_VALUE;
+            },
+            tone: (r: CycleRow) => {
+              const v = realNet(r);
+              return v !== null ? pnlToneAttr(v) : undefined;
+            },
+          },
+        ]
+      : []),
   ];
 
   const orderColumns: DataColumn<OrderRow>[] = [
@@ -520,7 +551,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
                 info={t("strategy.col.thisCycleTip")}
                 value={formatSignedPercent(view.mtmPct, locale)}
                 tone={pnlToneAttr(view.mtmPct)}
-                note={c ? usdt(c.unrealizedQuote, true) : t("strategy.detail.noOpenCycle")}
+                note={c ? usdt(openCycleNet(c), true) : t("strategy.detail.noOpenCycle")}
               />
               <KpiTile
                 label={t("strategy.col.drawdown")}
@@ -552,9 +583,11 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
 
             {c ? (
               <Panel title={t("strategy.detail.openCycleTitle", { seq: c.seq })}>
+                {simNote}
                 <FactList
                   rows={[
                     { label: t("strategy.detail.opened"), value: when(c.openedAt) },
+                    { label: t("strategy.tail.openLabel"), value: dealDuration(t, Math.max(0, Date.now() - c.openedAt)) },
                     { label: t("strategy.detail.anchor"), value: formatPrice(c.anchorPrice, locale) },
                     { label: t("strategy.preview.avgEntry"), value: c.avgEntry !== null ? formatPrice(c.avgEntry, locale) : NO_VALUE },
                     { label: t("strategy.detail.position"), value: formatNumber(c.signedQty, locale, { maximumSignificantDigits: 6, signDisplay: "exceptZero" }) },
@@ -575,6 +608,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
                     ...(c.outOfRange ? [{ label: t("table.state"), value: t("strategy.notes.outOfRange"), tone: "warn" as const }] : []),
                   ]}
                 />
+                {view.kind === "dca" ? <DealAgeNote side={view.side} ageMs={Date.now() - c.openedAt} /> : null}
               </Panel>
             ) : null}
 
@@ -587,6 +621,8 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
                 <FactList
                   rows={[
                     { label: t("strategy.stats.winRate"), value: stats.winRate !== null ? `${formatNumber(stats.winRate * 100, locale, { maximumFractionDigits: 1 })}%` : NO_VALUE },
+                    // A win rate counts closed cycles only: the open one's loss stands next to it.
+                    ...(c ? [{ label: t("strategy.stats.withOpen"), value: `${usdt(totalQuote, true)} (${formatSignedPercent(total, locale)})`, info: t("strategy.stats.withOpenInfo"), tone: pnlToneAttr(totalQuote) }] : []),
                     // The loss tail next to the win rate (8 Dec 2026).
                     ...(tail
                       ? [
@@ -615,7 +651,10 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
           ) : cycles.length === 0 ? (
             <EmptyState title={t("strategy.detail.noCycles")} />
           ) : (
-            <DataTable label={t("strategy.tabs.cycles")} columns={cycleColumns} rows={cycles} rowKey={(r) => String(r.seq)} fresh={freshCycles} compact />
+            <>
+              {simNote}
+              <DataTable label={t("strategy.tabs.cycles")} columns={cycleColumns} rows={cycles} rowKey={(r) => String(r.seq)} fresh={freshCycles} compact />
+            </>
           )
         ) : tab === "orders" ? (
           orders === null ? (
@@ -623,7 +662,10 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
           ) : orders.length === 0 ? (
             <EmptyState title={t("botDetail.noOrders")} />
           ) : (
-            <DataTable label={t("strategy.tabs.orders")} columns={orderColumns} rows={orders} rowKey={(o) => o.order.clientId} compact />
+            <>
+              {simNote}
+              <DataTable label={t("strategy.tabs.orders")} columns={orderColumns} rows={orders} rowKey={(o) => o.order.clientId} compact />
+            </>
           )
         ) : tab === "fills" ? (
           fills === null ? (
@@ -631,7 +673,10 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
           ) : fills.length === 0 ? (
             <EmptyState title={t("strategy.detail.noFills")} />
           ) : (
-            <DataTable label={t("strategy.tabs.fills")} columns={fillColumns} rows={fills} rowKey={fillKey} fresh={freshFills} compact />
+            <>
+              {simNote}
+              <DataTable label={t("strategy.tabs.fills")} columns={fillColumns} rows={fills} rowKey={fillKey} fresh={freshFills} compact />
+            </>
           )
         ) : tab === "real" ? (
           <StrategyLiveReport botId={view.id} />
@@ -648,6 +693,7 @@ export function StrategyBotDetail({ view }: { view: StrategyBotView }) {
               {saved ? <p className="ae-banner" data-tone="info">{t("strategy.form.saved")}</p> : null}
               <StrategyForm
                 key={JSON.stringify(detail.config)}
+                draftKey={`bot|${view.id}`}
                 kind={view.kind}
                 initial={detail.config}
                 bot={view}

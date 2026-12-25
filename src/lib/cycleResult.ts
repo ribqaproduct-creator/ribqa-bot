@@ -13,7 +13,7 @@
  */
 import type { TFunction } from "i18next";
 import { formatPnl, formatSignedPercent, formatTableTime, NO_VALUE } from "@/lib/format";
-import type { ClosedCycleRow, RealCycle, StrategyLiveView, StrategyNote } from "@/lib/ipc/strategy/strategy";
+import type { ClosedCycleRow, RealCycle, StrategyBotView, StrategyKind, StrategyLiveView, StrategyNote, StrategySide } from "@/lib/ipc/strategy/strategy";
 import { utcDayStart } from "@/lib/tradeStats";
 
 /**
@@ -98,7 +98,7 @@ export function cycleResultText(t: TFunction, locale: string, f: ClosedCycleFact
       ? t("strategy.closed.paperNoPct", { amount: sim })
       : t("strategy.closed.paper", { amount: sim, pct: formatSignedPercent(f.simPct, locale) });
   }
-  if (real.state === "known") return t("strategy.closed.live", { amount: money(real.cycle.netUsdt, locale), sim });
+  if (real.state === "known") return t(real.cycle.feesReal ? "strategy.closed.liveSettled" : "strategy.closed.live", { amount: money(real.cycle.netUsdt, locale), sim });
   if (real.state === "pending") return t("strategy.closed.livePending", { sim });
   return t("strategy.closed.liveNone", { sim });
 }
@@ -164,11 +164,77 @@ export function lastClosedFor(
   return liveLast ?? paperLast;
 }
 
+/** One closed cycle as History lists it: a paper one, or a Live one with its real result. */
+export interface HistoryCycle {
+  botId: string;
+  botName: string;
+  /** Null for a real cycle whose bot has no record left. */
+  kind: StrategyKind | null;
+  symbol: string;
+  side: StrategySide | null;
+  seq: number;
+  closedAt: number;
+  exitReason: string | null;
+  /** Net result, USDT; null while the exchange result of a Live cycle is not read yet. */
+  net: number | null;
+  real: boolean;
+  /** The bot was deleted; its history stays. */
+  archived: boolean;
+}
+
+export const paperHistoryCycle = (c: ClosedCycleRow): HistoryCycle => ({ ...c, net: c.pnlQuote, real: false });
+
+/**
+ * Every closed Live cycle the mirror reports, newest first. A cycle counts
+ * as closed once its simulation closed (a grid's real fills net to zero in
+ * the middle of a cycle too); its result is the real fills' net, or null
+ * until the exchange close is read back. Never the simulated figure.
+ */
+export function realHistoryCycles(views: StrategyLiveView[], bots: StrategyBotView[] | null): HistoryCycle[] {
+  return views
+    .flatMap((v) => {
+      const bot = bots?.find((b) => b.id === v.botId);
+      return (v.cycles ?? []).flatMap((c): HistoryCycle[] => {
+        const facts = liveFacts(c);
+        if (!facts) return [];
+        return [
+          {
+            botId: v.botId,
+            botName: bot?.name ?? v.label?.name ?? v.botId,
+            kind: bot?.kind ?? v.label?.kind ?? null,
+            symbol: v.symbol ?? bot?.symbol ?? NO_VALUE,
+            side: bot?.side ?? v.label?.side ?? null,
+            seq: c.seq,
+            closedAt: facts.closedAt,
+            exitReason: facts.reason,
+            net: c.closed ? c.netUsdt : null,
+            real: true,
+            archived: bots !== null && !bot,
+          },
+        ];
+      });
+    })
+    .sort((a, b) => b.closedAt - a.closedAt);
+}
+
+/** What a list of closed cycles adds up to; a result still syncing is counted, not summed. */
+export function cycleTotals(rows: HistoryCycle[], dayStart: number): { cycles: number; net: number; today: number; pending: number } {
+  return rows.reduce(
+    (n, c) => ({
+      cycles: n.cycles + 1,
+      net: n.net + (c.net ?? 0),
+      today: n.today + (c.closedAt >= dayStart ? (c.net ?? 0) : 0),
+      pending: n.pending + (c.net === null ? 1 : 0),
+    }),
+    { cycles: 0, net: 0, today: 0, pending: 0 },
+  );
+}
+
 export interface ClosedTodaySummary {
   /** Paper bots: count and simulated net. */
   paper: { count: number; net: number };
   /** Live bots: cycles whose real result is known, their real net; and those still syncing. */
-  live: { count: number; net: number; pending: number };
+  live: { count: number; net: number; pending: number; settled: boolean };
   /** The newest cycle closed today. */
   latest: (LastClosed & { botId: string }) | null;
 }
@@ -187,7 +253,7 @@ export function closedToday(
   now = Date.now(),
 ): ClosedTodaySummary {
   const today = utcDayStart(now);
-  const out: ClosedTodaySummary = { paper: { count: 0, net: 0 }, live: { count: 0, net: 0, pending: 0 }, latest: null };
+  const out: ClosedTodaySummary = { paper: { count: 0, net: 0 }, live: { count: 0, net: 0, pending: 0, settled: true }, latest: null };
   const consider = (botId: string, l: LastClosed) => {
     if (out.latest === null || l.facts.closedAt > out.latest.facts.closedAt) out.latest = { ...l, botId };
   };
@@ -207,6 +273,7 @@ export function closedToday(
       if (real.state === "known") {
         out.live.count += 1;
         out.live.net += real.cycle.netUsdt;
+        out.live.settled &&= real.cycle.feesReal === true;
       } else {
         out.live.pending += 1;
       }
@@ -220,7 +287,7 @@ export function closedToday(
 export function closedTodayParts(t: TFunction, locale: string, s: ClosedTodaySummary): string[] {
   const parts: string[] = [];
   if (s.paper.count > 0) parts.push(t("strategy.closed.todayPaper", { count: s.paper.count, amount: money(s.paper.net, locale) }));
-  if (s.live.count > 0) parts.push(t("strategy.closed.todayLive", { count: s.live.count, amount: money(s.live.net, locale) }));
+  if (s.live.count > 0) parts.push(t(s.live.settled ? "strategy.closed.todayLiveSettled" : "strategy.closed.todayLive", { count: s.live.count, amount: money(s.live.net, locale) }));
   if (s.live.pending > 0) parts.push(t("strategy.closed.todayPending", { count: s.live.pending }));
   return parts;
 }

@@ -17,10 +17,10 @@ import "./LiveMode.css";
  * Paper or Live on a creation screen. Paper is the default and Live is never
  * pre-selected by this control; Live is offered only when nothing blocks it,
  * and the blockers are listed under the control with what fixes them, below
- * a line that says Paper needs none of it. Two blockers are statements, not
- * needs (nothing can start; New trade is Paper only) and stand above it.
+ * a line that says Paper needs none of it. One blocker is a statement, not a
+ * need (nothing can start), and stands above it.
  */
-const STATEMENTS = new Set(["liveMode.blockers.tradingBlocked", "liveMode.blockers.tradeSignalsRetired"]);
+const STATEMENTS = new Set(["liveMode.blockers.tradingBlocked"]);
 
 export function ModePicker({
   value,

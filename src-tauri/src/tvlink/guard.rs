@@ -8,9 +8,11 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::message::Alert;
 use crate::bot::model::{BotConfig, TvSettings};
 
-/// The same body or the same `id` within this window is refused.
+/// The same body, or the same `id` for the same order, within this window
+/// is refused.
 pub const DUPLICATE_WINDOW_MS: u64 = 5 * 60_000;
 pub const DUPLICATE: &str = "tvDuplicate";
 pub const PRICE_MOVED: &str = "tvPriceMoved";
@@ -31,6 +33,9 @@ pub const NOT_LISTED: &str = "tradeSymbolNotListed";
 pub struct SeenAlert {
     pub hash: String,
     pub tag: Option<String>,
+    /// What the alert asked for (`alert_scope`). None in rows saved before
+    /// 0.4.3: those match by their body only.
+    pub scope: Option<String>,
     /// Server receive time (UNIX ms).
     pub at_ms: u64,
 }
@@ -40,13 +45,24 @@ pub fn body_hash(body: &str) -> String {
     Sha256::digest(body.trim().as_bytes()).iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
-/// Whether an alert with `hash` / `tag` received at `at_ms` repeats one of
-/// `seen` within the window (either way round: clocks of two relays' rows
-/// may tie).
-pub fn is_duplicate(seen: &[SeenAlert], hash: &str, tag: Option<&str>, at_ms: u64) -> bool {
+/// The bot, symbol and order of an alert, compared together with its `id`.
+/// The message builder's default id is `{{timenow}}`, which has one-second
+/// resolution: alerts for two coins, or a close and an open, can share it.
+/// The strategy position is part of the order (`buy` to flat closes a short,
+/// `buy` to long opens one).
+pub fn alert_scope(a: &Alert) -> String {
+    let after = a.market_position.map(|p| format!("{p:?}").to_ascii_lowercase()).unwrap_or_default();
+    format!("{}|{}|{}|{after}", a.bot.as_str(), a.symbol, a.action.as_str())
+}
+
+/// Whether `new` repeats one of `seen` within the window (either way round:
+/// clocks of two relays' rows may tie): the same body, or the same id asking
+/// for the same order.
+pub fn is_duplicate(seen: &[SeenAlert], new: &SeenAlert) -> bool {
     seen.iter().any(|s| {
-        let close = s.at_ms.abs_diff(at_ms) <= DUPLICATE_WINDOW_MS;
-        close && (s.hash == hash || (tag.is_some() && s.tag.as_deref() == tag))
+        let close = s.at_ms.abs_diff(new.at_ms) <= DUPLICATE_WINDOW_MS;
+        let same_id = new.tag.is_some() && s.tag == new.tag && new.scope.is_some() && s.scope == new.scope;
+        close && (s.hash == new.hash || same_id)
     })
 }
 
@@ -142,6 +158,7 @@ pub fn utc_day(ms: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tvlink::message;
     use crate::bot::model::BotKind;
 
     const T: u64 = 1_760_000_000_000;
@@ -159,17 +176,46 @@ mod tests {
         let h = body_hash(r#"{"action":"buy"}"#);
         assert_eq!(h, body_hash("  {\"action\":\"buy\"}\n"), "whitespace around the body does not matter");
         assert_eq!(h.len(), 16);
-        remember(&mut seen, SeenAlert { hash: h.clone(), tag: Some("a1".into()), at_ms: T });
-        assert!(is_duplicate(&seen, &h, None, T + 1_000));
-        assert!(is_duplicate(&seen, &h, None, T + DUPLICATE_WINDOW_MS));
-        assert!(!is_duplicate(&seen, &h, None, T + DUPLICATE_WINDOW_MS + 1), "after the window it runs");
-        // Another body with the same id.
-        assert!(is_duplicate(&seen, "other", Some("a1"), T + 60_000));
-        assert!(!is_duplicate(&seen, "other", Some("a2"), T + 60_000));
-        assert!(!is_duplicate(&seen, "other", None, T + 60_000), "no id: only the body counts");
+        let row = |hash: &str, tag: Option<&str>, at_ms| SeenAlert { hash: hash.into(), tag: tag.map(Into::into), scope: Some("btc buy".into()), at_ms };
+        remember(&mut seen, row(&h, Some("a1"), T));
+        assert!(is_duplicate(&seen, &row(&h, None, T + 1_000)));
+        assert!(is_duplicate(&seen, &row(&h, None, T + DUPLICATE_WINDOW_MS)));
+        assert!(!is_duplicate(&seen, &row(&h, None, T + DUPLICATE_WINDOW_MS + 1)), "after the window it runs");
+        // Another body with the same id, for the same order.
+        assert!(is_duplicate(&seen, &row("other", Some("a1"), T + 60_000)));
+        assert!(!is_duplicate(&seen, &row("other", Some("a2"), T + 60_000)));
+        assert!(!is_duplicate(&seen, &row("other", None, T + 60_000)), "no id: only the body counts");
         // Old rows are forgotten as new ones arrive.
-        remember(&mut seen, SeenAlert { hash: "x".into(), tag: None, at_ms: T + DUPLICATE_WINDOW_MS + 10 });
+        remember(&mut seen, row("x", None, T + DUPLICATE_WINDOW_MS + 10));
         assert_eq!(seen.len(), 1);
+    }
+
+    // The builder's default id is {{timenow}}: alerts fired in one second
+    // carry the same id. A close must never be dropped for another alert's id.
+    #[test]
+    fn alerts_that_share_an_id_in_one_second_are_not_duplicates_of_each_other() {
+        let msg = |action: &str, symbol: &str| {
+            let body = format!(r#"{{"action":"{action}","symbol":"{symbol}","bot":"futures","tp_pct":2,"sl_pct":1,"price":"100","id":"2026-12-25T10:00:00Z"}}"#);
+            let a = message::parse(&body).unwrap_or_else(|r| panic!("{body}: {}", r.code));
+            SeenAlert { hash: body_hash(&body), tag: a.tag.clone(), scope: Some(alert_scope(&a)), at_ms: T }
+        };
+        let mut seen = Vec::new();
+        remember(&mut seen, msg("buy", "BTCUSDT"));
+        for other in [msg("buy", "ETHUSDT"), msg("close", "BTCUSDT"), msg("sell", "BTCUSDT")] {
+            assert!(!is_duplicate(&seen, &other), "{:?}", other.scope);
+            remember(&mut seen, other);
+        }
+        assert!(is_duplicate(&seen, &SeenAlert { hash: "resent with another price".into(), ..msg("close", "BTCUSDT") }));
+        assert!(is_duplicate(&seen, &msg("buy", "BTCUSDT")), "the same body");
+    }
+
+    #[test]
+    fn a_row_saved_before_the_scope_loads_and_matches_by_its_body() {
+        let old: SeenAlert = serde_json::from_str(&format!(r#"{{"hash":"h1","tag":"a1","atMs":{T}}}"#)).unwrap();
+        assert_eq!(old.scope, None);
+        let new = |hash: &str| SeenAlert { hash: hash.into(), tag: Some("a1".into()), scope: Some("s".into()), at_ms: T + 5 };
+        assert!(is_duplicate(std::slice::from_ref(&old), &new("h1")));
+        assert!(!is_duplicate(&[old], &new("h2")));
     }
 
     #[test]

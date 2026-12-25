@@ -254,6 +254,22 @@ fn fallback_blends_exchange_partial_and_marks_trigger_exit() {
     );
 }
 
+// Funding read from the account belongs to the trade's result, with its sign;
+// unread, the row says so instead of showing a result as complete.
+#[test]
+fn a_real_trade_counts_the_funding_it_paid() {
+    let p = live_short();
+    let s = Settlement { funding_usdt: Some(-2.0), commission_usdt: Some(1.0), ..fallback_settlement(&p, 147.0, true) };
+    let rec = live_trade_record(&p, &s, "tp", 9);
+    assert!(close(rec.pnl_quote, 32.0 - 1.0 - 2.0));
+    assert!(close(rec.funding_pct.unwrap(), 2.0 / p.capital * 100.0), "positive = paid");
+    assert!(!rec.funding_missing);
+    let unread = live_trade_record(&p, &Settlement { funding_usdt: None, ..s }, "tp", 9);
+    assert!(unread.funding_missing);
+    assert_eq!(unread.funding_pct, None);
+    assert!(close(unread.pnl_quote, 31.0));
+}
+
 // A position's `live` flag is persisted as raw JSON, so anything that can
 // write the app's data directory can set it. In the one build an edited line
 // on a PAPER bot must not reach real reduce-only orders: restore holds such a
@@ -420,13 +436,8 @@ fn order_sending_calls_live_only_behind_the_live_gates() {
 // decision (an uncertain entry finalized as failed that filled afterwards).
 
 mod untracked {
-    use super::super::live::Protection;
-    use super::super::reconcile::{
-        adopted_position, attribute_position, is_own_client_id, own_entry_id, signal_for, untracked_action,
-        OwnEntry, UntrackedAction,
-    };
-    use super::super::take_profit::TpResolution;
-    use super::super::test_fixtures::{cfg, signal};
+    use super::super::reconcile::{attribute_position, is_own_client_id, own_entry_id, OwnEntry};
+    use super::super::test_fixtures::signal;
     use crate::exchange::providers::binance_parse::RecentOrder;
     use crate::exchange::providers::binance_requests::entry_client_id;
 
@@ -443,10 +454,6 @@ mod untracked {
             reducing: false,
             update_time: at,
         }
-    }
-
-    fn own(cid: &str) -> OwnEntry {
-        OwnEntry { client_id: cid.into(), order_id: 9, avg_price: 100.0, qty: 2.0, filled_at: 1_000 }
     }
 
     #[test]
@@ -476,11 +483,7 @@ mod untracked {
             let cid = own_entry_id(venue, &sig.id);
             assert!(is_own_client_id(&cid, &[]), "{venue}: {cid}");
             let got = attribute_position(-10.0, &[order(2, &cid, false, 10.0, 200)], &[]).expect(venue);
-            assert_eq!(
-                signal_for(&got, &sig.symbol, std::slice::from_ref(&sig), venue).map(|s| s.id.as_str()),
-                Some(sig.id.as_str()),
-                "{venue}: the signal behind it is found"
-            );
+            assert_eq!(got.client_id, cid, "{venue}");
         }
         assert_eq!(own_entry_id("binance", &sig.id), "ae5ded71932335436cba179bd2b5f8e87e");
         assert_eq!(own_entry_id("okx", &sig.id), "ae5ded71932335436cba179bd2b5f8e8", "cut to 32");
@@ -532,53 +535,6 @@ mod untracked {
         assert_eq!(attribute_position(0.0, &orders, &[]), None);
     }
 
-    #[test]
-    fn untracked_decision_matrix() {
-        use UntrackedAction::*;
-        let long = signal("long", 100.0, 106.0, 93.0); // 7% stop
-        let o = own("aesig1");
-        let act = |amt, own: Option<&OwnEntry>, sig, can, price, lev| {
-            untracked_action(amt, own, sig, can, price, lev)
-        };
-        // Not ours: reported, whatever else holds.
-        assert_eq!(act(2.0, None, Some(&long), true, Some(100.0), 2), Report);
-        // Ours and protectable: adopt.
-        assert_eq!(act(2.0, Some(&o), Some(&long), true, Some(100.0), 2), Adopt);
-        assert_eq!(act(2.0, Some(&o), Some(&long), true, None, 2), Adopt, "the exchange refuses a crossed stop");
-        // Ours but unprotectable as planned: flatten.
-        assert_eq!(act(2.0, Some(&o), None, true, Some(100.0), 2), Flatten, "signal left the buffer");
-        assert_eq!(act(2.0, Some(&o), Some(&long), false, Some(100.0), 2), Flatten, "no live bot to hold it");
-        assert_eq!(act(-2.0, Some(&o), Some(&long), true, Some(100.0), 2), Flatten, "direction mismatch");
-        assert_eq!(act(2.0, Some(&o), Some(&long), true, Some(92.0), 2), Flatten, "stop already crossed");
-        assert_eq!(act(2.0, Some(&o), Some(&long), true, Some(100.0), 20), Flatten, "stop beyond liquidation");
-        let short = signal("short", 100.0, 94.0, 107.0);
-        assert_eq!(act(-2.0, Some(&o), Some(&short), true, Some(99.0), 2), Adopt);
-        assert_eq!(act(-2.0, Some(&o), Some(&short), true, Some(107.5), 2), Flatten);
-        let mut broken = long.clone();
-        broken.tp.clear();
-        assert_eq!(act(2.0, Some(&o), Some(&broken), true, Some(100.0), 2), Flatten, "incoherent geometry");
-    }
-
-    #[test]
-    fn adopted_position_is_live_sized_by_the_real_fill_and_finds_its_signal() {
-        let sig = signal("long", 100.0, 106.0, 93.0);
-        let o = own(&entry_client_id(&sig.id));
-        assert_eq!(signal_for(&o, "SOLUSDT", std::slice::from_ref(&sig), "binance").map(|s| s.id.as_str()), Some("sig-1"));
-        assert!(signal_for(&o, "BTCUSDT", std::slice::from_ref(&sig), "binance").is_none(), "symbol must match");
-
-        let tp = TpResolution::signal_tp1(&sig);
-        let protected = Protection { stop_algo_id: Some(71), tp_algo_id: Some(72), tp: tp.clone() };
-        let p = adopted_position(&cfg(), &sig, &o, 3, &protected, 5_000);
-        assert!(p.live && !p.unprotected);
-        assert_eq!((p.entry, p.qty, p.sl, p.tp), (100.0, 2.0, 93.0, 106.0));
-        assert_eq!((p.entry_order_id, p.stop_algo_id, p.tp_algo_id), (Some(9), Some(71), Some(72)));
-        assert_eq!((p.notional_usdt, p.effective_leverage), (200.0, 2.0));
-        assert_eq!(p.opened_at, 1_000, "the fill time, not the adoption time");
-
-        let bare = Protection { stop_algo_id: None, tp_algo_id: None, tp };
-        let p = adopted_position(&cfg(), &sig, &o, 3, &bare, 5_000);
-        assert!(p.unprotected, "the book flattens it every tick");
-    }
 }
 
 #[test]
@@ -782,23 +738,21 @@ fn signal_order_calls_have_only_the_guarded_callers() {
 }
 
 // An untracked position the app's entry opened before a vault reset (a held
-// row closed in the book only) is never adopted, protected or closed; one
+// row closed in the book only) gets no order; one
 // filled after the reset, or with no reset, goes through as before.
 #[test]
-fn an_own_entry_filled_before_a_vault_reset_is_not_adopted() {
+fn an_own_entry_filled_before_a_vault_reset_gets_no_order() {
     use super::reconcile::{untracked_held_by_reset, OwnEntry};
     let own = |filled_at: u64| OwnEntry { client_id: "ae-x".into(), order_id: 1, avg_price: 100.0, qty: 1.0, filled_at };
     assert!(untracked_held_by_reset(&own(1_000), 2_000));
     assert!(untracked_held_by_reset(&own(2_000), 2_000), "the reset's millisecond");
     assert!(untracked_held_by_reset(&own(0), 2_000), "no fill time: before");
-    assert!(!untracked_held_by_reset(&own(2_001), 2_000), "after the reset: adopted as before");
+    assert!(!untracked_held_by_reset(&own(2_001), 2_000), "after the reset: as before");
     assert!(!untracked_held_by_reset(&own(1_000), 0), "no reset: as before");
     let src = engine_src("reconcile.rs");
     let body = fn_body(&src, "async fn handle_untracked(");
     let hold = body.find("untracked_held_by_reset(&own, vault_reset_at(app))").expect("hold in handle_untracked");
-    for call in ["untracked_action(", "symbol_rules(", "protect_fill(", "open_position(", "flatten_confirmed("] {
-        assert!(hold < body.find(call).unwrap(), "{call} before the hold");
-    }
+    assert!(hold < body.find("flatten_confirmed(").unwrap(), "a close before the hold");
     let held = &body[hold..body[hold..].find("return;").unwrap() + hold];
     for call in ["protect_fill", "flatten", "open_position", "cancel", "reduce"] {
         assert!(!held.contains(call), "the held branch sends {call}");

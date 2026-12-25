@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   quit: vi.fn(() => Promise.resolve()),
   hide: vi.fn(() => Promise.resolve()),
   labels: vi.fn(() => Promise.resolve()),
+  shown: vi.fn((_prompt: string) => Promise.resolve()),
   onClose: null as null | (() => void),
   onQuit: null as null | ((s: QuitSummary) => void),
 }));
@@ -17,6 +18,7 @@ vi.mock("@/lib/ipc/app/tray", () => ({
   appQuit: mocks.quit,
   appHideToTray: mocks.hide,
   appTrayLabels: mocks.labels,
+  appPromptShown: mocks.shown,
   onCloseToTray: (h: () => void) => {
     mocks.onClose = h;
     return Promise.resolve(() => undefined);
@@ -87,6 +89,15 @@ describe("quit warning", () => {
     await act(async () => mocks.onQuit!(SUMMARY));
     await act(async () => button("Quit").click());
     expect(mocks.quit).toHaveBeenCalledTimes(1);
+  });
+
+  // Rust quits on the second press when this answer does not come.
+  it("answers Rust once per question it shows", async () => {
+    await mount();
+    expect(mocks.shown).not.toHaveBeenCalled();
+    await act(async () => mocks.onClose!());
+    await act(async () => mocks.onQuit!(SUMMARY));
+    expect(mocks.shown.mock.calls).toEqual([["close"], ["quit"]]);
   });
 
   it("names the tray menu in the UI language", async () => {

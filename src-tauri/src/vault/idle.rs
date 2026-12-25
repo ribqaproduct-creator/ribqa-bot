@@ -12,30 +12,35 @@
 //! method, so the test double is three lines and the production implementation
 //! is three lines.
 //!
-//! **The clock is monotonic, not wall-clock.** `SystemTime` moves backwards
-//! whenever NTP corrects a drifting machine or a user changes the timezone by
-//! hand, and a backwards jump on a lock timer extends the budget rather than
-//! shortening it — the failure lands on the insecure side. `Instant` cannot go
-//! backwards, which is the only property this measurement needs.
+//! **Two clocks, and the larger step counts.** `Instant` never goes backwards,
+//! but on macOS it stands still while the computer sleeps: a laptop closed for
+//! the night woke up with the budget unspent. `SystemTime` counts the sleep,
+//! but it jumps when NTP or the user corrects it. So idle time is summed step
+//! by step (the watchdog looks every minute), each step taking whichever clock
+//! moved further. A clock set back adds nothing by itself and the monotonic
+//! clock carries on; it never gives time back. A clock set forward can lock
+//! early, which is the safe side.
 
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// A monotonic millisecond source. One method, so injecting it is cheap.
+/// The two millisecond sources, together so injecting them is cheap.
 ///
 /// `Send + Sync` because the timer lives inside Tauri-managed state, which is
 /// shared across the command threads and the watchdog task.
 pub trait Clock: Send + Sync {
     /// Milliseconds since some fixed origin. Must never decrease.
     fn now_ms(&self) -> u64;
+    /// Wall-clock milliseconds: counts sleep, may jump either way.
+    fn wall_ms(&self) -> u64;
 }
 
-/// Production clock: `Instant` deltas from process start.
-pub struct MonotonicClock {
+/// Production clock: `Instant` deltas from process start, and `SystemTime`.
+pub struct SystemClock {
     origin: Instant,
 }
 
-impl MonotonicClock {
+impl SystemClock {
     pub fn new() -> Self {
         Self {
             origin: Instant::now(),
@@ -43,24 +48,36 @@ impl MonotonicClock {
     }
 }
 
-impl Default for MonotonicClock {
+impl Default for SystemClock {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl Clock for MonotonicClock {
+impl Clock for SystemClock {
     fn now_ms(&self) -> u64 {
         // Saturates rather than wraps; a u64 of milliseconds is ~584 million
         // years, so the cast is a formality either way.
         self.origin.elapsed().as_millis().min(u64::MAX as u128) as u64
     }
+
+    fn wall_ms(&self) -> u64 {
+        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+    }
+}
+
+/// Idle time since the last use, summed up to the last look at the clocks.
+#[derive(Clone, Copy)]
+struct Idle {
+    ms: u64,
+    mono: u64,
+    wall: u64,
 }
 
 /// Tracks when the vault was last used and whether the budget is spent.
 ///
 /// It deliberately knows nothing about sessions, credentials or Tauri: it holds
-/// one timestamp and one duration. The decision of what counts as a "use", and
+/// one idle time and one budget. The decision of what counts as a "use", and
 /// what happens when the budget is spent, belongs to `VaultManager`.
 pub struct IdleTimer {
     /// Settable from the UI (Settings → exchange keys → auto-lock), so it sits
@@ -72,7 +89,7 @@ pub struct IdleTimer {
     /// unlocked. Distinguishing that from "used at time 0" matters: a locked
     /// vault with a stale stamp would read as permanently expired, and the
     /// watchdog would spend every tick re-locking an already locked vault.
-    last_use_ms: Mutex<Option<u64>>,
+    idle: Mutex<Option<Idle>>,
 }
 
 impl IdleTimer {
@@ -80,26 +97,26 @@ impl IdleTimer {
         Self {
             budget: Mutex::new(budget),
             clock,
-            last_use_ms: Mutex::new(None),
+            idle: Mutex::new(None),
         }
     }
 
-    /// The configured timer: budget from the environment, monotonic clock.
+    /// The configured timer: budget from the environment, system clocks.
     pub fn from_config() -> Self {
         Self::new(
             Duration::from_secs(crate::app::endpoints::vault_idle_minutes() * 60),
-            Box::new(MonotonicClock::new()),
+            Box::new(SystemClock::new()),
         )
     }
 
     /// Records a use. Resets the budget from now.
     pub fn touch(&self) {
-        *self.last_use_ms.lock().expect("idle mutex") = Some(self.clock.now_ms());
+        *self.idle.lock().expect("idle mutex") = Some(Idle { ms: 0, mono: self.clock.now_ms(), wall: self.clock.wall_ms() });
     }
 
     /// Forgets the last use — the vault is locked, there is nothing to expire.
     pub fn clear(&self) {
-        *self.last_use_ms.lock().expect("idle mutex") = None;
+        *self.idle.lock().expect("idle mutex") = None;
     }
 
     /// True when the budget has been spent since the last recorded use.
@@ -108,20 +125,15 @@ impl IdleTimer {
     /// "expired" — it is already in the state expiry would produce.
     pub fn expired(&self) -> bool {
         let budget = self.budget();
-        if budget.is_zero() {
-            return false;
-        }
-        let guard = self.last_use_ms.lock().expect("idle mutex");
-        match *guard {
-            // `saturating_sub` rather than a bare subtraction: `Clock` promises
-            // monotonicity, and a broken implementation should read as "not yet
-            // expired on this tick", not panic in a release build and silently
-            // underflow in a debug one.
-            Some(last) => {
-                self.clock.now_ms().saturating_sub(last) >= budget.as_millis() as u64
-            }
-            None => false,
-        }
+        let mut guard = self.idle.lock().expect("idle mutex");
+        let Some(idle) = guard.as_mut() else { return false };
+        // Summed even while the budget is "never": a time chosen later counts
+        // from the last use.
+        let (mono, wall) = (self.clock.now_ms(), self.clock.wall_ms());
+        // Saturating: a clock behind its last reading adds nothing.
+        idle.ms = idle.ms.saturating_add(mono.saturating_sub(idle.mono).max(wall.saturating_sub(idle.wall)));
+        (idle.mono, idle.wall) = (mono, wall);
+        !budget.is_zero() && idle.ms >= budget.as_millis() as u64
     }
 
     /// The budget in whole minutes, for the UI to state.
@@ -152,6 +164,8 @@ impl IdleTimer {
 #[derive(Clone, Default)]
 pub(crate) struct TestClock {
     ms: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// Wall-clock offset from `ms`: grows in sleep, moves when it is set.
+    shift: std::sync::Arc<std::sync::atomic::AtomicI64>,
 }
 
 #[cfg(test)]
@@ -159,12 +173,22 @@ impl TestClock {
     pub(crate) fn advance(&self, ms: u64) {
         self.ms.fetch_add(ms, std::sync::atomic::Ordering::Relaxed);
     }
+
+    /// The wall clock alone moves: macOS sleep, or the clock was set.
+    pub(crate) fn shift_wall(&self, ms: i64) {
+        self.shift.fetch_add(ms, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 #[cfg(test)]
 impl Clock for TestClock {
     fn now_ms(&self) -> u64 {
         self.ms.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn wall_ms(&self) -> u64 {
+        const EPOCH: u64 = 1_790_000_000_000;
+        (EPOCH + self.now_ms()).saturating_add_signed(self.shift.load(std::sync::atomic::Ordering::Relaxed))
     }
 }
 
@@ -213,6 +237,35 @@ mod tests {
         clock.advance(900);
         assert!(!t.expired());
         clock.advance(100);
+        assert!(t.expired());
+    }
+
+    #[test]
+    fn sleep_the_monotonic_clock_missed_counts() {
+        let (t, clock) = timer(30 * 60_000);
+        t.touch();
+        clock.advance(60_000);
+        assert!(!t.expired());
+        clock.shift_wall(8 * 3_600_000);
+        assert!(t.expired(), "a night asleep spends the budget");
+    }
+
+    #[test]
+    fn a_clock_set_back_neither_locks_nor_buys_time() {
+        let (t, clock) = timer(10_000);
+        t.touch();
+        clock.advance(4_000);
+        clock.shift_wall(-5 * 3_600_000);
+        assert!(!t.expired(), "not locked by the correction");
+        clock.advance(5_999);
+        assert!(!t.expired());
+        clock.advance(1);
+        assert!(t.expired(), "the budget did not grow either");
+        // Sleep after the correction still counts in full.
+        t.touch();
+        clock.shift_wall(-3_600_000);
+        assert!(!t.expired());
+        clock.shift_wall(10_000);
         assert!(t.expired());
     }
 

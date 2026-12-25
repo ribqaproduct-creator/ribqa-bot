@@ -422,6 +422,7 @@ pub fn is_bot_failure(reason: &str) -> bool {
             "untrackedExchangePosition"
                 | "storeWriteFailed"
                 | "storeReadFailed"
+                | "enginePassFailed"
                 | "restoreRowUnreadable"
                 | "restoreLiveBlocked"
                 | "restoreConfigInvalid"

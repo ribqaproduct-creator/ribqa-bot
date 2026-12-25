@@ -1,4 +1,4 @@
-import type { BotConfig, BotDeskStatus, BotKind, LiveTerms, OpenPosition, TradeMode } from "@/lib/ipc/bot/bot";
+import type { BotConfig, BotDeskStatus, BotKind, OpenPosition, TradeMode } from "@/lib/ipc/bot/bot";
 import { ALL_KINDS, botMode, kindRunning } from "@/lib/ipc/bot/bot";
 import type { StrategyBotView, StrategyConfig, StrategyLiveView } from "@/lib/ipc/strategy/strategy";
 import { isActive } from "@/lib/ipc/strategy/strategy";
@@ -160,7 +160,7 @@ export function liveBots(s: BotDeskStatus, views: StrategyLiveView[], bots: Stra
     .filter((v) => v.enabled)
     .map((v) => {
       const bot = bots?.find((b) => b.id === v.botId);
-      return { id: v.botId, name: bot?.name ?? v.botId, running: !!bot && isActive(bot), needsArm: v.armed !== true };
+      return { id: v.botId, name: bot?.name ?? v.label?.name ?? v.botId, running: !!bot && isActive(bot), needsArm: v.armed !== true };
     });
   return [...signal, ...strategy].sort((a, b) => Number(b.running) - Number(a.running));
 }
@@ -168,9 +168,4 @@ export function liveBots(s: BotDeskStatus, views: StrategyLiveView[], bots: Stra
 /** The header's count: Live bots taking new entries or cycles now. */
 export function liveRunningCount(lines: LiveBotLine[]): number {
   return lines.filter((l) => l.running).length;
-}
-
-/** The margin a confirmation sends back (Rust re-checks it, `liveTermsChanged`). */
-export function confirmedMargin(terms: LiveTerms): number {
-  return terms.marginAtRiskUsdt;
 }

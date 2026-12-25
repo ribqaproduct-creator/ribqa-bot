@@ -6,6 +6,7 @@ import { commitPendingDeletes } from "@/lib/softDelete";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import {
   appHideToTray,
+  appPromptShown,
   appQuit,
   appTrayLabels,
   onCloseToTray,
@@ -40,11 +41,16 @@ export function QuitGuard() {
 
   useEffect(() => {
     let alive = true;
-    const close = onCloseToTray(() => alive && setNotice(true));
+    const close = onCloseToTray(() => {
+      if (!alive) return;
+      setNotice(true);
+      void appPromptShown("close").catch(() => undefined);
+    });
     const ask = onQuitRequested((s) => {
       if (!alive) return;
       setNotice(false);
       setQuit(s);
+      void appPromptShown("quit").catch(() => undefined);
     });
     return () => {
       alive = false;

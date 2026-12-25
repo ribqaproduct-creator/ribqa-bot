@@ -63,6 +63,12 @@ describe("strategyErrorText", () => {
   });
 });
 
+it("names the leverage asked for and the highest that works", () => {
+  const text = strategyErrorText(i18n.t.bind(i18n), "liveStopPastLiquidation|10x|8x");
+  expect(text).toContain("At 10x");
+  expect(text).toContain("8x or less");
+});
+
 describe("cycleNetQuote", () => {
   // Stored % x today's budget would misread a +20 USDT cycle after a budget change.
   it("is the row's own net money, whatever the budget is now", () => {

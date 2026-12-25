@@ -11,6 +11,7 @@ import {
   membershipStatus,
   type MembershipView,
 } from "@/lib/ipc/membership/membership";
+import { clearAllDrafts } from "@/lib/formDraft";
 import { errorMessage } from "@/lib/ipc/bridge";
 
 /** How often the signed-in state is re-read from the Rust core (no network call). */
@@ -157,6 +158,7 @@ export function useMembership(): MembershipController {
     setBusy(true);
     try {
       setView(await membershipLogout());
+      clearAllDrafts();
       setError(null);
     } finally {
       turn.current += 1;

@@ -1,6 +1,6 @@
 //! Entry planning on the desktop's managers: a request through the gates
-//! (cheap, pure) → fill model (live price) → network prechecks. New trade
-//! and the TradingView / Pine entries plan here (`prepare_entry`).
+//! (cheap, pure) → fill model (live price) → network prechecks. The
+//! TradingView and Pine entries plan here (`prepare_entry`).
 //!
 //! The signal bots' automatic open phase, which ran every buffered signal
 //! through this for each running bot, was removed in 0.3.24 with the

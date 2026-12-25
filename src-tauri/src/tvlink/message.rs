@@ -353,11 +353,6 @@ pub fn parse(body: &str) -> Result<Alert, Refused> {
     Ok(Alert { tp, sl, size_usdt, ..base })
 }
 
-/// Whether either level needs a reference price.
-pub fn needs_price(a: &Alert) -> bool {
-    matches!(a.tp, Some(Level::Pct(_))) || matches!(a.sl, Some(Level::Pct(_)))
-}
-
 /// What one alert does against what the TradingView bot holds on its
 /// symbol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -565,7 +560,7 @@ mod tests {
         assert_eq!(a.passphrase, Some(Secret("pw".into())));
         assert!(!format!("{a:?}").contains("\"pw\""), "the passphrase never prints");
         assert_eq!(plan(&a, None), Ok(Plan::Open(Direction::Long)));
-        assert!(!needs_price(&a) && a.market_position.is_none());
+        assert!(a.market_position.is_none());
     }
 
     #[test]
@@ -574,7 +569,6 @@ mod tests {
         assert_eq!(long.bot, BotKind::Spot);
         assert_eq!(long.size_usdt, Some(50.0));
         assert_eq!(long.action, Action::Buy);
-        assert!(needs_price(&long));
         let (tp, sl) = resolve_levels(Direction::Long, 100.0, long.tp.unwrap(), long.sl.unwrap());
         assert!((tp - 103.0).abs() < 1e-9 && (sl - 98.5).abs() < 1e-9, "{tp} {sl}");
         let short = alert(r#"{"action":"sell","symbol":"BTCUSDT","tp_pct":"3","sl_pct":1.5}"#);

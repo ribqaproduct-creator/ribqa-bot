@@ -150,11 +150,11 @@ describe("ModePicker", () => {
     expect(el.textContent).toContain("no bot can start");
   });
 
-  it("shows no list for a screen that is Paper only", async () => {
-    const el = await mount("paper", [{ key: "liveMode.blockers.tradeSignalsRetired" }]);
+  it("shows no list when only the statement applies", async () => {
+    const el = await mount("paper", [{ key: "liveMode.blockers.tradingBlocked" }]);
     expect(el.querySelector("ul")).toBeNull();
     expect(el.textContent).not.toContain("Only Live needs these");
-    expect(el.textContent).toContain("New trade is Paper only");
+    expect(el.textContent).toContain("no bot can start");
   });
 
   it("offers Live when nothing blocks it; choosing it is the user's click", async () => {

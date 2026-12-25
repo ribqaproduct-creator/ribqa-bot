@@ -1,4 +1,4 @@
-//! "New trade": refusals, the synthetic signal through the manual entry
+//! A user's entry: level refusals, the synthetic signal through the manual entry
 //! pipeline, the managed paper position closed by its take-profit and its
 //! stop, and the manual record.
 
@@ -10,9 +10,9 @@ use super::precheck::{judge_still_open, PrecheckContext};
 use super::record::trade_record;
 use super::test_fixtures::{cfg, position, signal};
 use super::user_trade::{
-    is_user_trade_id, level_refusal, mark_user_position, new_id, normalize_symbol, preview_of, refusal, rfc3339_utc,
-    round_trip_fee, synthetic_signal, trade_config, TradeRequest, BOT_KIND, ID_PREFIX, LEVELS_INVALID, SIZE_INVALID,
-    STOP_INSIDE_FEES, STOP_WRONG_SIDE, SYMBOL_INVALID, TARGET_INSIDE_FEES, TARGET_WRONG_SIDE,
+    is_user_trade_id, level_refusal, mark_user_position, new_id, normalize_symbol, rfc3339_utc,
+    round_trip_fee, synthetic_signal, trade_config, TradeRequest, ID_PREFIX, STOP_INSIDE_FEES, STOP_WRONG_SIDE,
+    SYMBOL_INVALID, TARGET_INSIDE_FEES, TARGET_WRONG_SIDE,
 };
 use crate::bot::model::{BotConfig, BotKind, OpenPosition, SizingMode, TakeProfitTarget};
 use crate::bot::BotManager;
@@ -30,8 +30,6 @@ fn req(direction: Direction, tp: f64, sl: f64) -> TradeRequest {
         take_profit: tp,
         stop_loss: sl,
         mode: Default::default(),
-        confirmation: None,
-        confirmed_margin_usdt: None,
     }
 }
 
@@ -39,7 +37,7 @@ fn req(direction: Direction, tp: f64, sl: f64) -> TradeRequest {
 /// it after the network: synthetic signal → pre-price gate → manual plan →
 /// exchange minimum → finish → manual flag.
 fn open_at(c: &BotConfig, r: &TradeRequest, price: f64) -> OpenPosition {
-    let symbol = refusal(Some(c), false, r, false).expect("no refusal");
+    let symbol = normalize_symbol(&r.symbol).expect("a symbol");
     level_refusal(r.direction, price, r.take_profit, r.stop_loss, round_trip_fee(r.kind)).expect("levels");
     let tcfg = trade_config(c, r, c.leverage);
     let sig = synthetic_signal(r, &symbol, price, NOW, new_id(NOW, 7));
@@ -67,44 +65,15 @@ fn open_at(c: &BotConfig, r: &TradeRequest, price: f64) -> OpenPosition {
 }
 
 #[test]
-fn refusals_come_in_order_with_their_codes() {
-    let c = cfg();
-    let r = req(Direction::Long, 110.0, 95.0);
-    assert_eq!(refusal(None, false, &r, false), Err("botNotConfigured".into()));
-    let mut live = c.clone();
-    live.live = true;
-    // Real money first, before anything else.
-    assert_eq!(refusal(Some(&live), true, &r, true), Err("manualTakePaperOnly".into()));
-    assert_eq!(refusal(Some(&c), true, &r, false), Err("botDailyLossTripped".into()));
-    let mut bad = c.clone();
-    bad.max_positions = 0;
-    assert!(refusal(Some(&bad), false, &r, false).is_err(), "an invalid saved config");
-    let pump = TradeRequest { kind: BotKind::Pump, ..r.clone() };
-    assert_eq!(refusal(Some(&c), false, &pump, false), Err(BOT_KIND.into()));
-    let spot_short = TradeRequest { kind: BotKind::Spot, ..req(Direction::Short, 90.0, 105.0) };
-    assert_eq!(refusal(Some(&c), false, &spot_short, false), Err("spotLongOnly".into()));
+fn only_a_usdt_pair_in_letters_and_digits_is_a_symbol() {
     for s in ["", "SOL", "SOLBTC", "SOL-USDT", "USDT"] {
-        let x = TradeRequest { symbol: s.into(), ..r.clone() };
-        assert_eq!(refusal(Some(&c), false, &x, false), Err(SYMBOL_INVALID.into()), "{s:?}");
+        assert_eq!(normalize_symbol(s), Err(SYMBOL_INVALID.into()), "{s:?}");
     }
-    for (tp, sl) in [(0.0, 95.0), (110.0, -1.0), (f64::NAN, 95.0), (110.0, f64::INFINITY)] {
-        let x = req(Direction::Long, tp, sl);
-        assert_eq!(refusal(Some(&c), false, &x, false), Err(LEVELS_INVALID.into()));
-    }
-    let zero = TradeRequest { notional_usdt: Some(0.0), ..r.clone() };
-    assert_eq!(refusal(Some(&c), false, &zero, false), Err(SIZE_INVALID.into()));
-    assert_eq!(refusal(Some(&c), false, &r, true), Err("marketHeld".into()));
-    assert_eq!(refusal(Some(&c), false, &r, false), Ok("SOLUSDT".into()));
     assert_eq!(normalize_symbol(" ethusdt "), Ok("ETHUSDT".into()));
 }
 
 #[test]
 fn below_the_exchange_minimum_is_refused_with_the_skip_code() {
-    let c = cfg();
-    let tiny = TradeRequest { notional_usdt: Some(4.99), ..req(Direction::Long, 110.0, 95.0) };
-    assert_eq!(refusal(Some(&c), false, &tiny, false), Err("belowExchangeMinimum|4.99".into()));
-    let five = TradeRequest { notional_usdt: Some(5.0), ..tiny.clone() };
-    assert!(refusal(Some(&c), false, &five, false).is_ok());
     // The bot's own sizing below the minimum: the shared gate refuses it.
     let mut small = cfg();
     small.capital = 2.0;
@@ -142,15 +111,13 @@ fn a_stop_or_target_inside_the_fees_is_refused() {
 }
 
 #[test]
-fn a_busy_symbol_is_refused() {
+fn a_busy_symbol_is_seen() {
     let m = BotManager::new();
     let mut pos = position(&signal("long", 100.0, 106.0, 90.0), None);
     pos.symbol = "SOLUSDT".into();
     assert!(m.add_position_if_free(pos));
     let r = req(Direction::Long, 110.0, 95.0);
-    let held = m.holds_symbol(r.kind, r.symbol.trim());
-    assert!(held, "the Futures bot holds SOLUSDT (any case)");
-    assert_eq!(refusal(Some(&cfg()), false, &r, held), Err("marketHeld".into()));
+    assert!(m.holds_symbol(r.kind, r.symbol.trim()), "the Futures bot holds SOLUSDT (any case)");
     assert!(!m.holds_symbol(BotKind::Spot, "solusdt"), "one position per symbol per bot");
 }
 
@@ -257,44 +224,4 @@ fn the_position_is_managed_and_closed_by_the_stop() {
     assert_eq!(exit.reason, "sl");
     let rec = trade_record(&p, exit.price, exit.reason, NOW + 20_000);
     assert!(rec.manual && rec.pnl_quote < 0.0);
-}
-
-#[test]
-fn the_preview_shows_risk_reward_liquidation_and_fees() {
-    let mut c = cfg();
-    c.leverage = 5;
-    // 500 USDT at 5x: margin 100; stop 5% away loses 25 + fees 0.5.
-    let r = TradeRequest { notional_usdt: Some(500.0), ..req(Direction::Long, 110.0, 95.0) };
-    let pos = open_at(&c, &r, 100.0);
-    let p = preview_of(&pos, c.capital);
-    assert_eq!((p.entry, p.take_profit, p.stop_loss), (100.0, 110.0, 95.0));
-    assert!((p.qty - 5.0).abs() < 1e-9);
-    assert!((p.fees_usdt - 0.5).abs() < 1e-9, "{}", p.fees_usdt);
-    assert!((p.loss_at_stop_usdt + 25.5).abs() < 1e-9, "{}", p.loss_at_stop_usdt);
-    assert!((p.gain_at_target_usdt - 49.5).abs() < 1e-9, "{}", p.gain_at_target_usdt);
-    assert!((p.risk_pct_of_capital - 25.5).abs() < 1e-9, "of the bot's 100 USDT");
-    assert!((p.reward_risk - 2.0).abs() < 1e-12);
-    assert_eq!(p.leverage, 5);
-    let liq = p.liquidation_price.expect("a 5x long can be liquidated");
-    assert!(liq < 95.0 && liq > 75.0, "{liq}");
-    // Spot: no liquidation, 1x.
-    let mut s = cfg();
-    s.kind = BotKind::Spot;
-    let spot = open_at(&s, &TradeRequest { kind: BotKind::Spot, ..req(Direction::Long, 110.0, 95.0) }, 100.0);
-    let sp = preview_of(&spot, s.capital);
-    assert_eq!((sp.liquidation_price, sp.leverage), (None, 1));
-}
-
-#[test]
-fn the_request_reads_the_forms_json() {
-    let r: TradeRequest = serde_json::from_value(serde_json::json!({
-        "kind": "futures", "symbol": "ETHUSDT", "direction": "short",
-        "takeProfit": 2900.0, "stopLoss": 3100.0
-    }))
-    .unwrap();
-    assert_eq!((r.direction, r.notional_usdt), (Direction::Short, None));
-    let body = serde_json::to_value(preview_of(&open_at(&cfg(), &req(Direction::Long, 110.0, 95.0), 100.0), 100.0)).unwrap();
-    for key in ["riskPctOfCapital", "liquidationPrice", "rewardRisk", "feesUsdt", "lossAtStopUsdt", "qty"] {
-        assert!(body.get(key).is_some(), "{key}");
-    }
 }

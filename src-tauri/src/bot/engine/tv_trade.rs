@@ -1,5 +1,5 @@
 //! The TradingView bot's entry (`BotKind::Tradingview`): one alert, one
-//! position, through the New trade plan (`user_trade::plan_in`, the shared
+//! position, through the shared plan (`user_trade::plan`, the shared
 //! entry pipeline in `EntryMode::Manual`) and, on a Live bot, the signal
 //! bots' real entry (`live::open_live_with`: market order, exchange stop and
 //! take-profit, the pilot cap).

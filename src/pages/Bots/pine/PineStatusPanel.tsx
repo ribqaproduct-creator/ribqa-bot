@@ -5,6 +5,7 @@ import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { Icon } from "@/app/AppShell/icons";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatTableTime, formatUsdt, NO_VALUE } from "@/lib/format";
+import { useAction } from "@/lib/useAction";
 import { openHelpLink } from "@/lib/ipc/app/about";
 import type { BotConfig } from "@/lib/ipc/bot/bot";
 import type { PineStatus, PineSymbolStatus } from "@/lib/ipc/pine/pine";
@@ -69,6 +70,7 @@ export function PineStatusPanel({ cfg, status, running, pilotLeft, marginUsed, u
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const exists = (k: string) => i18n.exists(k);
   const k = (x: string) => `botsPine.${x}`;
+  const chart = useAction();
   const live = cfg?.mode === "live";
   const halted = status?.halted ?? null;
 
@@ -106,11 +108,12 @@ export function PineStatusPanel({ cfg, status, running, pilotLeft, marginUsed, u
         ) : null}
         <FactList rows={rows} />
         <p className="ae-newbot__links">
-          <Button size="sm" variant="secondary" onClick={() => void openHelpLink("chart").catch(() => undefined)}>
+          <Button size="sm" variant="secondary" onClick={() => chart.run(() => openHelpLink("chart"), t("states.linkFailed"))}>
             {t(k("openChart"))}
             <Icon name="external" size={12} />
           </Button>
         </p>
+        {chart.error}
         <p className="ae-subtle">{t(k("openChartNote"), { symbol: cfg?.pine?.symbols[0] ?? "BTCUSDT", timeframe: cfg?.pine?.timeframe ?? "1h" })}</p>
       </Panel>
       {status && status.symbols.length > 0 ? (

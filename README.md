@@ -128,7 +128,7 @@ Every alert is checked before it can trade, and each refusal is logged with its 
 - Your limits: budget, maximum size per alert, entries per day, open positions and the symbol list.
 - The price guard refuses an alert when the live price has moved more than 0.5% (the default) from the alert's `price`.
 
-A Paper TradingView bot simulates. A Live one sends real orders on Binance USD-M futures under the same rules as every Live bot: the typed `LIVE`, the per-session arm, a verified trade-only key and the pilot caps. Spot alerts always stay on paper.
+A Paper TradingView bot simulates. A Live one sends real orders on Binance USD-M futures under the same rules as every Live bot: the typed `LIVE`, the per-session arm, a verified trade-only key and the pilot caps. Alerts are futures only: a spot alert opens nothing.
 
 ### Pine bot
 
@@ -185,7 +185,7 @@ Every closed trade and what it adds up to: net P&L, win rate (exits at the targe
 | Greedy | 20x | 20 | −15% | 80% |
 
 - **At risk now**: what every open position would book if its current stop filled (the entry once the breakeven move has armed), the room left before the daily stop and the DCA/Grid breaker, and each open position with its stop, its distance and what it would book there.
-- A **daily stop** on realized losses covers TradingView, Pine and New trade positions and can close them; those bots cannot be started again until the next UTC day. DCA and Grid have their own budget cap and breaker.
+- A **daily stop** on realized losses covers TradingView and Pine positions and can close them; those bots cannot be started again until the next UTC day. DCA and Grid have their own budget cap and breaker.
 - A **portfolio breaker** closes the DCA and Grid bots inside it when their combined loss reaches 15% of their budgets.
 - The **BTC regime** read is shown live and gates entries.
 - The **LIVE readiness** list checks everything a Live bot depends on (key, venue, account, clock, kill switch, membership) before real money.
@@ -234,12 +234,11 @@ One build for everyone. Every bot is **Paper** or **Live**, chosen when it is ma
 |---|---|---|
 | Signal bots (retired) | Open positions are managed and can be closed | Open positions are managed under their exchange stop and can be closed; no new entry |
 | DCA and Grid bots (futures) | Simulation | The simulation decides; the difference is mirrored as real market orders under one exchange stop |
-| New trade (on a saved Futures or Spot bot) | Simulation | Paper only since 0.3.24 |
-| TradingView alerts | Simulation | Real orders, Binance USD-M futures (spot alerts stay paper) |
+| TradingView alerts | Simulation | Real orders, Binance USD-M futures |
 | Pine bot | Simulation | Real orders, Binance USD-M futures, with the bot's own stop |
 | Manual close on the exchange tab | Real reduce-only orders | Real reduce-only orders |
 
-Real automated orders need all of these at once: a Live bot (chosen with the typed `LIVE` and the money at risk shown: margin, leverage cap, pilot), its per-session arm (the typed `LIVE` again after every restart; a Live bot comes back stopped), a Futures bot on a venue whose order path passed its test-network run (Binance), and a verified trade-only key in an unlocked vault. Pilot caps, the daily stop, the risk level's leverage cap and the kill switch apply to every Live bot. A DCA or Grid bot's first 3 Live cycles are a pilot, sized to about 100 USDT of position or to the exchange's smallest order if that is larger. Every 60 seconds the app reads each Live stop back from the exchange and places it again if it has disappeared; if that fails, it closes the position and tells you. **Stop new entries on all Live bots** in the top bar disarms every Live bot: nothing new opens, nothing is closed, and the stops on the exchange stay. A real position row on a Paper bot is held out of the book, so a line in a file cannot send an order. Paper and real results are never mixed.
+Real automated orders need all of these at once: a Live bot (chosen with the typed `LIVE` and the money at risk shown: margin, leverage cap, pilot), its per-session arm (the typed `LIVE` again after every restart; a Live bot comes back stopped), a Futures bot on a venue whose order path passed its test-network run (Binance), and a verified trade-only key in an unlocked vault. Pilot caps, the daily stop, the risk level's leverage cap and the kill switch apply to every Live bot. A DCA or Grid bot's first 3 Live cycles are a pilot, sized to about 100 USDT of position or to the exchange's smallest order if that is larger. Every 60 seconds the app reads each Live stop back from the exchange and places it again if it has disappeared; if that fails, it closes the position and tells you. A few minutes after a Live cycle closes, its fees and funding are read from Binance; until then the figure is marked as an estimate. **Stop new entries on all Live bots** in the top bar disarms every Live bot: nothing new opens, nothing is closed, and the stops on the exchange stay. A real position row on a Paper bot is held out of the book, so a line in a file cannot send an order. Paper and real results are never mixed.
 
 The manual **Close position** and **Close all** on the exchange tab are the exception in every build: they send real reduce-only market orders on any of the seven venues with an order path in the release build so you can flatten an account the desk is watching. They cannot open a position or move funds, and they sit behind a typed confirmation.
 

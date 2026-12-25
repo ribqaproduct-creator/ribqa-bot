@@ -24,6 +24,32 @@ pub fn commission_query(start_ms: u64, end_ms: u64, ts: u64) -> String {
     format!("incomeType=COMMISSION&startTime={start_ms}&endTime={end_ms}&limit={INCOME_PAGE}&timestamp={ts}")
 }
 
+/// Funding rows of `symbol` in [start, end].
+pub fn funding_query(symbol: &str, start_ms: u64, end_ms: u64, ts: u64) -> String {
+    format!("symbol={symbol}&incomeType=FUNDING_FEE&startTime={start_ms}&endTime={end_ms}&limit={INCOME_PAGE}&timestamp={ts}")
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawFunding {
+    income_type: String,
+    income: String,
+    asset: String,
+}
+
+/// The funding received (positive) or paid (negative) in USDT. None when the
+/// body is not an income list, a row is not USDT funding, or the page is full
+/// (the rest would be missing).
+pub fn parse_funding_usdt(body: &str) -> Option<f64> {
+    let raw: Vec<RawFunding> = serde_json::from_str(body).ok()?;
+    if raw.len() >= INCOME_PAGE {
+        return None;
+    }
+    raw.iter()
+        .map(|r| (r.income_type == "FUNDING_FEE" && r.asset == "USDT").then(|| r.income.parse::<f64>().ok()).flatten())
+        .sum()
+}
+
 /// The one trade `trade_id` of `symbol` (userTrades from that id, one row).
 pub fn trade_by_id_query(symbol: &str, trade_id: i64, ts: u64) -> String {
     format!("symbol={symbol}&fromId={trade_id}&limit=1&timestamp={ts}")
@@ -176,6 +202,17 @@ mod tests {
         );
         assert_eq!(trade_by_id_query("XUSDT", 77, TS), "symbol=XUSDT&fromId=77&limit=1&timestamp=1792000000000");
         assert_eq!(order_by_id_query("XUSDT", 9, TS), "symbol=XUSDT&orderId=9&timestamp=1792000000000");
+    }
+
+    #[test]
+    fn funding_sums_what_was_paid_and_received() {
+        let row = |v: &str, a: &str| format!(r#"{{"symbol":"BTCUSDT","incomeType":"FUNDING_FEE","income":"{v}","asset":"{a}","info":"FUNDING_FEE","time":1,"tranId":1,"tradeId":""}}"#);
+        let sum = parse_funding_usdt(&format!("[{},{}]", row("-0.37500000", "USDT"), row("0.1", "USDT"))).unwrap();
+        assert!((sum + 0.275).abs() < 1e-9);
+        assert_eq!(parse_funding_usdt("[]"), Some(0.0));
+        assert_eq!(parse_funding_usdt(&format!("[{}]", row("0.1", "BNFCR"))), None);
+        assert_eq!(parse_funding_usdt(r#"{"code":-1121,"msg":"x"}"#), None);
+        assert!(funding_query("BTCUSDT", 1, 2, 3).starts_with("symbol=BTCUSDT&incomeType=FUNDING_FEE&startTime=1&endTime=2&"));
     }
 
     #[test]

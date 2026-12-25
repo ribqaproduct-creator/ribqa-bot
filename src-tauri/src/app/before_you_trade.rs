@@ -40,7 +40,7 @@ const DEFAULT_TTL_MS: u64 = 300_000;
 const CACHE_FILE: &str = "before-you-trade.json";
 
 /// The app's locales (src/i18n/locales). Only these are ever sent as `lang`.
-pub const LOCALES: [&str; 8] = ["en", "es", "hi", "id", "pt-BR", "ru", "tr", "vi"];
+pub const LOCALES: [&str; 9] = ["de", "en", "es", "hi", "id", "pt-BR", "ru", "tr", "vi"];
 
 /// The `lang` to send for a UI language: one of LOCALES (any case; a region
 /// suffix such as "tr-TR" falls back to its base when that is a locale), else
@@ -307,7 +307,8 @@ mod tests {
         assert_eq!(url_on("https://ribqa.com", Some("pt-br")), "https://ribqa.com/api/public/edge/before-you-trade?lang=pt-BR");
         assert_eq!(url_on("https://ribqa.com", Some("tr-TR")), "https://ribqa.com/api/public/edge/before-you-trade?lang=tr");
         assert_eq!(url_on("https://ribqa.com", Some("en-US")), "https://ribqa.com/api/public/edge/before-you-trade?lang=en");
-        for junk in ["de", "", "  ", "tr&x=1", "../x", "pt"] {
+        assert_eq!(url_on("https://ribqa.com", Some("de-AT")), "https://ribqa.com/api/public/edge/before-you-trade?lang=de");
+        for junk in ["fr", "", "  ", "tr&x=1", "../x", "pt"] {
             assert_eq!(url_on("https://ribqa.com", Some(junk)), "https://ribqa.com/api/public/edge/before-you-trade", "{junk:?}");
         }
         assert_eq!(normalize_lang(Some("PT-BR")), Some("pt-BR"));

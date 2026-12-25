@@ -22,7 +22,8 @@
 .ae-stage {
   flex: 1 1 auto;
   display: grid;
-  place-items: start center;
+  /* Centred while it fits; `safe` keeps the top reachable when it does not. */
+  place-items: safe center center;
   padding: var(--space-7) var(--space-6);
   overflow-y: auto;
 }

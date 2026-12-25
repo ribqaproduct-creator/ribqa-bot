@@ -241,7 +241,6 @@ export interface Presets {
     bot_count?: number;
     refused_count?: number;
   };
-  similar_days: Leaf & { templates: [] };
 }
 
 export interface ImpactHorizon {
@@ -398,9 +397,13 @@ export function beforeYouTrade(refresh = false, lang?: string): Promise<BeforeYo
   );
 }
 
-/** Opens one of the payload's own source links (Rust refuses any other URL). */
-export function openSourceLink(url: string): Promise<void> {
-  if (inTauri()) return invoke<void>("byt_open_link", { url });
+/**
+ * Opens one of the payload's own source links (Rust refuses any other URL).
+ * `lang` names the copy the link was shown from: after a restart Rust finds
+ * a translated copy's links on disk only by it.
+ */
+export function openSourceLink(url: string, lang?: string): Promise<void> {
+  if (inTauri()) return invoke<void>("byt_open_link", { url, lang: lang ?? null });
   return devMock(
     async () => null,
     async () => {

@@ -17,7 +17,12 @@
 //! - the word after "passphrase", "password", "secret", "api key", "şifre",
 //!   "parola", "api anahtarı" and the like: after `:` or `=` any value of 4+
 //!   characters, otherwise a value of 6+ characters with a digit, a symbol or
-//!   mixed case (so "the passphrase is required" stays as written).
+//!   mixed case (so "the passphrase is required" stays as written). After a
+//!   passphrase label also a long all-lowercase word that is no ordinary word
+//!   ("my passphrase is" + eight letters or more).
+//!
+//! "Report a problem" refuses a text this changes (`app::report`), so an
+//! ordinary sentence about keys must come out as it went in.
 //!
 //! Nothing here logs; the unmasked text is never written anywhere.
 
@@ -160,6 +165,47 @@ const WEAK_LEADS: [&str; 6] = ["api", "secret", "private", "gizli", "özel", "oz
 /// Words that may stand between the keyword and its value.
 const LINKS: [&str; 14] = ["is", "was", "are", "key", "anahtar", "anahtarı", "anahtarım", "şu", "şudur", "de", "da", "->", "=", ":"];
 
+/// The labels whose value a person makes up, so it can be a plain word. An
+/// exchange's own API key or secret never is.
+const PHRASE: [&str; 7] = ["passphrase", "password", "passwd", "secret", "şifre", "sifre", "parola"];
+/// Links that say "the value comes now".
+const EQUALS: [&str; 6] = ["is", "was", "şu", "şudur", "->", "="];
+const MIN_WORD_LINKED: usize = 8;
+const MIN_WORD_ALONE: usize = 12;
+const MIN_KEY_LETTERS: usize = 16;
+
+/// Words that follow a label in ordinary sentences and are never its value.
+const PLAIN: [&str; 54] = [
+    "accepted", "binance", "bitget", "bybit", "case-sensitive", "changed", "correct", "different", "disabled", "empty", "enabled", "error",
+    "expired", "failed", "field", "from", "have", "hidden", "incorrect", "invalid", "kucoin", "missing", "none", "null", "openrouter", "page",
+    "plaintext", "read-only", "refused", "rejected", "required", "saved", "screen", "some", "stored", "telegram", "that", "then", "there",
+    "this", "tradingview", "trade-only", "unknown", "valid", "when", "with", "withdrawal", "working", "works", "wrong", "gerekli", "geçersiz",
+    "yanlış", "hatalı",
+];
+/// Endings of ordinary words, for a word that is not marked as a value.
+const ENDINGS: [&str; 30] = [
+    "ed", "ing", "ly", "tion", "tions", "able", "ible", "ment", "ments", "ary", "ory", "ent", "ful", "ous", "ive", "ity", "less", "ness", "iyor",
+    "uyor", "medi", "madi", "ildi", "iert", "ieren", "stellen", "rado", "rada", "tado", "tada",
+];
+
+/// An ordinary word (or an error code such as `binanceKeyRejected|-2015`).
+fn ordinary(v: &str, endings: bool) -> bool {
+    let head = v.split('|').next().unwrap_or(v).to_lowercase();
+    if PLAIN.contains(&head.as_str()) {
+        return true;
+    }
+    let word = head.chars().all(|c| c.is_alphabetic() || c == '-');
+    endings && word && ENDINGS.iter().any(|e| head.ends_with(e))
+}
+
+/// A date, a price, a version: digits around separators, no secret.
+fn is_figure(v: &str) -> bool {
+    let v = v.trim_start_matches(['v', '$', '~', '-']);
+    v.starts_with(|c: char| c.is_ascii_digit())
+        && v.contains(['.', ',', ':', '/', '-', '%'])
+        && v.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | ':' | '/' | '-' | '%'))
+}
+
 const EDGE_PUNCT: &[char] = &['"', '\'', '`', '(', ')', '[', ']', '{', '}', '<', '>', ',', '.', ';', '!', '?', '“', '”', '‘', '’'];
 
 /// (start, end) byte spans of the whitespace-separated words.
@@ -193,18 +239,54 @@ fn trigger(word: &str, prev: Option<&str>) -> bool {
     weak && (explicit || led)
 }
 
-fn credential_like(v: &str, explicit: bool) -> bool {
-    if v.is_empty() {
+fn is_phrase_label(word: &str) -> bool {
+    let w = word.trim_matches(EDGE_PUNCT).to_lowercase();
+    PHRASE.iter().any(|k| w.starts_with(k))
+}
+
+/// What the text says about a possible value.
+#[derive(Clone, Copy, Default)]
+struct Context {
+    /// `:` or `=` stands before it.
+    explicit: bool,
+    /// Its label is a passphrase / password / secret, not an API key.
+    phrase: bool,
+    /// "is" and the like, or a quotation mark, stands before it.
+    linked: bool,
+    /// It ends its line or clause.
+    last: bool,
+}
+
+fn credential_like(v: &str, cx: Context) -> bool {
+    // "password dialog: ..." is a label of its own, not a value.
+    let v = v.trim_end_matches(':');
+    // A link's own token is caught by its run (`mask_runs`).
+    if v.is_empty() || v.starts_with("https://") || v.starts_with("http://") {
         return false;
     }
     let n = v.chars().count();
-    if explicit {
+    if ordinary(v, !(cx.explicit && cx.phrase)) {
+        return false;
+    }
+    if cx.explicit {
         return n >= 4;
     }
-    let digit = v.chars().any(|c| c.is_ascii_digit());
-    let symbol = v.chars().any(|c| !c.is_alphanumeric());
+    if is_figure(v) {
+        return false;
+    }
+    if v.chars().any(|c| c.is_ascii_digit()) {
+        return n >= 6;
+    }
+    // A plain or hyphenated word, a leading capital at most.
+    let mut rest = v.chars();
+    rest.next();
+    let word = v.chars().all(|c| c.is_ascii_alphabetic() || c == '-') && rest.all(|c| c.is_ascii_lowercase() || c == '-');
+    if word {
+        return cx.phrase && ((cx.linked && n >= MIN_WORD_LINKED) || (cx.last && n >= MIN_WORD_ALONE));
+    }
+    let symbol = v.chars().any(|c| !c.is_alphanumeric() && !matches!(c, '\'' | '’' | '-') && (c != '/' || cx.linked));
     let mixed = v.chars().any(char::is_uppercase) && v.chars().any(char::is_lowercase);
-    n >= 6 && (digit || symbol || mixed)
+    n >= if cx.phrase { 6 } else { MIN_KEY_LETTERS } && (symbol || mixed)
 }
 
 fn mask_after_keywords(text: &str) -> String {
@@ -221,7 +303,7 @@ fn mask_after_keywords(text: &str) -> String {
             let (head, value) = (&word[..sep], &word[sep + 1..]);
             if !value.is_empty() && trigger(&format!("{head}:"), prev) {
                 let v = value.trim_end_matches(EDGE_PUNCT);
-                if !text[s + sep + 1..].starts_with(MASK) && credential_like(v, true) {
+                if !text[s + sep + 1..].starts_with(MASK) && credential_like(v, Context { explicit: true, phrase: is_phrase_label(head), ..Context::default() }) {
                     cuts.push((s + sep + 1, s + sep + 1 + v.len()));
                 }
                 i += 1;
@@ -233,6 +315,9 @@ fn mask_after_keywords(text: &str) -> String {
             continue;
         }
         let mut explicit = word.ends_with(':') || word.ends_with('=');
+        // "secret key: ..." keeps the first word's kind; "api secret" is a secret.
+        let phrase = is_phrase_label(word);
+        let mut linked = false;
         let mut j = i + 1;
         let mut links = 0;
         while j < ws.len() && links < 3 {
@@ -240,6 +325,7 @@ fn mask_after_keywords(text: &str) -> String {
             let bare = w.trim_end_matches([':', '=']).to_lowercase();
             if LINKS.contains(&bare.as_str()) || LINKS.contains(&w) {
                 explicit |= w.ends_with(':') || w.ends_with('=');
+                linked |= EQUALS.contains(&bare.as_str()) || EQUALS.contains(&w);
                 j += 1;
                 links += 1;
             } else {
@@ -253,7 +339,10 @@ fn mask_after_keywords(text: &str) -> String {
             let v = raw.trim_matches(EDGE_PUNCT);
             // Already masked by an earlier pass (MASK has a space in it).
             let done = (vs..=vs + lead).any(|p| text.is_char_boundary(p) && text[p..].starts_with(MASK));
-            if !done && credential_like(v, explicit) {
+            let quoted = raw.starts_with(['"', '\'', '`', '“', '‘']);
+            let gap = ws.get(j + 1).map_or("\n", |next| &text[ve..next.0]);
+            let last = gap.contains('\n') || raw.ends_with(EDGE_PUNCT);
+            if !done && credential_like(v, Context { explicit, phrase, linked: linked || quoted, last }) {
                 cuts.push((vs + lead, vs + lead + v.len()));
                 i = j + 1;
                 continue;
@@ -361,7 +450,46 @@ mod tests {
         assert_eq!(out, format!("Bitget\napi key: {MASK}\nsecret: {MASK}\npassphrase: {MASK}"));
     }
 
+    // Fake words, as a user might make them up.
+    #[test]
+    fn an_all_lowercase_passphrase_after_its_label_is_masked() {
+        for (before, value, after) in [
+            ("my passphrase is ", "purplehorsewagon", ""),
+            ("passphrase ", "purplehorsewagon", ""),
+            ("OKX passphrase ", "purplehorsewagon", "\nit does not connect"),
+            ("password \"", "purplehorse", "\" does not work"),
+            ("the secret is ", "purple-horse-wagon", ", I think"),
+            ("password: ", "horse", ""),
+            ("şifre: ", "morat", ""),
+            ("my password was ", "Purplehorse", " before"),
+            ("passphrase: ", "trading", ""),
+        ] {
+            assert_eq!(mask_secrets(&format!("{before}{value}{after}")), format!("{before}{MASK}{after}"));
+        }
+    }
+
     // -------------------------------------------------------------- negative
+
+    #[test]
+    fn sentences_with_a_label_and_an_ordinary_word_stay() {
+        for s in [
+            "The API key Binance gave me is not accepted",
+            "API key: rejected. Secret: missing. Password: wrong",
+            "It says the password is incorrect, but the password doesn't change",
+            "The passphrase is case-sensitive and the secret is encrypted",
+            "I changed my API key 2026-12-24 at 10:45 and the secret 0.4.3 shows",
+            "The API key binanceKeyRejected|-2015 message comes back",
+            "OpenRouter API key OpenRouter page",
+            "I read about the password https://ribqa.com/guides/keys",
+            "API key, read-only",
+            "The password dialog: it closes by itself",
+            "My secret key/passphrase are fine",
+            "Das Passwort: der API-Key funktioniert nicht",
+            "parola kaydedilmedi",
+        ] {
+            unchanged(s);
+        }
+    }
 
     fn unchanged(s: &str) {
         assert_eq!(mask_secrets(s), s, "{s}");

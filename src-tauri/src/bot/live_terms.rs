@@ -2,7 +2,7 @@
 //! command re-checks it.
 //!
 //! Every real-money switch (a new Live bot, "Go live" on a Paper bot, the
-//! per-session arm after a restart, a Live New trade) shows these figures
+//! per-session arm after a restart) shows these figures
 //! next to the typed LIVE, and sends back the margin it showed. The command
 //! recomputes the terms from the settings in force and refuses when they no
 //! longer match (`liveTermsChanged`): the user confirmed THIS money, never
@@ -108,17 +108,6 @@ pub fn confirmed(terms: &LiveTerms, confirmed_margin_usdt: Option<f64>) -> Resul
     }
 }
 
-/// One real entry's margin against the margin its confirmation showed (a
-/// Live New trade sends the preview's margin back): refused when the plan
-/// made at the open no longer puts the same money at risk.
-pub fn confirmed_entry(planned_margin_usdt: f64, confirmed_margin_usdt: Option<f64>) -> Result<(), String> {
-    match confirmed_margin_usdt {
-        Some(m) if m.is_finite() && (m - planned_margin_usdt).abs() < 0.005 => Ok(()),
-        Some(_) => Err(format!("liveTermsChanged|{:.2}", round_cents(planned_margin_usdt))),
-        None => Err("liveTermsRequired".to_string()),
-    }
-}
-
 /// An unattended real entry (a TradingView alert) against what the bot's
 /// typed LIVE confirmed this session: `armed` None = not armed (no entry);
 /// any figure that changed since (a new risk level clamps the leverage
@@ -134,15 +123,6 @@ pub fn same_terms(armed: Option<&LiveTerms>, now: &LiveTerms) -> Result<(), Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_real_entry_opens_only_on_the_margin_its_confirmation_showed() {
-        assert_eq!(confirmed_entry(12.5, Some(12.5)), Ok(()));
-        assert_eq!(confirmed_entry(12.5, Some(12.504)), Ok(()));
-        assert_eq!(confirmed_entry(12.5, Some(15.0)), Err("liveTermsChanged|12.50".to_string()));
-        assert_eq!(confirmed_entry(12.5, Some(f64::INFINITY)), Err("liveTermsChanged|12.50".to_string()));
-        assert_eq!(confirmed_entry(12.5, None), Err("liveTermsRequired".to_string()));
-    }
 
     #[test]
     fn an_alert_entry_needs_the_terms_the_arm_confirmed() {

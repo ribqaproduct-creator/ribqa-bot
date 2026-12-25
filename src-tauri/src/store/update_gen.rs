@@ -161,10 +161,10 @@ fn generate_update_fixture() {
 
     // ---- config.json (risk level, balance, daily stop) and desk-id.
     let risk = RiskManager::load(Some(out.clone()));
-    risk.set_level(&out, RiskLevel::Balanced);
-    risk.set_balance(&out, 2500.0);
-    risk.set_close_on_stop(&out, false);
-    risk.set_daily_loss_override(&out, Some(3.0));
+    risk.set_level(&out, RiskLevel::Balanced).unwrap();
+    risk.set_balance(&out, 2500.0).unwrap();
+    risk.set_close_on_stop(&out, false).unwrap();
+    risk.set_daily_loss_override(&out, Some(3.0)).unwrap();
     let desk = crate::app::endpoints::desk_id(&out);
 
     // ---- what THIS release reads back from its own store.

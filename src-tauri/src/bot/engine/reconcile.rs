@@ -11,40 +11,35 @@
 //! Exposure the book does not know is NEVER touched when it may be the
 //! user's own manual trade: it is only surfaced. The one exception is
 //! exposure provably opened by this app's own entry (its client id, see
-//! `attribute_position`): that is adopted with its stop, or flattened.
+//! `attribute_position`): that is resolved from its in-flight record
+//! (`inflight`: adopted with its stop or flattened), or flattened.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tauri::{AppHandle, Manager};
 
-use crate::exchange::providers::binance_parse::{OrderFill, RecentOrder};
+use crate::exchange::providers::binance_parse::RecentOrder;
 use crate::exchange::providers::binance_requests::{entry_client_id, ENTRY_CLIENT_PREFIX};
 use crate::exchange::{venue_order_client_id, ExchangeManager};
-use crate::risk::RiskManager;
-use crate::signal::model::{Direction, Signal};
+use crate::signal::model::Direction;
 use crate::vault::VaultManager;
 
-use super::super::model::{BotConfig, BotKind, OpenPosition, SizingMode};
+use super::super::model::{BotKind, OpenPosition};
 use super::super::BotManager;
-use super::entry_rules::new_position;
 use super::live::{
-    self, exchange_leverage, live_trading_allowed, stop_beyond_liquidation, Protection,
+    self, live_trading_allowed,
     EXIT_EXCHANGE_CLOSED, NOTE_DIRECTION_MISMATCH, NOTE_RECONCILE_FAILED, NOTE_UNPROTECTED,
     NOTE_KEY_REPLACED, NOTE_UNTRACKED, SKIP_VAULT_LOCKED,
 };
-use super::sizing::{self, Size};
-use super::{book, geometry, inflight, live_close, live_price, now_ms, precheck, protect_check};
+use super::{book, inflight, live_close, live_price, now_ms, protect_check};
 
 pub const RECONCILE_INTERVAL_MS: u64 = 60_000;
-/// An entry of ours that filled after it was finalized as failed: now in
-/// the book with its exchange stop.
-pub const NOTE_OWN_ENTRY_ADOPTED: &str = "liveOwnEntryAdopted";
 /// An untracked position the app's own entry opened before a vault reset
 /// (a held row closed in the book only, its position still open): never
 /// adopted, protected or closed. Said once per symbol; the user closes it.
 pub const NOTE_KEY_RESET_UNTRACKED: &str = "liveKeyResetUntracked";
-/// An entry of ours that filled after it was finalized as failed and could
-/// not be protected as its signal planned: flattened.
+/// An entry of ours that filled after it was finalized as failed, with no
+/// record left to protect it by: flattened.
 pub const NOTE_OWN_ENTRY_FLATTENED: &str = "liveOwnEntryFlattened";
 /// 0 = never ran, so the first tick after startup reconciles immediately.
 static LAST_RECONCILE_MS: AtomicU64 = AtomicU64::new(0);
@@ -283,97 +278,11 @@ pub fn attribute_position(amt: f64, orders: &[RecentOrder], known: &[String]) ->
     })
 }
 
-/// The buffered signal an own entry was sent for, on `exchange_id`.
-pub fn signal_for<'a>(own: &OwnEntry, symbol: &str, signals: &'a [Signal], exchange_id: &str) -> Option<&'a Signal> {
-    signals
-        .iter()
-        .find(|s| s.symbol == symbol && own_entry_id(exchange_id, &s.id) == own.client_id)
-}
-
 /// An own entry filled at or before a vault reset made while live (`reset_at`
 /// ms, 0 = none) gets no order from reconcile. A fill without a time counts
 /// as before the reset.
 pub fn untracked_held_by_reset(own: &OwnEntry, reset_at: u64) -> bool {
     opened_before_reset(own.filled_at, reset_at)
-}
-
-/// What reconcile does with one untracked exchange position.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UntrackedAction {
-    /// Not ours (or not provably ours): surfaced, never touched.
-    Report,
-    /// Ours, and its signal can still protect it: place the stop through
-    /// the normal entry's protection path and put it in the book.
-    Adopt,
-    /// Ours, but it cannot be protected as its signal planned: flatten.
-    Flatten,
-}
-
-/// The decision for one untracked position. `bot_can_hold` = a live-allowed
-/// futures bot is running and the kill switch is not tripped; `price` the
-/// current futures price (None = unknown); `leverage` the exchange leverage
-/// the entry was sent at.
-pub fn untracked_action(
-    amt: f64,
-    own: Option<&OwnEntry>,
-    sig: Option<&Signal>,
-    bot_can_hold: bool,
-    price: Option<f64>,
-    leverage: u8,
-) -> UntrackedAction {
-    let Some(own) = own else {
-        return UntrackedAction::Report;
-    };
-    let Some(sig) = sig else {
-        return UntrackedAction::Flatten;
-    };
-    let long = amt > 0.0;
-    let same_side = (sig.direction == Direction::Long) == long;
-    let stop_crossed = price.is_some_and(|p| if long { p <= sig.sl } else { p >= sig.sl });
-    let stop_frac = (own.avg_price - sig.sl).abs() / own.avg_price;
-    let protectable = bot_can_hold
-        && same_side
-        && geometry::geometry_coherent(sig)
-        && !stop_crossed
-        && !stop_beyond_liquidation(stop_frac, leverage);
-    if protectable {
-        UntrackedAction::Adopt
-    } else {
-        UntrackedAction::Flatten
-    }
-}
-
-/// The book row for an adopted entry: the signal's plan at the real fill,
-/// sized by what actually filled, live, with the protection just placed.
-pub fn adopted_position(
-    cfg: &BotConfig,
-    sig: &Signal,
-    own: &OwnEntry,
-    leverage_cap: u8,
-    protection: &Protection,
-    now_ms: u64,
-) -> OpenPosition {
-    let opened_at = if own.filled_at > 0 { own.filled_at } else { now_ms };
-    let mut pos = new_position(cfg, sig, own.avg_price, leverage_cap, opened_at, &protection.tp);
-    let notional = own.qty * own.avg_price;
-    let risk = cfg.sizing == SizingMode::Risk;
-    sizing::apply_size(
-        &mut pos,
-        &Size {
-            mode: cfg.sizing,
-            risk_pct: risk.then(|| cfg.risk_per_trade_pct.clamp(sizing::MIN_RISK_PCT, sizing::MAX_RISK_PCT)),
-            notional,
-            qty: own.qty,
-            effective_leverage: if cfg.capital > 0.0 { notional / cfg.capital } else { 0.0 },
-            risk_capped: false,
-        },
-    );
-    pos.live = true;
-    pos.entry_order_id = Some(own.order_id);
-    pos.stop_algo_id = protection.stop_algo_id;
-    pos.tp_algo_id = protection.tp_algo_id;
-    pos.unprotected = protection.stop_algo_id.is_none();
-    pos
 }
 
 pub fn is_due(last_ms: u64, now_ms: u64) -> bool {
@@ -509,7 +418,8 @@ fn report_untracked(bots: &BotManager, symbol: &str) {
 }
 
 /// One untracked exchange position: attributed by the symbol's order
-/// history, then reported (not ours), adopted with its stop, or flattened.
+/// history, then reported (not ours), resolved from its in-flight record, or
+/// flattened.
 /// An unreadable history is reported only: "cannot tell" is never "ours".
 async fn handle_untracked(app: &AppHandle, cred: &crate::vault::model::ExchangeCredential, symbol: &str, amt: f64) {
     let bots = app.state::<BotManager>();
@@ -542,54 +452,8 @@ async fn handle_untracked(app: &AppHandle, cred: &crate::vault::model::ExchangeC
         bots.skip_once(BotKind::Futures, &format!("exchange:{symbol}"), symbol, NOTE_KEY_RESET_UNTRACKED, None);
         return;
     }
-    // Only the live bot trading THIS venue may hold the adopted position.
-    let cfg = bots
-        .running_config(BotKind::Futures)
-        .filter(|c| live_trading_allowed(c, BotKind::Futures) && c.exchange_id == cred.exchange_id);
-    let bot_can_hold = cfg.is_some() && !bots.kill_switch_tripped();
-    let cap = cfg.as_ref().map_or(1, |c| {
-        precheck::effective_leverage(c, &app.state::<RiskManager>().limits())
-    });
-    let leverage = cfg
-        .as_ref()
-        .map_or(cap, |c| exchange_leverage(own.qty * own.avg_price, c.capital, cap));
-    // No Sentinel signal to protect it as planned since v0.4 (no stream):
-    // an own untracked position is flattened or reported, never adopted.
-    let sig = signal_for(&own, symbol, &[], &cred.exchange_id);
-    let price = live_price(&exchange, &cred.exchange_id, symbol, BotKind::Futures).await;
-    let action = untracked_action(amt, Some(&own), sig, bot_can_hold, price, leverage);
-
-    if let (UntrackedAction::Adopt, Some(cfg), Some(sig)) = (action, cfg.as_ref(), sig) {
-        // The tick is needed to place the stop; without it the position
-        // cannot be protected, so it is flattened below.
-        if let Ok(rules) = exchange.symbol_rules(cred, symbol).await {
-            let fill = OrderFill {
-                order_id: own.order_id,
-                avg_price: own.avg_price,
-                executed_qty: own.qty,
-            };
-            let target = cfg.take_profit_for(&sig.symbol);
-            let reference = price.unwrap_or(own.avg_price);
-            match live::protect_fill(
-                &exchange, &bots, cred, sig, target, &fill, reference, rules.tick,
-            )
-            .await
-            {
-                Ok(protection) => {
-                    let pos = adopted_position(cfg, sig, &own, cap, &protection, now_ms());
-                    book::open_position(app, pos);
-                    bots.judge(BotKind::Futures, &sig.id);
-                    bots.push_skip(symbol, NOTE_OWN_ENTRY_ADOPTED, None);
-                }
-                // The stop failed and the emergency flatten confirmed flat.
-                Err(_) => bots.push_skip(symbol, NOTE_OWN_ENTRY_FLATTENED, None),
-            }
-            return;
-        }
-    }
-    // Ours, but not protectable as its signal planned (or the rules were
-    // unreadable): flatten. A flatten that does not confirm is said loudly
-    // and retried on the next reconcile pass.
+    // Ours with no record left to protect it by: flatten. A flatten that does
+    // not confirm is said loudly and retried on the next reconcile pass.
     if live::flatten_confirmed(&exchange, cred, symbol, amt > 0.0, amt.abs()).await {
         bots.push_skip(symbol, NOTE_OWN_ENTRY_FLATTENED, None);
     } else {

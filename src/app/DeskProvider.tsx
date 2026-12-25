@@ -11,6 +11,7 @@ import type { ExchangeInfo } from "@/lib/ipc/exchange/exchange";
 import { useExchangeCatalog, type ExchangeCatalog } from "@/lib/ipc/exchange/useExchangeCatalog";
 import type { HealthSnapshot } from "@/lib/ipc/health/health";
 import type { ForeignFillStatus } from "@/lib/ipc/risk/foreignFill";
+import { useDailyStopPolling, type DailyStopReading } from "@/lib/ipc/risk/useDailyStop";
 import { useForeignFillPolling } from "@/lib/ipc/risk/useForeignFill";
 import { useRiskView, type RiskViewController } from "@/lib/ipc/riskview/useRiskView";
 import { useStrategyDesk, type StrategyDeskController } from "@/lib/ipc/strategy/useStrategyDesk";
@@ -42,6 +43,8 @@ export interface DeskContextValue {
   accountExchanges: string[];
   /** The first of `accountExchanges` (header and dashboard summary), or null. */
   accountExchange: string | null;
+  /** What the daily stop judges now: the engine's own scope, limit and room. */
+  dailyStop?: DailyStopReading;
   /** Fills on the Binance account this app did not make (live builds). */
   foreignFill?: ForeignFillStatus | null;
 }
@@ -75,6 +78,7 @@ export function DeskProvider({ membership, vault, children }: DeskProviderProps)
   const catalog = useExchangeCatalog(t("common.exchangeListFailed"));
   const health = useHealth();
   const foreignFill = useForeignFillPolling();
+  const dailyStop = useDailyStopPolling();
   const [endpoints, setEndpoints] = useState<Endpoints | null>(null);
   const [version, setVersion] = useState<string | null>(null);
 
@@ -109,8 +113,9 @@ export function DeskProvider({ membership, vault, children }: DeskProviderProps)
       accountExchanges: ORDER_VENUES.filter((v) => keyed.has(v)),
       accountExchange: ORDER_VENUES.find((v) => keyed.has(v)) ?? null,
       foreignFill,
+      dailyStop,
     };
-  }, [membership, vault, risk, desk, pnl, strategy, riskView, catalog, health, endpoints, version, foreignFill]);
+  }, [membership, vault, risk, desk, pnl, strategy, riskView, catalog, health, endpoints, version, foreignFill, dailyStop]);
 
   return <DeskContext.Provider value={value}>{children}</DeskContext.Provider>;
 }

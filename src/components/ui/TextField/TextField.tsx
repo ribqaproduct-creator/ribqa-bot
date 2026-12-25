@@ -6,6 +6,8 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   /** Optional helper line under the field. */
   hint?: ReactNode;
+  /** What is wrong with the value: takes the hint's place, read with the field. */
+  error?: string | null;
   /** The rule behind the field, in an InfoTip next to the label (not around the whole field). */
   info?: ReactNode;
 }
@@ -17,7 +19,7 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
  *   <TextField label={t("risk.dailyLoss")} info={t("risk.dailyLossHint", { cap })} hint={…} … />
  */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
-  ({ label, hint, info, id, className, ...rest }, ref) => {
+  ({ label, hint, error, info, id, className, ...rest }, ref) => {
     const autoId = useId();
     const fieldId = id ?? autoId;
     return (
@@ -34,8 +36,20 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             {label}
           </label>
         )}
-        <input ref={ref} id={fieldId} className="ae-field__input" {...rest} />
-        {hint ? <p className="ae-field__hint">{hint}</p> : null}
+        <input
+          ref={ref}
+          id={fieldId}
+          className="ae-field__input"
+          {...(error ? { "aria-invalid": true, "aria-describedby": `${fieldId}-err` } : null)}
+          {...rest}
+        />
+        {error ? (
+          <p id={`${fieldId}-err`} className="ae-field__error" role="alert">
+            {error}
+          </p>
+        ) : hint ? (
+          <p className="ae-field__hint">{hint}</p>
+        ) : null}
       </div>
     );
   },

@@ -299,6 +299,7 @@ export function PnlPanel({ pnl, trades, stats, children, fresh }: PnlPanelProps)
         rows={trades}
         rowKey={(tr) => String(tr.id)}
         fresh={fresh}
+        loading={s === null}
         empty={<EmptyState title={t("pnl.noTrades")} />}
       />
       </Section>

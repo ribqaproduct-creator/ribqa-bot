@@ -167,7 +167,7 @@ fn generate_live_update_fixture() {
                "qty": 0.06, "notionalUsdt": 150.0, "entryOrderId": 121, "stopAlgoId": 122, "sizingMode": "fixed"}),
     );
     store.upsert_position(&out, REAL_CLOSED, "futures", &serde_json::to_string(&real_closed).unwrap(), T0).unwrap();
-    let settlement = crate::bot::engine::live_close::Settlement { entry: 2_499.5, exit: 2_401.2, qty: 0.06, commission_usdt: Some(0.148), exit_is_fill: true };
+    let settlement = crate::bot::engine::live_close::Settlement { entry: 2_499.5, exit: 2_401.2, qty: 0.06, commission_usdt: Some(0.148), funding_usdt: None, exit_is_fill: true };
     let rec = crate::bot::engine::live_close::live_trade_record(&real_closed, &settlement, "tp", T0 + 80 * 60_000);
     assert!(rec.live, "a live build records a real trade as live");
     store.settle_close(&out, &rec, REAL_CLOSED, "futures").unwrap();
@@ -178,8 +178,8 @@ fn generate_live_update_fixture() {
 
     // ---- risk settings and the desk identity.
     let risk = crate::risk::RiskManager::load(Some(out.clone()));
-    risk.set_level(&out, crate::risk::model::RiskLevel::Balanced);
-    risk.set_balance(&out, 1_800.0);
+    risk.set_level(&out, crate::risk::model::RiskLevel::Balanced).unwrap();
+    risk.set_balance(&out, 1_800.0).unwrap();
     let desk = crate::app::endpoints::desk_id(&out);
 
     // ---- what THIS release reads back from its own store.

@@ -38,9 +38,6 @@
   .lens-mark[data-animate="signature"] .lens-mark__seq {
     animation: lens-seq 260ms var(--ease-out) calc(440ms + var(--i, 0) * 110ms) both;
   }
-  .lens-mark[data-animate="running"] .lens-mark__dot {
-    animation: lens-breathe 2400ms var(--ease-in-out) infinite;
-  }
 }
 
 @keyframes lens-draw {
@@ -73,17 +70,5 @@
   100% {
     opacity: 0;
     transform: scale(0.7);
-  }
-}
-/* Slow and small: a status cue, not an attention grabber. */
-@keyframes lens-breathe {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(0.82);
   }
 }

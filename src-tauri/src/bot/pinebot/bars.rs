@@ -9,6 +9,8 @@ use reqwest::Client;
 use serde_json::Value;
 
 use crate::bot::model::PineTimeframe;
+use crate::exchange::model::BinanceKeyCheckError;
+use crate::exchange::providers::binance_http;
 use crate::pine::PineBar;
 
 /// Binance's largest futures kline page.
@@ -73,8 +75,11 @@ pub fn prepend(older: Vec<PineBar>, bars: Vec<PineBar>) -> Vec<PineBar> {
 /// with `endTime` past Binance's 1,500-bar page.
 pub async fn fetch(client: &Client, symbol: &str, tf: PineTimeframe, count: u32, now_ms: u64) -> Result<Vec<PineBar>, String> {
     let read = |end: Option<u64>, limit: u32| async move {
-        let res = request(client, symbol, tf, end, limit).send().await.map_err(|_| "pineBarsUnavailable".to_string())?;
-        let body: Value = res.json().await.map_err(|_| "pineBarsUnavailable".to_string())?;
+        let text = binance_http::public_send(request(client, symbol, tf, end, limit)).await.map_err(|e| match e {
+            BinanceKeyCheckError::Rejected { msg, .. } => format!("pineBarsFailed|{msg}"),
+            _ => "pineBarsUnavailable".to_string(),
+        })?;
+        let body: Value = serde_json::from_str(&text).map_err(|_| "pineBarsUnavailable".to_string())?;
         parse(&body, now_ms).map_err(|m| format!("pineBarsFailed|{m}"))
     };
     // One more than asked: the forming bar comes back last and is dropped.

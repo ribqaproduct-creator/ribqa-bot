@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RISK_PCT,
-  estimateRiskSize,
-  EXAMPLE_STOP_FRACS,
   FUNDING_COST_FRAC,
   FUTURES_FEE_RATE,
   MAX_RISK_PCT,
@@ -12,9 +10,8 @@ import {
   ROUND_TRIP_FEE_FRAC,
   SPOT_FEE_RATE,
 } from "./sizing";
-import { customPctValid, MAX_CUSTOM_TP_PCT, MIN_CUSTOM_TP_PCT, signalTpDistances, targetLabel } from "./takeProfit";
+import { customPctValid, MAX_CUSTOM_TP_PCT, MIN_CUSTOM_TP_PCT, targetLabel } from "./takeProfit";
 import { capitalAboveCap, DEFAULT_CAPITAL, defaultCapitalWithin, defaultRiskPctFor, DESK_STOP_CEILING_FRAC, EXCHANGE_MIN_ORDER_USDT, MAX_BOT_POSITIONS } from "./botLimits";
-import type { Signal } from "@/lib/ipc/signal/signal";
 
 /** Rust sources the TS constants must match. */
 const RUST = import.meta.glob(["/src-tauri/src/bot/engine/sizing.rs", "/src-tauri/src/bot/model.rs", "/src-tauri/src/bot/commands.rs"], {
@@ -69,59 +66,11 @@ describe("constants match the Rust side", () => {
     expect(defaultRiskPctFor(100)).toBe(1);
     expect(defaultRiskPctFor(10)).toBe(5);
     expect(defaultRiskPctFor(0)).toBe(1);
-    // 20 USDT at 2.6%, 10% stop: just over the minimum; at 1% a 7% stop is not.
-    expect(estimateRiskSize(20, 2, 2.6, 0.1).notional).toBeGreaterThanOrEqual(EXCHANGE_MIN_ORDER_USDT);
-    expect(estimateRiskSize(20, 2, 1, 0.07).notional).toBeLessThan(EXCHANGE_MIN_ORDER_USDT);
   });
 
   it("the cost is fees + funding", () => {
     expect(ROUND_TRIP_COST_FRAC).toBeCloseTo(ROUND_TRIP_FEE_FRAC + FUNDING_COST_FRAC, 12);
     expect(ROUND_TRIP_COST_FRAC).toBeCloseTo(0.0012, 12);
-  });
-});
-
-// Mirrors src-tauri/src/bot/engine/sizing_tests.rs.
-describe("estimateRiskSize (mirror of size_position, risk mode)", () => {
-  it("narrow and wide stops lose the same share of capital (1% of 1000 at x20)", () => {
-    for (const stop of [0.03, 0.07]) {
-      const s = estimateRiskSize(1_000, 20, 1, stop);
-      expect(s.riskCapped).toBe(false);
-      expect(s.costUsdt).toBeCloseTo(10, 9);
-      expect(s.costPctOfCapital).toBeCloseTo(1, 9);
-      expect(s.effectiveLeverage).toBeCloseTo(s.notional / 1_000, 12);
-    }
-    const narrow = estimateRiskSize(1_000, 20, 1, 0.03);
-    const wide = estimateRiskSize(1_000, 20, 1, 0.07);
-    expect(narrow.notional).toBeGreaterThan(2 * wide.notional);
-    expect(wide.effectiveLeverage).toBeLessThan(1.5);
-  });
-
-  it("the leverage cap binds and says so (5% risk, 0.5% stop, x3)", () => {
-    const s = estimateRiskSize(1_000, 3, 5, 0.005);
-    expect(s.riskCapped).toBe(true);
-    expect(s.notional).toBe(3_000);
-    expect(s.effectiveLeverage).toBe(3);
-    expect(s.costUsdt).toBeLessThan(50);
-    expect(s.costPctOfCapital).toBeLessThan(5);
-  });
-
-  it("exact arithmetic: notional = risk / (stop + cost)", () => {
-    const s = estimateRiskSize(500, 10, 2, 0.04);
-    expect(s.notional).toBeCloseTo(10 / (0.04 + 0.0012), 9);
-  });
-
-  it("a zero stop or zero capital sizes nothing instead of dividing by zero", () => {
-    expect(estimateRiskSize(1_000, 5, 1, 0)).toMatchObject({ notional: 0, riskCapped: false, effectiveLeverage: 0 });
-    expect(estimateRiskSize(0, 5, 1, 0.03)).toMatchObject({ notional: 0, effectiveLeverage: 0, costPctOfCapital: 0 });
-  });
-
-  it("clamps the declared risk like size_position does", () => {
-    expect(estimateRiskSize(1_000, 50, 12, 0.03).costPctOfCapital).toBeCloseTo(MAX_RISK_PCT, 9);
-    expect(estimateRiskSize(1_000, 50, 0.01, 0.03).costPctOfCapital).toBeCloseTo(MIN_RISK_PCT, 9);
-  });
-
-  it("the worked example uses the ledger's 3% and 7% stops", () => {
-    expect([...EXAMPLE_STOP_FRACS]).toEqual([0.03, 0.07]);
   });
 });
 
@@ -134,16 +83,6 @@ describe("takeProfit helpers", () => {
     expect(customPctValid(1000.01)).toBe(false);
     expect(customPctValid(Number.NaN)).toBe(false);
     expect(customPctValid(Number.POSITIVE_INFINITY)).toBe(false);
-  });
-
-  it("signal TP distances are % from entry, both directions, skipping junk", () => {
-    const sig = (entry: number, tp: number[]) => ({ entry, tp }) as unknown as Signal;
-    const long = signalTpDistances(sig(100, [104, 107, 117]));
-    expect(long.map((d) => +d.toFixed(9))).toEqual([4, 7, 17]);
-    const short = signalTpDistances(sig(200, [190, 180]));
-    expect(short.map((d) => +d.toFixed(9))).toEqual([5, 10]);
-    expect(signalTpDistances(sig(100, [0, Number.NaN, 110]))).toEqual([10]);
-    expect(signalTpDistances(sig(0, [110]))).toEqual([]);
   });
 
   it("target labels", () => {

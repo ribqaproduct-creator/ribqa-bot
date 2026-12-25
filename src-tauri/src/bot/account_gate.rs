@@ -93,7 +93,7 @@ mod tests {
         let start = body(&strategy, "pub async fn strategy_start(");
         assert!(start.find("account_gate::refusal(").expect("strategy_start asks") < start.find("driver::arm(").unwrap());
 
-        // The one door of a real entry (TradingView, Pine, New trade).
+        // The one door of a real entry (TradingView, Pine).
         let engine = src("bot/engine/live.rs");
         let open = body(&engine, "pub async fn open_live_with(");
         assert!(open.find("account_gate::live_refusal(app)").expect("open_live_with asks") < open.find("open_market(").unwrap());

@@ -50,11 +50,6 @@ describe("LensMark", () => {
     expect(svg.querySelectorAll(".lens-mark__seq")).toHaveLength(0);
   });
 
-  it("runs only when animate is 'running'", () => {
-    mockReducedMotion(false);
-    expect(render("running").dataset.animate).toBe("running");
-  });
-
   it("signature draws the ring, the dot, then five sequence dots", () => {
     mockReducedMotion(false);
     const svg = render("signature");
@@ -64,7 +59,7 @@ describe("LensMark", () => {
     expect(svg.querySelectorAll(".lens-mark__seq")).toHaveLength(5);
   });
 
-  it.each(["signature", "running", "static"] as const)("reduced motion renders '%s' as static", (animate) => {
+  it.each(["signature", "static"] as const)("reduced motion renders '%s' as static", (animate) => {
     mockReducedMotion(true);
     const svg = render(animate);
     expect(svg.dataset.animate).toBe("static");
@@ -73,7 +68,7 @@ describe("LensMark", () => {
 
   it("is static when matchMedia is unavailable", () => {
     vi.stubGlobal("matchMedia", undefined);
-    expect(render("running").dataset.animate).toBe("static");
+    expect(render("signature").dataset.animate).toBe("static");
   });
 
   it("plays the signature once per launch, then shows the finished mark", () => {
@@ -87,7 +82,7 @@ describe("LensMark", () => {
   it.each(["reduced", "off"] as const)("the in-app setting '%s' keeps it static", (pref) => {
     mockReducedMotion(false);
     motionStore.setPref(pref);
-    expect(render("running").dataset.animate).toBe("static");
+    expect(render("signature").dataset.animate).toBe("static");
   });
 
   it("is decorative without a label and an image with one", () => {

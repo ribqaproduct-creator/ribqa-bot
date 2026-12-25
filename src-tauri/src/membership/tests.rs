@@ -186,8 +186,85 @@ fn a_refresh_that_cannot_reach_the_server_keeps_the_session() {
     assert!(tauri::async_runtime::block_on(m.refresh_status()).is_err());
     assert!(m.view().authenticated, "signed out over a 503");
     assert_eq!(m.access_token().as_deref(), Some("old-access"));
-    // But the gate does not trust a billing answer the 401 contradicted.
+    // The access token only ran out; the server refused nothing. The last
+    // status stands and is asked for again.
+    assert!(m.view().active, "Live blocked over a 503");
+    assert!(m.status_wanted());
+}
+
+// Cloudflare in front of the server answers 403 with an HTML page.
+#[test]
+fn an_html_403_on_refresh_does_not_sign_the_user_out() {
+    let base = serve(Arc::new(|_m, path, _b, _body| {
+        if path.starts_with("/api/v1/auth/refresh") {
+            (403, "<!DOCTYPE html><title>Attention Required! | Cloudflare</title>".into())
+        } else {
+            (401, r#"{"error":"expired"}"#.into())
+        }
+    }));
+    let m = signed_in(base.clone(), "old-access", "old-refresh", None);
+    persist_session(&PersistedSession::from_session("old-refresh".into(), &user()));
+    assert!(tauri::async_runtime::block_on(m.refresh_status()).is_err());
+    assert!(m.view().authenticated && !m.view().session_ended);
+    // The same at launch: the saved session is kept for the next try.
+    let m = MembershipManager::with_base(base);
+    let v = tauri::async_runtime::block_on(m.restore());
+    assert!(v.resume_pending && !v.session_ended);
+    assert!(load_persisted_session().is_some());
+}
+
+#[test]
+fn only_a_401_or_the_servers_own_error_body_rejects_a_refresh() {
+    use super::client::refresh_rejected;
+    assert!(refresh_rejected(401, ""));
+    assert!(refresh_rejected(403, r#"{"error":"Account suspended"}"#));
+    assert!(refresh_rejected(400, r#"{"error":"Invalid refresh token"}"#));
+    for body in ["<html>403</html>", "", "{}", r#"{"error":""}"#, r#"{"cloudflare_error":true,"status":403}"#] {
+        assert!(!refresh_rejected(403, body), "{body}");
+        assert!(!refresh_rejected(400, body), "{body}");
+    }
+    assert!(!refresh_rejected(500, r#"{"error":"down"}"#));
+    assert!(!refresh_rejected(429, r#"{"error":"slow down"}"#));
+}
+
+#[test]
+fn a_billing_read_that_failed_at_launch_is_wanted_again_until_it_answers() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let seen = calls.clone();
+    let base = serve(Arc::new(move |_m, path, _b, _body| {
+        if path.starts_with("/api/v1/billing/status") {
+            return if seen.fetch_add(1, Ordering::SeqCst) == 0 { (502, "<html>".into()) } else { (200, ACTIVE.into()) };
+        }
+        if path.starts_with("/api/v1/auth/refresh") {
+            return (200, r#"{"access_token":"a","refresh_token":"r","expires_in":7200}"#.into());
+        }
+        (200, r#"{"id":"u1","email":"member@example.test","tier":"aleph","role":"user","display_name":""}"#.into())
+    }));
+    let m = MembershipManager::with_base(base);
+    assert!(!m.status_wanted(), "no session, nothing to ask for");
+    persist_session(&PersistedSession::from_session("old".into(), &user()));
+    let v = tauri::async_runtime::block_on(m.restore());
+    assert!(v.authenticated && !v.active);
+    assert!(m.status_wanted());
+    tauri::async_runtime::block_on(m.refresh_status()).unwrap();
+    assert!(m.view().active && !m.status_wanted());
+}
+
+#[test]
+fn a_billing_answer_for_an_account_that_left_is_not_kept() {
+    let m = signed_in("http://127.0.0.1:9".into(), "a", "r", None);
+    m.state.lock().unwrap().last_status = None;
+    let active: BillingStatus = serde_json::from_str(ACTIVE).unwrap();
+    m.store_status("someone@example.test", active.clone());
     assert!(!m.view().active);
+    m.store_status(&user().email, active);
+    assert!(m.view().active);
+}
+
+#[test]
+fn membership_retries_back_off_to_five_minutes() {
+    let s: Vec<u64> = [1, 2, 3, 4, 5, 6, 7, 8, 40].map(|n| super::retry_wait(n).as_secs()).to_vec();
+    assert_eq!(s, [5, 10, 20, 40, 80, 160, 300, 300, 300]);
 }
 
 #[test]

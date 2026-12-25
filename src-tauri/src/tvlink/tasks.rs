@@ -9,12 +9,12 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::api::{with_session, ApiError, Event, EventsPage, PAGE, SIGNED_OUT};
 use super::guard::{self, SeenAlert, Usage};
-use super::message::{self, close_target, decide, needs_price, resolve_levels, Alert, Clock, Decision, Level, Partial, Plan};
+use super::message::{self, close_target, decide, resolve_levels, Alert, Clock, Decision, Level, Partial, Plan};
 use super::sse::{self, End, Item, Mode};
 use super::{load_stored, save_stored, AlertResult, PendingEntry, TvManager};
 use crate::bot::engine::tv_passphrase;
 use crate::bot::engine::tv_trade::{self, other_holder, own_position};
-use crate::bot::engine::user_trade::{self, TradeRequest};
+use crate::bot::engine::user_trade::TradeRequest;
 use crate::bot::model::{BotConfig, BotKind, OpenPosition, TradeMode};
 use crate::bot::BotManager;
 use crate::exchange::ExchangeManager;
@@ -45,6 +45,8 @@ pub const PENDING: &str = "livePending";
 pub const SPOT_PAPER_ONLY: &str = "tvSpotPaperOnly";
 pub const BOT_REQUIRED: &str = "tvBotRequired";
 pub const BOT_STOPPED: &str = "tvBotStopped";
+/// The saved state could not be read at start (`load`).
+pub const STATE_UNREADABLE: &str = "tvStateUnreadable";
 /// A close alert on a symbol only another bot holds.
 pub const CLOSE_NOT_OWN: &str = "tvCloseNotOwn";
 /// A Live entry on a symbol another bot holds (one exchange position per
@@ -67,8 +69,7 @@ fn now_ms() -> u64 {
 /// alerts" on, and while signed out.
 pub fn spawn(app: &AppHandle) {
     if let Ok(dir) = app.path().app_data_dir() {
-        let stored = load_stored(&app.state::<StoreManager>(), &dir);
-        app.state::<TvManager>().lock().stored = stored;
+        load(app, &dir);
     }
     live_passphrase_notice(app);
     let a = app.clone();
@@ -85,6 +86,44 @@ pub fn spawn(app: &AppHandle) {
             }
         }
     });
+}
+
+/// An unreadable row is never replaced by the defaults without a word: that
+/// would switch the alerts off and forget the last results. Its text is copied
+/// first, the notes say so, and nothing is saved until the user sets the
+/// switches again (like `telegram::tasks::load`).
+fn load(app: &AppHandle, dir: &std::path::Path) {
+    let loaded = load_stored(&app.state::<StoreManager>(), dir, now_ms());
+    if let Some(copy) = &loaded.held {
+        app.state::<BotManager>().push_skip("—", STATE_UNREADABLE, Some(copy.clone()).filter(|k| !k.is_empty()));
+    }
+    let mgr = app.state::<TvManager>();
+    let mut g = mgr.lock();
+    g.stored = loaded.stored;
+    g.held = loaded.held;
+}
+
+/// The user set a switch: the answer to an unreadable row. A row whose read
+/// failed at start is read once more first, so a good one is not lost.
+pub(crate) fn release_hold(app: &AppHandle) -> Result<(), String> {
+    let held = app.state::<TvManager>().lock().held.clone();
+    let Some(copy) = held else { return Ok(()) };
+    let mut again = None;
+    if copy.is_empty() {
+        let dir = app.path().app_data_dir().map_err(|_| "appDataDirUnavailable".to_string())?;
+        let loaded = load_stored(&app.state::<StoreManager>(), &dir, now_ms());
+        if loaded.held.as_deref() == Some("") {
+            return Err("storeWriteFailed".to_string());
+        }
+        again = Some(loaded.stored);
+    }
+    let mgr = app.state::<TvManager>();
+    let mut g = mgr.lock();
+    if let Some(stored) = again {
+        g.stored = stored;
+    }
+    g.held = None;
+    Ok(())
 }
 
 /// A TradingView bot saved Live without a passphrase (before 0.3.26):
@@ -110,7 +149,14 @@ pub fn live_passphrase_upgrade_note(cfg: &BotConfig) -> Option<&'static str> {
 
 pub(crate) fn save(app: &AppHandle) -> Result<(), String> {
     let dir = app.path().app_data_dir().map_err(|_| "appDataDirUnavailable".to_string())?;
-    let stored = app.state::<TvManager>().lock().stored.clone();
+    let stored = {
+        let mgr = app.state::<TvManager>();
+        let g = mgr.lock();
+        if g.held.is_some() {
+            return Err("storeWriteFailed".to_string());
+        }
+        g.stored.clone()
+    };
     save_stored(&app.state::<StoreManager>(), &dir, &stored)
 }
 
@@ -133,12 +179,37 @@ pub fn poll_interval(live_running: bool) -> Duration {
     }
 }
 
+/// How one poll ended, for the wait before the next (`next_wait`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Read {
+    /// Switched off or signed out: nothing was read.
+    Off,
+    Failed,
+    /// A full page: more are waiting.
+    Full,
+    Done,
+}
+
+/// The wait after a poll (pure); `failed` = reads failed in a row, this one
+/// included. The first retry comes after 2 s, because an alert older than the
+/// bot's stale window (30 s by default) is refused; then the wait doubles up
+/// to the whole back-off, so a server in trouble is not asked every second.
+pub fn next_wait(read: Read, live_running: bool, failed: u32) -> Duration {
+    match read {
+        Read::Off => POLL,
+        Read::Failed => Duration::from_secs(1 << failed.clamp(1, 5)).min(BACKOFF),
+        Read::Full => NEXT_PAGE,
+        Read::Done => poll_interval(live_running),
+    }
+}
+
 /// Stream first; a clean close reconnects with the last id at once, a
 /// refused or failing stream falls back to the poll for a while
 /// (`sse::next_mode`).
 async fn read_loop(app: &AppHandle) {
     let mut failures = 0u32;
     let mut poll_until: Option<Instant> = None;
+    let mut failed = 0u32;
     loop {
         if !active(app) {
             app.state::<TvManager>().lock().transport = None;
@@ -146,8 +217,9 @@ async fn read_loop(app: &AppHandle) {
             continue;
         }
         if poll_until.is_some_and(|t| Instant::now() < t) {
-            let wait = pass(app).await;
-            tokio::time::sleep(wait.min(poll_interval(live_bot_running(app)))).await;
+            let read = pass(app).await;
+            failed = if read == Read::Failed { failed.saturating_add(1) } else { 0 };
+            tokio::time::sleep(next_wait(read, live_bot_running(app), failed)).await;
             continue;
         }
         let end = match stream_session(app).await {
@@ -237,8 +309,8 @@ async fn on_item(app: &AppHandle, item: Item) -> bool {
     active(app)
 }
 
-/// One poll and the handling of what it returned; the wait before the next.
-pub(crate) async fn pass(app: &AppHandle) -> Duration {
+/// One poll and the handling of what it returned.
+pub(crate) async fn pass(app: &AppHandle) -> Read {
     let mgr = app.state::<TvManager>();
     // The loop and "Send test alert" never read at the same time.
     let _one = mgr.pass_lock.lock().await;
@@ -247,7 +319,7 @@ pub(crate) async fn pass(app: &AppHandle) -> Duration {
         (g.stored.active(), g.stored.cursor.clone())
     };
     if !active {
-        return POLL;
+        return Read::Off;
     }
     let membership = app.state::<MembershipManager>();
     let base = membership.base_url();
@@ -259,10 +331,10 @@ pub(crate) async fn pass(app: &AppHandle) -> Duration {
     let EventsPage { events, now } = match read {
         Ok(p) => p,
         // Signed out: the feature is off, not failing.
-        Err(e) if e.code() == SIGNED_OUT => return POLL,
+        Err(e) if e.code() == SIGNED_OUT => return Read::Off,
         Err(e) => {
             mgr.lock().last_error = Some(e.code());
-            return BACKOFF;
+            return Read::Failed;
         }
     };
     {
@@ -281,9 +353,9 @@ pub(crate) async fn pass(app: &AppHandle) -> Duration {
         handle(app, ev).await;
     }
     if full {
-        NEXT_PAGE
+        Read::Full
     } else {
-        poll_interval(live_bot_running(app))
+        Read::Done
     }
 }
 
@@ -451,17 +523,22 @@ async fn run(app: &AppHandle, ev: &Event, alert: Alert, r: &mut AlertResult) {
             tv_passphrase::Verdict::Match | tv_passphrase::Verdict::NoPassphrase => {}
         }
     }
-    // The duplicate guard: same body, or same `id`, within 5 minutes.
+    // The duplicate guard: same body, or same `id` for the same order,
+    // within 5 minutes.
     {
         let mgr = app.state::<TvManager>();
         let mut g = mgr.lock();
-        let hash = guard::body_hash(&ev.body);
-        let at = ev.received_at.unwrap_or(0);
-        if guard::is_duplicate(&g.stored.seen, &hash, alert.tag.as_deref(), at) {
+        let seen = SeenAlert {
+            hash: guard::body_hash(&ev.body),
+            tag: alert.tag.clone(),
+            scope: Some(guard::alert_scope(&alert)),
+            at_ms: ev.received_at.unwrap_or(0),
+        };
+        if guard::is_duplicate(&g.stored.seen, &seen) {
             r.outcome = guard::DUPLICATE.to_string();
             return;
         }
-        guard::remember(&mut g.stored.seen, SeenAlert { hash, tag: alert.tag.clone(), at_ms: at });
+        guard::remember(&mut g.stored.seen, seen);
     }
     if alert.bot == BotKind::Spot {
         r.outcome = run_spot(app, &alert, cfg.as_ref(), r).await;
@@ -476,8 +553,8 @@ async fn run(app: &AppHandle, ev: &Event, alert: Alert, r: &mut AlertResult) {
     };
 }
 
-/// A spot alert: the Spot bot's paper book, through New trade (spot stays
-/// paper in this phase; a Live TradingView bot refuses it).
+/// A spot alert: only closes what the retired Spot bot still holds on paper.
+/// Nothing opens on it (no new spot position since 0.4.3).
 async fn run_spot(app: &AppHandle, a: &Alert, tv: Option<&BotConfig>, r: &mut AlertResult) -> String {
     if tv.is_some_and(|c| c.mode == TradeMode::Live) {
         return SPOT_PAPER_ONLY.to_string();
@@ -499,15 +576,7 @@ async fn run_spot(app: &AppHandle, a: &Alert, tv: Option<&BotConfig>, r: &mut Al
                 Err(code) => code,
             }
         }
-        Plan::Open(direction) => match open_spot(app, a, direction).await {
-            Ok(pos) => {
-                r.position_id = Some(pos.signal_id.clone());
-                (r.filled_qty, r.avg_fill) = (Some(pos.qty), Some(pos.entry));
-                r.requested_qty = Some(pos.qty);
-                message::OPENED.to_string()
-            }
-            Err(code) => code,
-        },
+        Plan::Open(_) => crate::bot::model::SIGNALS_RETIRED.to_string(),
         // Spot is long-only: a flip is never planned (no short is held).
         Plan::Flip(_) => message::SPOT_LONG_ONLY.to_string(),
     }
@@ -517,28 +586,6 @@ async fn run_spot(app: &AppHandle, a: &Alert, tv: Option<&BotConfig>, r: &mut Al
 /// spot alert never sends a real order.
 pub(crate) fn paper_close_target(rows: &[OpenPosition], kind: BotKind, symbol: &str) -> Option<String> {
     close_target(rows.iter().filter(|p| !p.live).map(|p| (p.signal_id.as_str(), p.bot_kind, p.symbol.as_str())), kind, symbol)
-}
-
-/// New trade on the Spot bot with the alert's levels (percents from the
-/// live price now).
-async fn open_spot(app: &AppHandle, a: &Alert, direction: Direction) -> Result<OpenPosition, String> {
-    let (Some(tp), Some(sl)) = (a.tp, a.sl) else {
-        return Err(message::BAD_LEVELS.to_string());
-    };
-    let price = if needs_price(a) { user_trade::quote(app, BotKind::Spot, &a.symbol).await? } else { 0.0 };
-    let (take_profit, stop_loss) = resolve_levels(direction, price, tp, sl);
-    let req = TradeRequest {
-        kind: BotKind::Spot,
-        symbol: a.symbol.clone(),
-        direction,
-        notional_usdt: a.size_usdt,
-        take_profit,
-        stop_loss,
-        mode: TradeMode::Paper,
-        confirmation: None,
-        confirmed_margin_usdt: None,
-    };
-    user_trade::open(app, &req).await
 }
 
 /// An alert on the TradingView bot: symbol mapping, the plan against its
@@ -659,8 +706,6 @@ async fn open_entry(app: &AppHandle, ev: &Event, a: &Alert, cfg: &BotConfig, dir
         take_profit,
         stop_loss,
         mode: cfg.mode,
-        confirmation: None,
-        confirmed_margin_usdt: None,
     };
     match tv_trade::open_alert(app, &req, &ev.id, (tp, sl)).await {
         Ok(open) => {
@@ -922,6 +967,17 @@ mod tests {
     fn a_live_bot_polls_every_second_when_the_stream_is_refused() {
         assert_eq!(poll_interval(true), Duration::from_secs(1));
         assert_eq!(poll_interval(false), Duration::from_secs(5));
+    }
+
+    #[test]
+    fn failed_polls_back_off_step_by_step() {
+        for live in [true, false] {
+            let waits: Vec<u64> = (1..=7).map(|n| next_wait(Read::Failed, live, n).as_secs()).collect();
+            assert_eq!(waits, [2, 4, 8, 16, 30, 30, 30]);
+            assert_eq!(next_wait(Read::Off, live, 0), Duration::from_secs(5));
+            assert_eq!(next_wait(Read::Full, live, 0), Duration::from_millis(250));
+            assert_eq!(next_wait(Read::Done, live, 0), poll_interval(live));
+        }
     }
 
     #[test]

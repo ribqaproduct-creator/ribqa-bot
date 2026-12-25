@@ -1,7 +1,7 @@
 //! The entry shared by the bots that trade the user's own decisions: the
 //! TradingView bot (an alert, `tv_trade`) and the Pine bot (a script's
 //! trigger on a closed bar, `bot::pinebot`). One position per event, planned
-//! through the New trade plan (`user_trade::plan_in`, `PlanFor::Alert`) and,
+//! through the shared plan (`user_trade::plan`) and,
 //! on a Live bot, opened with the signal bots' real entry
 //! (`live::open_live_with`: market order, exchange stop and take-profit,
 //! the pilot cap).
@@ -30,8 +30,8 @@ use super::super::model::{BotConfig, BotKind, OpenPosition, TakeProfitTarget, Tr
 use super::super::BotManager;
 use super::live::{self, live_trading_allowed};
 use super::tv_trade::{apply_fill, live_entry_refusal, pending_verdict, AlertOpen, AlertRefusal, Pending, ALERT_ID_PREFIX};
-use super::user_trade::{self, Level, PlanFor, TradeRequest};
-use super::{book, inflight, precheck, reconcile};
+use super::user_trade::{self, Level, TradeRequest};
+use super::{book, inflight, live_close, precheck, reconcile};
 
 /// Prefix of a Pine entry's synthetic id: a user trade (`manual-`), so the
 /// precheck never asks Sentinel about it and History labels it the user's.
@@ -84,8 +84,8 @@ pub fn signal_id(kind: BotKind, event_id: &str) -> String {
 
 /// Whether `kind`'s real entry may not be sent, or kept once it filled
 /// (pure): the daily stop tripped, the bot is not armed now, or a bot that
-/// trades on its own was stopped. A New trade is the user's own click on the
-/// Futures bot and needs only its arm.
+/// trades on its own was stopped. An order that outlived an update on the old
+/// Futures bot needs only its arm.
 pub fn must_not_hold(kind: BotKind, tripped: bool, cfg: Option<&BotConfig>, running: bool) -> bool {
     tripped || !cfg.is_some_and(|c| c.live) || (kind.is_user_driven() && !running)
 }
@@ -128,7 +128,7 @@ pub async fn open(app: &AppHandle, kind: BotKind, req: &TradeRequest, event_id: 
         return Err(super::manual::PAPER_ONLY.to_string().into());
     }
     let req = TradeRequest { mode: cfg.mode, ..req.clone() };
-    let (mut pos, _) = user_trade::plan_in(app, &req, PlanFor::Alert { id: &id }).await?;
+    let mut pos = user_trade::plan(app, &req, &id).await?;
     let requested_qty = pos.qty;
     if !live {
         if !book::open_position_if_free(app, pos.clone()) {
@@ -159,6 +159,9 @@ pub async fn open(app: &AppHandle, kind: BotKind, req: &TradeRequest, event_id: 
             // confirmed flat): the record goes. An unknown outcome keeps it.
             if !r.outcome_unknown {
                 guard.finish(&bots);
+            }
+            if let Some(fill) = &r.flattened {
+                live_close::book_flattened(app, &pos, fill).await;
             }
             return Err(AlertRefusal { code: r.key.to_string(), outcome_unknown: r.outcome_unknown, planned: Some(pos) });
         }
@@ -241,8 +244,6 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
             take_profit: planned.tp,
             stop_loss: planned.sl,
             mode: TradeMode::Live,
-            confirmation: None,
-            confirmed_margin_usdt: None,
         },
         &planned.symbol,
         fill.avg_price,
@@ -254,6 +255,7 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
         Ok((tp, sl)) => (sig.tp, sig.sl) = (vec![tp], sl),
         Err(_) => {
             return if live::flatten_confirmed(&exchange, &cred, &planned.symbol, long, fill.executed_qty).await {
+                live_close::book_flattened(app, planned, &fill).await;
                 Pending::Failed
             } else {
                 bots.push_skip(&planned.symbol, live::NOTE_UNPROTECTED, None);
@@ -279,7 +281,10 @@ async fn resolve_pending_locked(app: &AppHandle, kind: BotKind, planned: &OpenPo
             Pending::Filled(fill)
         }
         // The stop failed and the emergency flatten confirmed flat.
-        Err(_) => Pending::Failed,
+        Err(_) => {
+            live_close::book_flattened(app, planned, &fill).await;
+            Pending::Failed
+        }
     }
 }
 
@@ -321,7 +326,7 @@ mod tests {
         assert!(must_not_hold(BotKind::Pine, false, Some(&off), true), "Stop all live");
         assert!(must_not_hold(BotKind::Pine, true, Some(&armed), true), "daily stop");
         assert!(must_not_hold(BotKind::Pine, false, None, true));
-        // A New trade needs the arm, not a running bot.
+        // The retired Futures bot never runs: the arm alone counts.
         assert!(!must_not_hold(BotKind::Futures, false, Some(&armed), false));
         assert!(must_not_hold(BotKind::Futures, false, Some(&off), false));
         // Checked between the record and the order.

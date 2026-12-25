@@ -118,7 +118,10 @@ export function RiskPage() {
   const stops = stopRisk(s.openPositions, s.atStop);
   const liveCount = KINDS.filter((k) => botMode(s[k]) === "live").length + strategyLiveBots.length;
   const sectionStatus: Partial<Record<SectionId, { text: string; attention?: boolean }>> = {
-    summary: s.openPositions.length
+    // Before the first read there is nothing to say, "no positions" least of all.
+    summary: !desk.loaded
+      ? undefined
+      : s.openPositions.length
       ? { text: t("safety.nav.atStops", { value: formatPnl(stops.atStops, locale, { unit: "none" }).text }) }
       : { text: t("safety.summary.noPositions") },
     preflight: foreignFill?.alarms.length ? { text: t("foreignFill.state.alarm"), attention: true } : undefined,
@@ -128,7 +131,7 @@ export function RiskPage() {
         : { text: t(`riskview.nav.${worstLevel(riskView.snapshot) ?? "ok"}`), attention: worstLevel(riskView.snapshot) === "danger" }
       : undefined,
     level: level ? { text: t(`risk.levels.${level}`) } : undefined,
-    open: { text: t("safety.nav.positions", { count: s.openPositions.length }) },
+    open: desk.loaded ? { text: t("safety.nav.positions", { count: s.openPositions.length }) } : undefined,
     killSwitch: desk.loaded
       ? s.killSwitchTripped
         ? { text: t("safety.killSwitch.tripped"), attention: true }
@@ -172,7 +175,7 @@ export function RiskPage() {
 
   const right = (
     <>
-      {/* What each limit covers: the position cap and daily stop hold TradingView, Pine and New trade; DCA / Grid have their own cap and breaker. */}
+      {/* What each limit covers: the position cap and daily stop hold TradingView and Pine; DCA / Grid have their own cap and breaker. */}
       <RiskReadout link={false} />
       <PortfolioRiskCard />
       <RemoteControlCard />

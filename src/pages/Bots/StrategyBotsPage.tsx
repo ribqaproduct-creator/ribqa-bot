@@ -14,6 +14,8 @@ import { strategyErrorText } from "@/lib/strategyText";
 import { SkeletonRows } from "./SkeletonRows";
 import { StrategyBotsTable } from "./strategy/StrategyBotsTable";
 import { StrategyRiskPanel } from "./strategy/StrategyRiskPanel";
+import { useStrategyLive } from "./strategy/useStrategyLive";
+import { strategyBotMoney, totalOf, withTag } from "./botMoney";
 import { useStrategyControls } from "./strategy/StrategyControls";
 import { MarketTrendPanel } from "@/components/Desk/MarketTrend";
 import { MODE_LINE_KEY } from "./BotNewPage";
@@ -42,7 +44,13 @@ export function StrategyBotsPage({ kind }: { kind: StrategyKind }) {
     }
   };
 
-  const total = rows ? rows.reduce((s, b) => s + (b.equity - b.budget), 0) : 0;
+  // Real and simulated results apart: a Live bot counts with its real money,
+  // never with the full-size simulation its cycles are decided on.
+  const { liveIds, viewFor } = useStrategyLive();
+  const live = rows?.filter((b) => liveIds.has(b.id)) ?? [];
+  const paper = rows?.filter((b) => !liveIds.has(b.id)) ?? [];
+  const realTotal = live.reduce((s, b) => s + (totalOf(strategyBotMoney(b, viewFor(b.id))) ?? 0), 0);
+  const paperTotal = paper.reduce((s, b) => s + (b.equity - b.budget), 0);
   const right = (
     <>
       <MarketTrendPanel />
@@ -53,11 +61,24 @@ export function StrategyBotsPage({ kind }: { kind: StrategyKind }) {
             { label: t("botsList.totals.running"), value: rows ? rows.filter(isActive).length : NO_VALUE },
             { label: t("strategy.list.openCycles"), value: rows ? rows.filter((b) => b.openCycle).length : NO_VALUE },
             { label: t("strategy.list.budgetTotal"), value: rows ? formatUsdt(rows.reduce((s, b) => s + b.budget, 0), locale) : NO_VALUE },
-            {
-              label: t("dashboard.col.totalClosedOpen"),
-              value: rows ? formatSignedUsdt(total, locale) : NO_VALUE,
-              tone: rows ? pnlToneAttr(total) : undefined,
-            },
+            ...(live.length > 0
+              ? [
+                  {
+                    label: withTag(t("dashboard.col.totalClosedOpen"), t("strategy.col.realTag")),
+                    value: formatSignedUsdt(realTotal, locale),
+                    tone: pnlToneAttr(realTotal),
+                  },
+                ]
+              : []),
+            ...(live.length === 0 || paper.length > 0
+              ? [
+                  {
+                    label: live.length > 0 ? withTag(t("dashboard.col.totalClosedOpen"), t("strategy.col.paperTag")) : t("dashboard.col.totalClosedOpen"),
+                    value: rows ? formatSignedUsdt(paperTotal, locale) : NO_VALUE,
+                    tone: rows ? pnlToneAttr(paperTotal) : undefined,
+                  },
+                ]
+              : []),
             { label: t("botsList.liveOrders"), value: t(MODE_LINE_KEY) },
           ]}
         />

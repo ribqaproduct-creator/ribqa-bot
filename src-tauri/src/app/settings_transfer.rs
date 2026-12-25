@@ -1,9 +1,10 @@
 //! Bot settings export / import: one JSON file the user saves and can load
 //! on this or another computer.
 //!
-//! The file holds the signal bots' settings (`BotConfig`, as saved under the
+//! The file holds the retired signal bots' settings (`BotConfig`, as saved under the
 //! store's `bot_config.<kind>`) and every DCA / Grid bot's `StrategyConfig`,
-//! plus the app version and the export time. It never holds an API key, the
+//! plus the app version and the export time. TradingView and Pine bots are not
+//! in it; the page says so. It never holds an API key, the
 //! vault, the Telegram token or any other secret: none of those types is in
 //! it, and a test walks the JSON for such field names.
 //!
@@ -227,12 +228,22 @@ pub fn write_export(data_dir: &Path, stamp: &str, json: &str) -> Result<PathBuf,
     Ok(path)
 }
 
-/// Writes the export file (see `write_export`) and returns its path.
+/// Where the export went, and what it leaves out.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub path: String,
+    /// Retired bot kinds whose saved settings could not be read.
+    pub skipped: Vec<&'static str>,
+}
+
+/// Writes the export file (see `write_export`).
 #[tauri::command]
-pub fn settings_export_file(app: AppHandle, strategy: State<StrategyManager>, stamp: String) -> Result<String, String> {
+pub fn settings_export_file(app: AppHandle, strategy: State<StrategyManager>, stamp: String) -> Result<ExportResult, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let json = export_json(&app, &dir, &strategy)?;
-    write_export(&dir, &stamp, &json).map(|p| p.to_string_lossy().to_string())
+    let (json, skipped) = export_json(&app, &dir, &strategy)?;
+    let path = write_export(&dir, &stamp, &json)?.to_string_lossy().to_string();
+    Ok(ExportResult { path, skipped })
 }
 
 /// Opens the exports folder in the file manager (created when missing).
@@ -245,21 +256,33 @@ pub fn settings_export_open_dir(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// The export as pretty JSON.
-fn export_json(app: &AppHandle, dir: &Path, strategy: &StrategyManager) -> Result<String, String> {
-    let store = app.state::<StoreManager>();
-    let mut signal = Vec::new();
-    for kind in SIGNAL_KINDS {
-        if let Some(body) = store.get_meta(dir, &format!("bot_config.{}", kind.as_str()))? {
-            match serde_json::from_str::<BotConfig>(&body) {
-                Ok(cfg) if cfg.kind == kind => signal.push(cfg),
-                _ => return Err(format!("exportConfigUnreadable|{}", kind.as_str())),
-            }
+/// The retired kinds' configs, and the kinds whose row does not read. Those
+/// bots cannot run and an import refuses them, so a bad row must not keep the
+/// user from exporting the DCA / Grid bots.
+fn retired_configs(rows: Vec<(BotKind, String)>) -> (Vec<BotConfig>, Vec<&'static str>) {
+    let (mut configs, mut skipped) = (Vec::new(), Vec::new());
+    for (kind, body) in rows {
+        match serde_json::from_str::<BotConfig>(&body) {
+            Ok(cfg) if cfg.kind == kind => configs.push(cfg),
+            _ => skipped.push(kind.as_str()),
         }
     }
+    (configs, skipped)
+}
+
+/// The export as pretty JSON, and the kinds it leaves out.
+fn export_json(app: &AppHandle, dir: &Path, strategy: &StrategyManager) -> Result<(String, Vec<&'static str>), String> {
+    let store = app.state::<StoreManager>();
+    let mut rows = Vec::new();
+    for kind in SIGNAL_KINDS {
+        if let Some(body) = store.get_meta(dir, &format!("bot_config.{}", kind.as_str()))? {
+            rows.push((kind, body));
+        }
+    }
+    let (signal, skipped) = retired_configs(rows);
     let bots = strategy.bots().into_iter().map(|b| b.cfg).collect();
     let file = build_export(&app.package_info().version.to_string(), now_ms(), signal, bots);
-    serde_json::to_string_pretty(&file).map_err(|e| e.to_string())
+    serde_json::to_string_pretty(&file).map(|json| (json, skipped)).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -456,6 +479,16 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
         assert_eq!(std::fs::read_dir(dir.join("exports")).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_unreadable_retired_config_is_skipped_and_named() {
+        assert!(SIGNAL_KINDS.iter().all(|k| k.is_retired_signal_bot()), "only retired kinds may be skipped");
+        let good = serde_json::to_string(&BotConfig::new_default(BotKind::Spot, "binance")).unwrap();
+        let rows = vec![(BotKind::Futures, "{\"kind\":".to_string()), (BotKind::Spot, good.clone()), (BotKind::Pump, good)];
+        let (configs, skipped) = retired_configs(rows);
+        assert_eq!(configs.len(), 1);
+        assert_eq!(skipped, ["futures", "pump"], "broken, and another kind's row");
     }
 
     #[test]

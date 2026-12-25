@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/Button/Button";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatPrice, formatTableTime, NO_VALUE, pnlToneAttr } from "@/lib/format";
+import { rawError } from "@/lib/ipc/bridge";
+import { strategyErrorText } from "@/lib/strategyText";
 import { strategyLiveReport, type StrategyDiffReport, type StrategyDiffRow } from "@/lib/ipc/strategy/strategy";
 
 const REFRESH_MS = 10_000;
@@ -19,20 +22,26 @@ export function StrategyLiveReport({ botId }: { botId: string }) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const [report, setReport] = useState<StrategyDiffReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     const load = () =>
       strategyLiveReport(botId)
-        .then((r) => alive && setReport(r))
-        .catch(() => undefined);
+        .then((r) => {
+          if (!alive) return;
+          setReport(r);
+          setError(null);
+        })
+        .catch((e: unknown) => alive && setError(strategyErrorText(t, rawError(e, "storeReadFailed"))));
     void load();
     const timer = window.setInterval(() => void load(), REFRESH_MS);
     return () => {
       alive = false;
       window.clearInterval(timer);
     };
-  }, [botId]);
+  }, [botId, attempt, t]);
 
   const bps = (v: number | null) => (v === null ? NO_VALUE : `${v >= 0 ? "+" : ""}${formatNumber(v, locale, { maximumFractionDigits: 1 })} bps`);
   const usdt = (v: number | null) => (v === null ? NO_VALUE : `${v >= 0 ? "+" : ""}${formatNumber(v, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`);
@@ -52,10 +61,26 @@ export function StrategyLiveReport({ botId }: { botId: string }) {
     { id: "delay", header: t("strategy.report.delay"), numeric: true, priority: 3, cell: (r) => secs(r.delayS) },
   ];
 
-  if (!report) return <p className="ae-subtle">{t("workspace.loading")}</p>;
+  const failed = error ? (
+    <div className="ae-banner" data-tone="danger" role="alert">
+      <span>{t("strategy.report.failed", { reason: error })}</span>
+      <Button
+        size="xs"
+        variant="secondary"
+        onClick={() => {
+          setError(null);
+          setAttempt((n) => n + 1);
+        }}
+      >
+        {t("common.retry")}
+      </Button>
+    </div>
+  ) : null;
+  if (!report) return failed ?? <p className="ae-subtle">{t("workspace.loading")}</p>;
   const s = report.summary;
   return (
     <>
+      {failed}
       <Panel title={t("strategy.report.title")}>
         <FactList
           rows={[

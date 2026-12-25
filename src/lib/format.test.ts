@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatAge,
-  formatCurrency,
   formatDuration,
   formatLatency,
   formatNumber,
@@ -161,9 +160,7 @@ describe("a value that rounds to zero never prints a minus sign", () => {
     expect(formatNumber(-0.005, en, two)).toBe("-0.01");
     expect(formatNumber(-1234.5, "de-DE", two)).toBe("-1.234,50");
   });
-  it("prices and currency too", () => {
+  it("prices too", () => {
     expect(formatPrice(-0, en)).toBe("0.00");
-    expect(formatCurrency(-0.001, en)).toBe("$0.00");
-    expect(formatCurrency(-0.001, "de-DE", "EUR")).toBe("0,00\u00a0€");
   });
 });

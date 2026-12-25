@@ -22,14 +22,16 @@ export function LiveRunning() {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const lines = liveBots(desk.status, views, strategy.bots);
   const running = liveRunningCount(lines);
   const holdsReal = desk.status.openPositions.some((p) => p.live) || views.some((v) => v.realQty !== 0);
 
   useEffect(() => {
-    if (!open) return;
+    // While the confirmation is up its clicks land outside this box; the menu
+    // stays, because the answer of "Stop all" is shown in it.
+    if (!open || confirm) return;
     const onDown = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
@@ -40,7 +42,7 @@ export function LiveRunning() {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, confirm]);
 
   if (!desk.loaded) return null;
 
@@ -49,13 +51,14 @@ export function LiveRunning() {
     setResult(null);
     try {
       const r = await liveStopAll();
-      setResult(t("liveMode.header.stopped", { count: r.signalStopped + r.strategyStopped }));
+      setResult({ ok: true, text: t("liveMode.header.stopped", { count: r.signalStopped + r.strategyStopped }) });
     } catch (e) {
-      setResult(errorMessage(e, t("bots.actionFailed")));
+      setResult({ ok: false, text: errorMessage(e, t("bots.actionFailed")) });
     } finally {
       await Promise.all([desk.refresh(), refresh(), strategy.refresh()]).catch(() => undefined);
       setBusy(false);
       setConfirm(false);
+      setOpen(true);
     }
   };
 
@@ -69,7 +72,11 @@ export function LiveRunning() {
         aria-expanded={open}
         aria-haspopup="dialog"
         title={t(liveChipTooltipKey(running))}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          // An answer from an earlier opening is history, not the state now.
+          if (!open) setResult(null);
+          setOpen((o) => !o);
+        }}
       >
         {t("liveMode.header.chip", { count: running })}
       </button>
@@ -91,8 +98,8 @@ export function LiveRunning() {
           )}
           {holdsReal ? <p className="ae-subtle">{t("liveMode.header.positionsStay")}</p> : null}
           {result ? (
-            <p className="ae-subtle" role="status">
-              {result}
+            <p className={result.ok ? "ae-muted" : "ae-error"} role={result.ok ? "status" : "alert"}>
+              {result.text}
             </p>
           ) : null}
           <div className="ae-liverun__foot">
@@ -119,6 +126,7 @@ export function LiveRunning() {
                 to="/positions?tab=exchange"
                 className="ae-link"
                 onClick={() => {
+                  if (busy) return;
                   setConfirm(false);
                   setOpen(false);
                 }}

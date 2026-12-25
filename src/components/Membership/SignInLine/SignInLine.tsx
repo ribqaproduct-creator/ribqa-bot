@@ -38,7 +38,7 @@ export function SignInLine({ children, id }: { children: ReactNode; id?: string 
 const STRICT_FUNDING_PCT = 0.05;
 
 /**
- * Pine and New trade entries read funding and order book depth from
+ * Pine entries read funding and order book depth from
  * ribqa.com. At the two strict risk levels no data means no entry, so
  * signed out nothing would open: said before the user waits for a trade.
  */

@@ -1,31 +1,22 @@
-//! "New trade": the user opens ONE paper position on their own terms
-//! (symbol, side, size, take-profit, stop-loss), entry at the live price now.
+//! The plan of an entry whose levels come from the user: a TradingView alert
+//! (`tv_trade`) or the Pine bot's script (`pinebot`), both through
+//! `user_entry::open`.
 //!
 //! No new pipeline: the request becomes a synthetic `Signal` (entry = live
 //! price, the user's take-profit as its single target, the user's stop as its
-//! stop) and goes through the same `entry::prepare_entry` in
-//! `EntryMode::Manual` that "Take this signal now" uses (manual.rs). The
+//! stop) and goes through `entry::prepare_entry` in `EntryMode::Manual`. The
 //! fill, sizing, liquidation gate, exchange minimum, membership, funding,
 //! depth and risk-budget checks, management, P&L, history and alerts are
 //! therefore the existing code. The position is flagged `manual`, so its
 //! trade lands in `manual_trades` and History labels it.
 //!
-//! Kept apart from Sentinel's signals: the synthetic signal is never treated
-//! as a published one, so the signal stats, the bots' automatic loop, the
-//! phone link and Telegram never see it as such; its id carries `ID_PREFIX`, which the precheck reads to
-//! skip the "has Sentinel resolved it" lookup (it was never published) and
-//! the UI reads to label the trade as the user's own.
+//! Kept apart from Sentinel's signals: its id carries `ID_PREFIX`, which the
+//! precheck reads to skip the "has Sentinel resolved it" lookup (it was never
+//! published) and the UI reads to label the trade as the user's own.
 //!
-//! Paper or Live, chosen on the form (`TradeRequest::mode`, Paper by
-//! default) and matched to the bot: a Paper trade opens on a Paper bot's
-//! book only, a Live one on the Live Futures bot armed this session only,
-//! after the typed LIVE with the money at risk shown. A Live trade goes
-//! through the signal bots' own real entry (`live::open_live_with`: market order,
-//! exchange-side stop and take-profit, the pilot cap), so no new order code
-//! exists here. The open re-plans and refuses (`liveTermsChanged`) when the
-//! margin is no longer the one the confirmation showed. TradingView alerts
-//! plan through the same function (`plan_in`, `PlanFor::Alert`) on the
-//! TradingView bot (`tv_trade`), with an id derived from the relay event.
+//! "New trade", a form that opened one position on a signal bot, was removed
+//! in 0.4.3: those bots were retired in 0.3.24. Positions it opened are
+//! managed and closed as before.
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -40,13 +31,11 @@ use super::super::model::{
 };
 use super::super::BotManager;
 use super::entry::{self, EntryMode, Prepared};
-use super::manual::{outcome_usdt, reward_risk, skip_code, PAPER_ONLY};
-use super::{book, entry_rules, live_price, now_ms, precheck, sizing};
+use super::manual::{reward_risk, skip_code};
+use super::{entry_rules, live_price, now_ms, precheck};
 
 /// Every synthetic signal id starts with this; Sentinel's ids never do.
 pub use super::entry_rules::USER_TRADE_ID_PREFIX as ID_PREFIX;
-/// Feed note on a new trade.
-pub const FEED_KEY: &str = "userTradeOpened";
 /// The synthetic signal's `mode`.
 pub const MODE: &str = "manual";
 /// How long the synthetic signal counts as valid for the entry gates. The
@@ -82,29 +71,18 @@ pub const LIVE_FUTURES_ONLY: &str = "liveFuturesBinanceOnly";
 /// signal (defined with the pure entry rules, which the precheck reads).
 pub use super::entry_rules::is_user_trade_id;
 
-/// What the "New trade" form sends.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+/// One entry the user's alert or script asks for.
+#[derive(Debug, Clone, PartialEq)]
 pub struct TradeRequest {
     pub kind: BotKind,
     pub symbol: String,
     pub direction: Direction,
     /// USDT notional; None = the bot's own sizing (fixed or risk).
-    #[serde(default)]
     pub notional_usdt: Option<f64>,
     pub take_profit: f64,
     pub stop_loss: f64,
-    /// Paper unless the user chose Live on the form. Must match the bot.
-    #[serde(default)]
+    /// The bot's own mode.
     pub mode: TradeMode,
-    /// The typed word, for a Live trade.
-    #[serde(default)]
-    pub confirmation: Option<String>,
-    /// The margin the Live confirmation showed (the preview's `capital`).
-    /// The open re-plans and refuses (`liveTermsChanged`) when the money
-    /// at risk is no longer this.
-    #[serde(default)]
-    pub confirmed_margin_usdt: Option<f64>,
 }
 
 /// A take-profit or stop as an alert gave it.
@@ -136,43 +114,6 @@ pub fn resolve_levels(direction: Direction, price: f64, tp: Level, sl: Level) ->
     (tp, sl)
 }
 
-/// What opening the trade now would do, from the paper fill model.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TradePreview {
-    pub bot_kind: BotKind,
-    pub symbol: String,
-    pub direction: Direction,
-    /// Paper fill: the live price.
-    pub entry: f64,
-    pub take_profit: f64,
-    pub stop_loss: f64,
-    pub qty: f64,
-    pub notional_usdt: f64,
-    /// The position's margin (fixed: notional / leverage; risk: the bot's).
-    pub capital: f64,
-    /// The bot's configured capital, the base of `risk_pct_of_capital`.
-    pub bot_capital: f64,
-    pub sizing_mode: SizingMode,
-    /// notional / margin.
-    pub effective_leverage: f64,
-    /// The isolated leverage the exchange would run (futures; 1 for spot).
-    pub leverage: u8,
-    pub risk_capped: bool,
-    /// NET loss at the stop, fees included; negative.
-    pub loss_at_stop_usdt: f64,
-    /// −loss as % of the bot's capital.
-    pub risk_pct_of_capital: f64,
-    /// NET gain at the take-profit, fees included.
-    pub gain_at_target_usdt: f64,
-    /// |take-profit − fill| / |fill − stop|.
-    pub reward_risk: f64,
-    /// Isolated liquidation price (futures above 1x long; None for spot).
-    pub liquidation_price: Option<f64>,
-    /// Both taker fees on the notional.
-    pub fees_usdt: f64,
-}
-
 /// `BTCUSDT` from " btcusdt ": upper case, a USDT pair of letters and digits.
 pub fn normalize_symbol(raw: &str) -> Result<String, String> {
     let s = raw.trim().to_ascii_uppercase();
@@ -182,69 +123,6 @@ pub fn normalize_symbol(raw: &str) -> Result<String, String> {
     } else {
         Err(SYMBOL_INVALID.to_string())
     }
-}
-
-/// Why the trade's mode does not fit the bot (pure). Paper: a Paper bot,
-/// never a Live one (armed or not). Live: the Futures bot, Live and armed
-/// this session, with the typed word.
-pub fn mode_refusal(cfg: &BotConfig, req: &TradeRequest) -> Result<(), String> {
-    match req.mode {
-        TradeMode::Paper if cfg.live || cfg.mode == TradeMode::Live => Err(PAPER_ONLY.to_string()),
-        TradeMode::Paper => Ok(()),
-        TradeMode::Live => {
-            if req.kind != BotKind::Futures {
-                return Err(LIVE_FUTURES_ONLY.to_string());
-            }
-            if cfg.mode != TradeMode::Live {
-                return Err(BOT_IS_PAPER.to_string());
-            }
-            if !cfg.live {
-                return Err("liveArmRequired".to_string());
-            }
-            if req.confirmation.as_deref().map(str::trim) != Some(crate::bot::LIVE_CONFIRMATION) {
-                return Err(format!("liveConfirmRequired|{}", crate::bot::LIVE_CONFIRMATION));
-            }
-            Ok(())
-        }
-    }
-}
-
-/// Checks that need no network, in order: a saved config, the mode, the
-/// daily stop, a valid config, a Futures or Spot bot, spot long only, the
-/// symbol, the levels, the size, and no position of this bot on the symbol.
-/// Returns the normalized symbol.
-pub fn refusal(cfg: Option<&BotConfig>, tripped: bool, req: &TradeRequest, held: bool) -> Result<String, String> {
-    let Some(cfg) = cfg else {
-        return Err("botNotConfigured".to_string());
-    };
-    mode_refusal(cfg, req)?;
-    if tripped {
-        return Err("botDailyLossTripped".to_string());
-    }
-    cfg.validate()?;
-    if !matches!(req.kind, BotKind::Futures | BotKind::Spot) {
-        return Err(BOT_KIND.to_string());
-    }
-    if req.kind == BotKind::Spot && req.direction == Direction::Short {
-        return Err("spotLongOnly".to_string());
-    }
-    let symbol = normalize_symbol(&req.symbol)?;
-    let level_ok = |v: f64| v.is_finite() && v > 0.0;
-    if !(level_ok(req.take_profit) && level_ok(req.stop_loss)) {
-        return Err(LEVELS_INVALID.to_string());
-    }
-    if let Some(n) = req.notional_usdt {
-        if !n.is_finite() || n <= 0.0 {
-            return Err(SIZE_INVALID.to_string());
-        }
-        if n < EXCHANGE_MIN_ORDER_USDT {
-            return Err(format!("belowExchangeMinimum|{n:.2}"));
-        }
-    }
-    if held {
-        return Err("marketHeld".to_string());
-    }
-    Ok(symbol)
 }
 
 /// Both taker fees as a fraction of notional on `kind`'s market.
@@ -291,8 +169,9 @@ pub fn trade_config(cfg: &BotConfig, req: &TradeRequest, leverage_cap: u8) -> Bo
     c
 }
 
-/// A unique synthetic id: `manual-<ms>-<8 hex>`; `seq` tells apart ids made
-/// in the same millisecond (a random number in production).
+/// An id as "New trade" gave it before 0.4.3 (`manual-<ms>-<8 hex>`): open
+/// and closed positions with such an id are still in users' books.
+#[cfg(test)]
 pub fn new_id(now_ms: u64, seq: u32) -> String {
     format!("{ID_PREFIX}{now_ms}-{seq:08x}")
 }
@@ -357,43 +236,6 @@ pub fn mark_user_position(pos: &mut OpenPosition) {
     pos.horizon_ms = 0;
 }
 
-/// The preview of `pos` (`bot_capital`: the bot's own configured capital).
-pub fn preview_of(pos: &OpenPosition, bot_capital: f64) -> TradePreview {
-    let (loss, gain, fees) = outcome_usdt(pos);
-    let futures = pos.bot_kind.uses_futures_market();
-    TradePreview {
-        bot_kind: pos.bot_kind,
-        symbol: pos.symbol.clone(),
-        direction: pos.direction,
-        entry: pos.entry,
-        take_profit: pos.tp,
-        stop_loss: pos.sl,
-        qty: pos.qty,
-        notional_usdt: pos.notional_usdt,
-        capital: pos.capital,
-        bot_capital,
-        sizing_mode: pos.sizing_mode,
-        effective_leverage: sizing::leverage_of(pos),
-        leverage: if futures { sizing::isolated_leverage(pos) } else { 1 },
-        risk_capped: pos.risk_capped,
-        loss_at_stop_usdt: loss,
-        risk_pct_of_capital: if bot_capital > 0.0 { -loss / bot_capital * 100.0 } else { 0.0 },
-        gain_at_target_usdt: gain,
-        reward_risk: reward_risk(pos.entry, pos.tp, pos.sl),
-        liquidation_price: sizing::liquidation_price(pos),
-        fees_usdt: fees,
-    }
-}
-
-/// Who asks for the trade: the New trade form, or a TradingView alert on
-/// the TradingView bot (its synthetic id is derived from the relay event,
-/// so a lost order can be looked up by its client id).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PlanFor<'a> {
-    Form,
-    Alert { id: &'a str },
-}
-
 /// The pre-network checks of an alert entry on the TradingView bot, or of a
 /// script entry on the Pine bot (pure): a saved config, the daily stop, a
 /// valid config, the bot of the request's kind,
@@ -427,20 +269,14 @@ pub fn alert_refusal(cfg: Option<&BotConfig>, tripped: bool, req: &TradeRequest,
     Ok(symbol)
 }
 
-/// The paper position the request would open now (and the bot's capital),
-/// or the refusal code (`key` or `key|detail`).
-async fn plan(app: &AppHandle, req: &TradeRequest) -> Result<(OpenPosition, f64), String> {
-    plan_in(app, req, PlanFor::Form).await
-}
-
-pub(crate) async fn plan_in(app: &AppHandle, req: &TradeRequest, by: PlanFor<'_>) -> Result<(OpenPosition, f64), String> {
+/// The paper position the request would open now, or the refusal code (`key`
+/// or `key|detail`). `id`: the synthetic id, derived from the relay event or
+/// the bar, so a lost order can be looked up by its client id.
+pub(crate) async fn plan(app: &AppHandle, req: &TradeRequest, id: &str) -> Result<OpenPosition, String> {
     let bots = app.state::<BotManager>();
     let cfg = bots.config_for(req.kind);
     let held = bots.holds_symbol(req.kind, req.symbol.trim());
-    let symbol = match by {
-        PlanFor::Form => refusal(cfg.as_ref(), bots.kill_switch_tripped(), req, held)?,
-        PlanFor::Alert { .. } => alert_refusal(cfg.as_ref(), bots.kill_switch_tripped(), req, held)?,
-    };
+    let symbol = alert_refusal(cfg.as_ref(), bots.kill_switch_tripped(), req, held)?;
     let Some(cfg) = cfg else {
         return Err("botNotConfigured".to_string());
     };
@@ -459,11 +295,7 @@ pub(crate) async fn plan_in(app: &AppHandle, req: &TradeRequest, by: PlanFor<'_>
     let leverage = precheck::effective_leverage(&cfg, &app.state::<RiskManager>().limits());
     let tcfg = trade_config(&cfg, req, leverage);
     let now = now_ms();
-    let id = match by {
-        PlanFor::Form => new_id(now, rand::random()),
-        PlanFor::Alert { id } => id.to_string(),
-    };
-    let sig = synthetic_signal(req, &symbol, price, now, id);
+    let sig = synthetic_signal(req, &symbol, price, now, id.to_string());
     let Prepared { plan, ctx } = entry::prepare_entry(app, &tcfg, &sig, bots.btc_regime(), EntryMode::Manual, held, now)
         .await
         .map_err(|s| skip_code(&s))?
@@ -471,109 +303,5 @@ pub(crate) async fn plan_in(app: &AppHandle, req: &TradeRequest, by: PlanFor<'_>
         .ok_or_else(|| "priceUnavailable".to_string())?;
     let mut pos = entry_rules::finish_position(&tcfg, &sig, plan.price, &plan.tp, &plan, now, &ctx);
     mark_user_position(&mut pos);
-    Ok((pos, cfg.capital))
-}
-
-/// The live price `kind`'s bot would fill `symbol` at now, on its own
-/// exchange and market: the base of levels given as a percent (TradingView
-/// alerts, `tvlink`, Paper only). Refuses as a Paper `open` would for a
-/// missing or Live bot.
-pub async fn quote(app: &AppHandle, kind: BotKind, symbol: &str) -> Result<f64, String> {
-    let cfg = app.state::<BotManager>().config_for(kind).ok_or_else(|| "botNotConfigured".to_string())?;
-    if cfg.live || cfg.mode == TradeMode::Live {
-        return Err(PAPER_ONLY.to_string());
-    }
-    if !matches!(kind, BotKind::Futures | BotKind::Spot) {
-        return Err(BOT_KIND.to_string());
-    }
-    let symbol = normalize_symbol(symbol)?;
-    live_price(&app.state::<ExchangeManager>(), &cfg.exchange_id, &symbol, kind)
-        .await
-        .filter(|p| p.is_finite() && *p > 0.0)
-        .ok_or_else(|| "priceUnavailable".to_string())
-}
-
-pub async fn preview(app: &AppHandle, req: &TradeRequest) -> Result<TradePreview, String> {
-    plan(app, req).await.map(|(p, capital)| preview_of(&p, capital))
-}
-
-/// Opens the trade now: on the bot's paper book, or for a Live trade as a
-/// real market order with its exchange stop and take-profit (the signal
-/// bots' real entry). The book is checked again at the open: a double
-/// click, or the bot's loop taking the symbol meanwhile, opens nothing twice.
-pub async fn open(app: &AppHandle, req: &TradeRequest) -> Result<OpenPosition, String> {
-    let (mut pos, _) = plan(app, req).await?;
-    let bots = app.state::<BotManager>();
-    if req.mode == TradeMode::Live {
-        // The confirmation showed the preview's margin; this plan, made now,
-        // must put the same money at risk (the backend re-check).
-        super::super::live_terms::confirmed_entry(pos.capital, req.confirmed_margin_usdt)?;
-        let (opened, guard) = open_real(app, req, pos).await?;
-        pos = opened;
-        // A position the exchange holds is booked whatever the book says
-        // meanwhile; the real entry refused a symbol already held.
-        book::open_position(app, pos.clone());
-        // Booked: the in-flight record goes (H2, `inflight`).
-        guard.finish(&bots);
-        bots.push_skip(&pos.symbol, FEED_KEY, Some("live".to_string()));
-        bots.ensure_loop(app.clone());
-        // The daily stop or "Stop all live" can land while the order was on
-        // the wire; their close-all ran on a book without this position.
-        if super::user_entry::must_not_hold_now(&bots, req.kind) {
-            book::close_now(app, &pos.signal_id, req.kind, "stopped").await;
-        }
-        return Ok(pos);
-    }
-    if !book::open_position_if_free(app, pos.clone()) {
-        return Err("marketHeld".to_string());
-    }
-    bots.push_skip(&pos.symbol, FEED_KEY, None);
-    bots.ensure_loop(app.clone());
     Ok(pos)
-}
-
-/// The real entry of a Live trade planned as `pos` (paper fill model): the
-/// gate is re-read now (`live_trading_allowed`), then `live::open_live_with`
-/// places the market order, the stop and the take-profit at the planned
-/// size (capped by the pilot). The position records the REAL fill.
-async fn open_real(app: &AppHandle, req: &TradeRequest, mut pos: OpenPosition) -> Result<(OpenPosition, super::inflight::InflightGuard), String> {
-    let bots = app.state::<BotManager>();
-    let cfg = bots.config_for(req.kind).ok_or_else(|| "botNotConfigured".to_string())?;
-    mode_refusal(&cfg, req)?;
-    if !super::live::live_trading_allowed(&cfg, req.kind) {
-        return Err(LIVE_FUTURES_ONLY.to_string());
-    }
-    let leverage = precheck::effective_leverage(&cfg, &app.state::<RiskManager>().limits());
-    let tcfg = trade_config(&cfg, req, leverage);
-    let now = now_ms();
-    let sig = synthetic_signal(req, &pos.symbol, pos.entry, now, pos.signal_id.clone());
-    // The in-flight record goes to disk before the order (H2).
-    let client_id = crate::exchange::providers::binance_requests::entry_client_id(&sig.id);
-    let record = super::inflight::InflightEntry::new(&pos, client_id, None, now);
-    let guard = super::inflight::begin(app, &record).map_err(str::to_string)?;
-    // Asked again now that the record exists (F9, as `user_entry::open`).
-    if super::user_entry::must_not_hold_now(&bots, req.kind) {
-        guard.finish(&bots);
-        return Err(if bots.kill_switch_tripped() { "botDailyLossTripped" } else { "liveArmRequired" }.to_string());
-    }
-    let open = match super::live::open_live_with(app, &tcfg, &sig, pos.entry, pos.notional_usdt, leverage, TakeProfitTarget::Tp1, None).await {
-        Ok(o) => o,
-        Err(r) => {
-            // No order exists: the record goes. An unknown outcome keeps it
-            // for the resolver (a manual trade has no lookup of its own).
-            if !r.outcome_unknown {
-                guard.finish(&bots);
-            }
-            return Err(r.key.to_string());
-        }
-    };
-    bots.pilot_used_saved(app, req.kind);
-    pos.live = true;
-    pos.entry = open.entry;
-    pos.qty = open.qty;
-    pos.entry_order_id = Some(open.entry_order_id);
-    pos.unprotected = open.stop_algo_id.is_none();
-    pos.stop_algo_id = open.stop_algo_id;
-    pos.tp_algo_id = open.tp_algo_id;
-    Ok((pos, guard))
 }

@@ -8,7 +8,7 @@ import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable"
 import { StatusChip } from "@/components/ui/StatusChip/StatusChip";
 import { localeForLanguage } from "@/i18n";
 import { formatNumber, formatPnl, formatSignedPercent, pnlToneAttr } from "@/lib/format";
-import type { StrategyBotView } from "@/lib/ipc/strategy/strategy";
+import { openCycleNet, type StrategyBotView } from "@/lib/ipc/strategy/strategy";
 import { closedCycleLine, lastClosedFor, type LastClosed } from "@/lib/cycleResult";
 import { RUN_TONE, sideText } from "@/lib/strategyText";
 import { useHiddenIds } from "@/lib/softDelete";
@@ -78,6 +78,8 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
     </span>
   );
   const realMoney = (n: number) => twoLine(signed(n), t("strategy.col.realTag"));
+  // Columns the engine only knows from its own full-size simulation.
+  const simulated = (v: StrategyBotView, text: string) => (liveIds.has(v.id) ? twoLine(text, t("strategy.col.simTag")) : text);
   // Read again when a deal opens or closes on any row.
   const tails = useStrategyTails(rows.map((v) => `${v.id}:${v.cyclesDone}:${v.openCycle ? 1 : 0}`).join(","));
   const now = Date.now();
@@ -150,12 +152,12 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       cell: (v) => {
         const m = real(v);
         if (m) return m.open ? realMoney(m.openPnl ?? 0) : "—";
-        return v.openCycle ? signed(v.openCycle.unrealizedQuote) : "—";
+        return v.openCycle ? signed(openCycleNet(v.openCycle)) : "—";
       },
       tone: (v) => {
         const m = real(v);
         if (m) return m.open ? pnlToneAttr(m.openPnl ?? 0) : undefined;
-        return v.openCycle ? pnlToneAttr(v.openCycle.unrealizedQuote) : undefined;
+        return v.openCycle ? pnlToneAttr(openCycleNet(v.openCycle)) : undefined;
       },
     },
     {
@@ -176,7 +178,7 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       detailLabel: t("strategy.col.drawdown"),
       numeric: true,
       priority: 3,
-      cell: (v) => `${formatSignedPercent(v.drawdownPct, locale)} / ${formatSignedPercent(v.maxDrawdownPct, locale)}`,
+      cell: (v) => simulated(v, `${formatSignedPercent(v.drawdownPct, locale)} / ${formatSignedPercent(v.maxDrawdownPct, locale)}`),
     },
     {
       id: "cycles",
@@ -206,7 +208,7 @@ export function StrategyBotsTable({ rows: all, controls, showType }: Props) {
       priority: 3,
       cell: (v) => {
         const tail = tails?.get(v.id);
-        return tail ? tailLine(t, tail, locale, now) : "—";
+        return tail ? simulated(v, tailLine(t, tail, locale, now)) : "—";
       },
     },
   ];

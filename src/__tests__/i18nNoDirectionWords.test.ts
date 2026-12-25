@@ -35,9 +35,9 @@ const VERDICTS: Record<string, RegExp[]> = {
 /**
  * Strings that name a market move without judging today's market. Each is a
  * description of a rule or a computation, quoted from the ribqa.com
- * Before-you-trade payload (`byt.text.*`, `byt.reason.*`).
+ * Before-you-trade payload (`byt.text.*`).
  */
-const NOT_A_VERDICT = [/^byt\.text\./, /^byt\.reason\.similar_days_not_computed_v1$/];
+const NOT_A_VERDICT = [/^byt\.text\./];
 
 const LOCALES: Record<string, unknown> = { en, tr, es, "pt-BR": ptBR, ru, id, vi, hi, de };
 

@@ -26,10 +26,11 @@ interface RiskSelectorProps {
  */
 export function RiskSelector({ risk }: RiskSelectorProps) {
   const { t, i18n } = useTranslation();
-  const locale = localeForLanguage(i18n.language);
+  const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const greedy = RISK_LIMITS_TABLE.greedy;
   const [pendingGreedy, setPendingGreedy] = useState(false);
   const [balanceDraft, setBalanceDraft] = useState<string | null>(null);
+  const [balanceInvalid, setBalanceInvalid] = useState(false);
   const [lossDraft, setLossDraft] = useState<string | null>(null);
   const [lossInvalid, setLossInvalid] = useState(false);
   const s = risk.state;
@@ -47,10 +48,13 @@ export function RiskSelector({ risk }: RiskSelectorProps) {
   function commitBalance() {
     if (balanceDraft === null) return;
     const value = parseDecimal(balanceDraft);
-    setBalanceDraft(null);
-    if (Number.isFinite(value) && value > 0 && value !== s?.balance) {
-      void risk.setBalance(value);
+    // Unreadable, empty or not above 0: it stays in the field, marked, and nothing is sent.
+    if (!(Number.isFinite(value) && value > 0)) {
+      setBalanceInvalid(true);
+      return;
     }
+    setBalanceDraft(null);
+    if (value !== s?.balance) void risk.setBalance(value);
   }
 
   // Removing the override is its own button (clearDailyLoss), never an empty
@@ -128,10 +132,14 @@ export function RiskSelector({ risk }: RiskSelectorProps) {
           type="text"
           inputMode="decimal"
           value={balanceDraft ?? formatDecimalInput(s?.balance)}
-          onChange={(e) => setBalanceDraft(e.target.value)}
+          onChange={(e) => {
+            setBalanceDraft(e.target.value);
+            setBalanceInvalid(false);
+          }}
           onBlur={commitBalance}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           disabled={risk.busy || !s}
+          error={balanceInvalid ? t("risk.dailyLossInvalid") : null}
           hint={t("risk.balanceHint")}
         />
         <div className="ae-risk__loss">
@@ -150,11 +158,9 @@ export function RiskSelector({ risk }: RiskSelectorProps) {
             }}
             onBlur={commitDailyLoss}
             disabled={risk.busy || !s}
-            aria-invalid={lossInvalid || undefined}
+            error={lossInvalid ? t("risk.dailyLossInvalid") : null}
             hint={
-              lossInvalid
-                ? t("risk.dailyLossInvalid")
-                : s?.dailyLossOverrideCapped
+              s?.dailyLossOverrideCapped
                   ? t("risk.dailyLossCapped", {
                       typed: s.dailyLossOverridePct,
                       cap: limits?.dailyLossLimitPct,

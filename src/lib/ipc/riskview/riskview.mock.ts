@@ -202,7 +202,7 @@ export function replay(): Promise<ReplayReport> {
 
 export function whatIf(candidate: WhatIfCandidate): Promise<WhatIf> {
   const before = { pnl: -412.6, pctOfCapital: -25.0, capital: CAPITAL, included: 4, excluded: 0 };
-  const budget = candidate.type === "strategy" ? candidate.config.budget : candidate.trade.capital;
+  const budget = candidate.config.budget;
   const candPnl = -0.31 * budget;
   const capital = CAPITAL + budget;
   return Promise.resolve({

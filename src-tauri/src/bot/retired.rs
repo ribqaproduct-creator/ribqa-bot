@@ -35,13 +35,10 @@ pub fn split_running(kinds: Vec<BotKind>) -> (Vec<BotKind>, Vec<BotKind>) {
 mod tests {
     use super::*;
     use crate::bot::commands::own_live_rows;
-    use crate::bot::engine::reconcile::{untracked_action, OwnEntry, UntrackedAction};
     use crate::bot::engine::test_fixtures::{position, signal};
-    use crate::bot::engine::user_trade::{mode_refusal, TradeRequest};
     use crate::bot::model::{BotConfig, TradeMode};
     use crate::bot::restore::restored_config;
     use crate::bot::start_mode_refusal;
-    use crate::signal::model::Direction;
 
     const RETIRED: [BotKind; 3] = [BotKind::Futures, BotKind::Spot, BotKind::Pump];
 
@@ -88,29 +85,6 @@ mod tests {
         assert_eq!(arm_refusal(cfg.kind, true), Some("signalsRetired"));
     }
 
-    fn trade(mode: TradeMode) -> TradeRequest {
-        TradeRequest {
-            kind: BotKind::Futures,
-            symbol: "BTCUSDT".into(),
-            direction: Direction::Long,
-            notional_usdt: None,
-            take_profit: 110.0,
-            stop_loss: 95.0,
-            mode,
-            confirmation: Some("LIVE".into()),
-            confirmed_margin_usdt: None,
-        }
-    }
-
-    #[test]
-    fn new_trade_on_that_bot_refuses_live_and_paper() {
-        let (cfg, _) = restored_config(live_futures());
-        // Live needs the arm, which a retired bot never gets back.
-        assert_eq!(mode_refusal(&cfg, &trade(TradeMode::Live)), Err("liveArmRequired".to_string()));
-        // Paper and real money never share a bot's book.
-        assert_eq!(mode_refusal(&cfg, &trade(TradeMode::Paper)), Err("manualTakePaperOnly".to_string()));
-    }
-
     #[test]
     fn close_positions_and_switch_selects_only_that_bots_own_real_rows() {
         let row = |kind: BotKind, live: bool, id: &str| {
@@ -129,20 +103,5 @@ mod tests {
         ];
         assert_eq!(own_live_rows(BotKind::Futures, &book), vec!["f-live".to_string(), "f-live-2".to_string()]);
         assert!(own_live_rows(BotKind::Spot, &book).is_empty());
-    }
-
-    #[test]
-    fn an_untracked_own_entry_is_flattened_never_adopted_when_no_futures_bot_can_hold_it() {
-        // A retired Futures bot never runs, so no live-allowed bot can hold
-        // the entry (bot_can_hold = false).
-        let own = OwnEntry { client_id: "ae-x".into(), order_id: 1, avg_price: 100.0, qty: 1.0, filled_at: 0 };
-        let sig = signal("long", 100.0, 106.0, 95.0);
-        for price in [Some(101.0), None] {
-            assert_eq!(untracked_action(1.0, Some(&own), Some(&sig), false, price, 3), UntrackedAction::Flatten);
-        }
-        // Without its signal (the stream is not connected any more) it is
-        // flattened too; a position that is not provably ours is only reported.
-        assert_eq!(untracked_action(1.0, Some(&own), None, false, Some(101.0), 3), UntrackedAction::Flatten);
-        assert_eq!(untracked_action(1.0, None, Some(&sig), false, Some(101.0), 3), UntrackedAction::Report);
     }
 }

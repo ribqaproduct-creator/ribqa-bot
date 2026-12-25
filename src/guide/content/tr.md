@@ -125,7 +125,7 @@ Genel kurallar:
 
 ## Şablonlar ve test sonuçları {#templates}
 
-[Şablonlar](#/presets) sayfasındaki her şablon, 2 yıllık Binance vadeli verisinde aynı simülatörle test edildi. Ücretler, kayma ve mum içi en kötü sıra hesaba katıldı. Her rakam bot-ay başınadır: her ay parite başına yeni bir 1000 USDT bot açılır; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir. Sonuçlar üç döneme ayrılır:
+[Şablonlar](#/presets) sayfasındaki her şablon, 2 yıllık Binance vadeli verisinde aynı simülatörle test edildi. Ücretler, kayma ve mum içi en kötü sıra hesaba katıldı. Her rakam bot başına aylıktır: her ay parite başına yeni bir 1000 USDT bot açılır; ay sonunda açık kalan döngü kapanana kadar sürer. Aylarca çalışan tek bir bot değildir. Sonuçlar üç döneme ayrılır:
 
 - **Eğitim (TRAIN):** Ekim 2024 ile Haziran 2025 arası.
 - **Doğrulama (VALID):** Temmuz 2025 ile Ocak 2026 arası.
@@ -133,7 +133,7 @@ Genel kurallar:
 
 Bir şablonun **Kontrolleri geçti** etiketi alması için:
 
-1. Üç dönemin üçünde de bot-ay başına ortalama getiri pozitif olmalı.
+1. Üç dönemin üçünde de bot başına aylık ortalama getiri pozitif olmalı.
 2. Test döneminde %95 güven aralığının alt ucu sıfırın üstünde olmalı.
 3. Test döneminin 8 ayının 8'i de pozitif olmalı.
 4. Hiç tasfiye olmamalı.
@@ -146,16 +146,16 @@ Birini bile sağlamayan şablon **Geçemedi** etiketi alır ve hangi kontrolü g
 
 12 şablondan **2'si** dört kontrolün dördünü de geçti:
 
-| Şablon | Test dönemi, bot-ay başına | En kötü bot düşüşü |
+| Şablon | Test dönemi, bot başına aylık | En kötü bot düşüşü |
 |---|---|---|
 | DCA Long Klasik | +%1,90 | −%20,7 |
 | DCA Long Geniş | +%1,45 | −%15,8 |
 
-**9 Ekim 2026 yeniden çalıştırması.** Aynı test penceresinde (27 Eylül'e kadar) ikisi de hâlâ geçiyor; yukarıdaki rakamlar bu çalıştırmadan. Ekim eklenince ikisi de tek bir kontrole takılıyor: "her test ayı pozitif". Ekim'in ilk 8,5 gününde majörler %1 ile %15 arası düşmüşken ve tüm döngüler hâlâ açıkken Klasik bot-ay başına −%0,44, Geniş −%0,14'teydi. İkisi **İncelemede** olarak işaretli; Ekim tamamlanınca, 1 Kasım'da kontroller yeniden okunur. Başka hiçbir şablon geçmedi; o gün denenen altı yeni adaydan hiçbiri şablon olmadı.
+**9 Ekim 2026 yeniden çalıştırması.** Aynı test penceresinde (27 Eylül'e kadar) ikisi de hâlâ geçiyor; yukarıdaki rakamlar bu çalıştırmadan. Ekim eklenince ikisi de tek bir kontrole takılıyor: "her test ayı pozitif". Ekim'in ilk 8,5 gününde majörler %1 ile %15 arası düşmüşken ve tüm döngüler hâlâ açıkken Klasik bot başına aylık −%0,44, Geniş −%0,14'teydi. İkisi **İncelemede** olarak işaretli; Ekim tamamlanınca, 1 Kasım'da kontroller yeniden okunur. Başka hiçbir şablon geçmedi; o gün denenen altı yeni adaydan hiçbiri şablon olmadı.
 
 Diğer şablonlar:
 
-- **DCA Long Hızlı** test döneminde çok iyiydi (bot-ay başına +%5,63), ama doğrulama döneminde bot-ay başına %6,84 kaybetti. Kısa merdiven, sert bir düşüşte bütçeyi erken tüketir.
+- **DCA Long Hızlı** test döneminde çok iyiydi (bot başına aylık +%5,63), ama doğrulama döneminde bot başına aylık %6,84 kaybetti. Kısa merdiven, sert bir düşüşte bütçeyi erken tüketir.
 - **DCA Long BTC** iki dönemde kazandı, doğrulama döneminde hafif zararda kaldı.
 - **DCA Long Altcoin** test döneminde zarar etti; en kötü bot bütçesinin %97'sini kaybetti.
 - **DCA Long Stoplu** stop yüzünden dipte satıp toparlanmayı kaçırdı; doğrulama döneminde zararda.
@@ -166,12 +166,12 @@ Diğer şablonlar:
 
 | Sütun | Anlamı |
 |---|---|
-| Test, bot-ay başına | Test döneminde bot-ay başına ortalama getiri, bütçenin yüzdesi |
+| Test, bot başına aylık | Test döneminde bot başına aylık ortalama getiri, bütçenin yüzdesi |
 | %95 aralık | Bu ortalamanın güven aralığı. Aralık ne kadar dar ve sıfırdan ne kadar uzaksa sonuç o kadar güvenilir |
 | Pozitif aylar | Test döneminde kazandıran ay sayısı / toplam ay |
 | Düşüş | Test döneminde en kötü botun en büyük düşüşü |
 | Karar | Kontrolleri geçti ya da Geçemedi |
-| 8 Ekim tarihinden beri gölge | Şablonun 8 Ekim 2026'dan beri sunucuda ileriye doğru simülasyonda çalışması; içinde para yok. Başlangıçtan beri toplam getiri, aylık değil. 30 gün dolmadan sıralanmaz |
+| 8 Ekim tarihinden beri simülasyon | Şablonun 8 Ekim 2026'dan beri sunucuda ileriye doğru simülasyonda çalışması; içinde para yok. Başlangıçtan beri toplam getiri, aylık değil. 30 gün dolmadan sıralanmaz |
 
 **Şablon bağlantısı, botunuz şablonla aynı kaldıkça korunur.** Ad ve bütçe serbesttir; başka bir değişiklik bağlantıyı düşürür ve form bunu söyler. Uyarı satırı, şablonun hangi paritelerde test edildiğini yazar. Yalnızca BTC şablonları BTCUSDT ister. Sıralı bir listede test edilen şablonlarda (hacme göre ilk 5 ya da altcoin şablonunun 6-15. sıradaki pariteleri) uyarı, paritenizin bu listede olup olmadığının denetlenmediğini söyler.
 
@@ -305,7 +305,7 @@ Her bot **Simülasyon** ya da **Canlı** modundadır; bot oluşturma ekranındak
 **Ne gerekir**
 
 1. Mod panelinde **Canlı**'yı seçin; yalnızca aşağıdaki koşullar sağlanınca açılır ve eksik olanı listeler.
-2. [Ayarlar → Borsa anahtarları](#/settings?tab=keys) bölümünde doğrulanmış bir **Binance işlem anahtarı**: Futures açık, para çekme kapalı. Para çekebilen anahtarlar reddedilir. Gerçek para şimdilik yalnızca Binance'te: diğer 8 emir borsası kendi test ağlarında uçtan uca denemeyi henüz geçmedi, bu yüzden onlarda gerçek parayı açma isteği reddedilir. Anahtarları yine de hesap görünümü ve pozisyon kapatmak için çalışır. Altı borsa daha yalnızca fiyat verisi ve simülasyon sunar.
+2. [Ayarlar → Borsa anahtarları](#/settings?tab=keys) bölümünde doğrulanmış bir **Binance işlem anahtarı**: Futures açık, para çekme kapalı. Para çekebilen anahtarlar reddedilir. Gerçek para şimdilik yalnızca Binance'te: diğer 6 emir borsası kendi test ağlarında uçtan uca denemeyi henüz geçmedi, bu yüzden onlarda gerçek parayı açma isteği reddedilir. Anahtarları yine de hesap görünümü ve pozisyon kapatmak için çalışır. Yedi borsa daha yalnızca fiyat verisi ve simülasyon sunar.
 3. Botun piyasası **Futures** olmalı.
 4. Bir koruma seviyesi: kaldıraç stopu (varsayılan olarak açık), DCA'da zarar durdur, Grid'de stop-out ya da her ikisinde drawdown stopu. Borsadaki stop bu seviyede durur.
 5. Açık bir simülasyon döngüsü olmamalı ve sembolde Binance hesabınızda pozisyon bulunmamalı.

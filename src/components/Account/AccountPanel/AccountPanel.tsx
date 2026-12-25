@@ -19,8 +19,8 @@ interface AccountPanelProps {
 }
 
 /** Margin-coin amounts (balances, PnL): always 2 decimals. Prices use formatPrice. */
-const usd = (n: number) =>
-  n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = (n: number, locale: string) =>
+  formatNumber(n, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * The connected exchange's futures account (in its margin coin): wallet balance, available
@@ -32,7 +32,8 @@ const usd = (n: number) =>
  */
 export function AccountPanel({ exchangeId }: AccountPanelProps) {
   const { t, i18n } = useTranslation();
-  const locale = localeForLanguage(i18n.language);
+  const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
+  const usd = (n: number) => amount(n, locale);
   const { exchanges } = useExchangeCatalog(t("common.exchangeListFailed"));
   const { vault } = useDeskContext();
   const { account, error, updatedAt, loading, closing, closeError, closePosition, closeAll } =

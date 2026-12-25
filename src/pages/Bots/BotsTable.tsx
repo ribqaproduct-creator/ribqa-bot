@@ -162,7 +162,7 @@ export function BotsTable({ rows: all, sort, onSort, selected, onSelect }: BotsT
 
   return (
     <DataTable
-      label={t("nav.signalBots")}
+      label={t(tvOnly ? `botsList.type.${rows[0].type}` : "nav.signalBots")}
       columns={columns}
       rows={rows}
       rowKey={(row) => row.id}

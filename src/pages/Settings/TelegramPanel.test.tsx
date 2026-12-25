@@ -111,7 +111,10 @@ describe("Settings, Notifications, Telegram panel: own bot", () => {
     expect(el.querySelector('[role="status"]')?.textContent).toBe("Test message sent.");
     expect(el.textContent).not.toContain("Never");
 
+    // Remove asks first: a linked bot loses its token.
     await click(button(el, "Remove")!);
+    expect((await mock.status()).tokenSet).toBe(true);
+    await click(button(document.body.querySelector<HTMLElement>('[aria-modal="true"]')!, "Remove")!);
     expect(chip(el)).toBe("Not set up");
     expect((await mock.status()).tokenSet).toBe(false);
   });
@@ -223,6 +226,8 @@ describe("Settings, Notifications, Telegram panel: official bot", () => {
     expect(el.querySelector('[role="status"]')?.textContent).toBe("Test message sent.");
 
     await click(button(el, "Disconnect")!);
+    expect((await mock.status()).official.linked).toBe(true);
+    await click(button(document.body.querySelector<HTMLElement>('[aria-modal="true"]')!, "Disconnect")!);
     expect(chip(el)).toBe("Not connected");
     expect((await mock.status()).official.linked).toBe(false);
     expect(el.querySelector("#tg-enabled")).toBeNull();

@@ -84,8 +84,8 @@ pub fn definitions() -> Value {
     };
     json!([
         read("list_bots", "All bots on this desk: DCA and Grid bots (state, budget, the figures of their simulated book, and whether the bot is paper or live), the TradingView and Pine bots (saved, running, paper or live, pilot entries left), bots retired in older versions (they open nothing new), the daily stop and the Long hold gate."),
-        read("open_positions", "Open positions of the TradingView and Pine bots, of retired bots and of New trade (symbol, side, entry, stop, target, size, paper or live), and the DCA and Grid bots with their open cycles."),
-        read("pnl_summary", "Closed-trade statistics of the TradingView, Pine and retired bots and New trade, paper and live apart, overall and per bot; and DCA/Grid closed-cycle totals on paper (Live DCA and Grid bots are left out of these)."),
+        read("open_positions", "Open positions of the TradingView and Pine bots, of retired bots and trades opened by hand before 0.4.3 (symbol, side, entry, stop, target, size, paper or live), and the DCA and Grid bots with their open cycles."),
+        read("pnl_summary", "Closed-trade statistics of the TradingView, Pine and retired bots and of trades opened by hand before 0.4.3, paper and live apart, overall and per bot; and DCA/Grid closed-cycle totals on paper (Live DCA and Grid bots are left out of these)."),
         read("risk_summary", "The portfolio risk view: exposure by side and coin, BTC shock stress test, thresholds. Readouts, not limits."),
         read("before_you_trade", "The Before you trade payload from ribqa.com: BTC figures, volatility, funding, template evidence in fixed order (lab, ghost track, bot farm), news with measured impact, new listings. Third-party text is wrapped as untrusted_text."),
         { "type": "function", "function": { "name": "draft_bot",

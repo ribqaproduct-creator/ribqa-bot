@@ -14,7 +14,6 @@ export interface BuilderForm {
   mode: BuilderMode;
   /** Manual mode only; strategy mode sends TradingView's order action. */
   action: ManualAction;
-  market: "futures" | "spot";
   levels: LevelKind;
   /** Text as typed: a number, or a TradingView placeholder for a price. */
   tp: string;
@@ -40,7 +39,6 @@ export const ALERT_MESSAGE = "{{strategy.order.alert_message}}";
 export const DEFAULT_FORM: BuilderForm = {
   mode: "manual",
   action: "buy",
-  market: "futures",
   levels: "pct",
   tp: "3",
   sl: "1.5",
@@ -53,7 +51,7 @@ export const DEFAULT_FORM: BuilderForm = {
 };
 
 /** Why the message cannot be built (an i18n key under settings.tv.builder.error). */
-export type BuildError = "levels" | "size" | "pct" | "spotShort" | "customId";
+export type BuildError = "levels" | "size" | "pct" | "customId";
 
 export interface Built {
   json: string | null;
@@ -80,7 +78,6 @@ export function buildMessage(f: BuilderForm): Built {
   const fail = (error: BuildError): Built => ({ json: null, error });
   const strategy = f.mode === "strategy";
   const entry = strategy || f.action !== "close";
-  if (!strategy && f.market === "spot" && f.action === "sell") return fail("spotShort");
   const msg: Record<string, string | number> = {};
   if (strategy) {
     msg.action = ORDER_ACTION;
@@ -89,7 +86,6 @@ export function buildMessage(f: BuilderForm): Built {
     msg.action = f.action;
   }
   msg.symbol = TICKER;
-  if (f.market === "spot") msg.bot = "spot";
   if (entry) {
     const tp = levelValue(f.tp, f.levels);
     const sl = levelValue(f.sl, f.levels);

@@ -8,7 +8,7 @@
  * (`live: false`), and the harness labels each screen "Sample data" so a
  * screenshot cannot be mistaken for a track record.
  *
- * The sample desk is a 0.4.1 one: a TradingView bot, DCA and Grid bots (one of
+ * The sample desk is a 0.4.3 one: a TradingView bot, DCA and Grid bots (one of
  * them Live, with its exchange stop read back), no signal bot. The declared
  * balance is large on purpose (1,234,567.89 USDT, and a 10-digit quantity on
  * the exchange tab) so a column too narrow for real figures shows up here.
@@ -24,6 +24,7 @@ import type { RiskController } from "@/components/RiskSelector/useRisk";
 import type { BotConfig, BotDeskStatus, OpenPosition, PositionAtStop, PositionMark } from "@/lib/ipc/bot/bot";
 import type { ExchangeInfo, ExchangeOpenOrder, FuturesAccount } from "@/lib/ipc/exchange/exchange";
 import { RISK_LIMITS_TABLE, type RiskState } from "@/lib/ipc/risk/risk";
+import type { DailyStopReading } from "@/lib/ipc/risk/useDailyStop";
 import type { PnlStats, TradeRecord } from "@/lib/ipc/trades/trades";
 import type { StrategyBotView, StrategyConfig, StrategyLiveView } from "@/lib/ipc/strategy/strategy";
 import type { CrashReplayDto, MultiStartDto, PeriodResult } from "@/lib/ipc/strategy/backtest";
@@ -43,7 +44,7 @@ export const SAMPLE_BALANCE = 1_234_567.89;
 
 /** About screen sample: a typical Windows installation, the user folder anonymised. */
 export const SAMPLE_APP_INFO = {
-  version: "0.4.1",
+  version: "0.4.3",
   os: "windows",
   arch: "x86_64",
   tauri: "2.12.4",
@@ -616,7 +617,7 @@ export const SAMPLE_STRATEGY_BOTS: StrategyBotView[] = [
     utilisationCommitted: 1,
   }),
   view(SAMPLE_LIVE_DCA_CONFIG, {
-    id: "sb_sampledcalive",
+    id: "sb_samplelivebt",
     paper: false,
     realizedQuote: 6.23,
     realizedPct: 0.623,
@@ -660,7 +661,7 @@ seedStrategyMock([
 /** The Live DCA bot's real position as its mirror read it, the stop price read back from Binance. */
 export const SAMPLE_LIVE_STATUS: StrategyLiveView[] = [
   {
-    botId: "sb_sampledcalive",
+    botId: "sb_samplelivebt",
     enabled: true,
     halted: null,
     realQty: 0.002,
@@ -674,6 +675,12 @@ export const SAMPLE_LIVE_STATUS: StrategyLiveView[] = [
     lastSyncMs: now - 40_000,
     realizedGrossUsdt: 6.85,
     feesEstUsdt: 0.62,
+    feesReal: true,
+    fundingUsdt: -0.14,
+    cycles: [
+      { seq: 4, closed: true, lastFillMs: now - 2 * HOUR, grossUsdt: 3.1, feesEstUsdt: 0.21, feesReal: true, fundingUsdt: -0.05, netUsdt: 2.84, maxNotionalUsdt: 248, fills: 4, sim: { closedAt: now - 2 * HOUR, exitReason: "tp", netUsdt: 14.6, pctBudget: 1.46 } },
+      { seq: 3, closed: true, lastFillMs: now - 30 * HOUR, grossUsdt: 3.75, feesEstUsdt: 0.41, feesReal: true, fundingUsdt: -0.09, netUsdt: 3.25, maxNotionalUsdt: 247, fills: 5, sim: { closedAt: now - 30 * HOUR, exitReason: "tp", netUsdt: 16.2, pctBudget: 1.62 } },
+    ],
     fills: 9,
     pilotCyclesLeft: 0,
     cycleFactor: 1,
@@ -710,8 +717,8 @@ export const SAMPLE_OPEN_ORDERS: ExchangeOpenOrder[] = [
     qty: null,
     closePosition: true,
     reduceOnly: true,
-    clientId: "rb-sb_sampledcalive-sl-5",
-    owner: { botId: "sb_sampledcalive", botName: SAMPLE_LIVE_DCA_CONFIG.name, signal: false, role: "stop" },
+    clientId: "rb-sb_samplelivebt-sl-5",
+    owner: { botId: "sb_samplelivebt", botName: SAMPLE_LIVE_DCA_CONFIG.name, signal: false, role: "stop" },
   },
   {
     id: 81_234_567_890,
@@ -977,6 +984,14 @@ export const SAMPLE_STRATEGY: StrategyDeskController = {
 };
 
 /** The whole desk context the shell pages read, built from the samples above. */
+/** The daily stop as the engine would judge the sample desk: simulated trades, the declared balance. */
+export const SAMPLE_DAILY_STOP: DailyStopReading = (() => {
+  const todayPnl = SAMPLE_PNL.stats!.todayPnlQuote;
+  const limitPct = SAMPLE_RISK_STATE.effectiveDailyLossPct;
+  const limit = (SAMPLE_BALANCE * limitPct) / 100;
+  return { view: { scope: "simulated", todayPnl, limitPct, balance: SAMPLE_BALANCE, limit, room: Math.max(0, limit + todayPnl) }, failed: false };
+})();
+
 export const SAMPLE_DESK_CONTEXT: DeskContextValue = {
   membership: SAMPLE_MEMBERSHIP,
   vault: SAMPLE_VAULT,
@@ -984,6 +999,7 @@ export const SAMPLE_DESK_CONTEXT: DeskContextValue = {
   desk: SAMPLE_DESK,
   pnl: SAMPLE_PNL,
   strategy: SAMPLE_STRATEGY,
+  dailyStop: SAMPLE_DAILY_STOP,
   // Sample snapshot: `sample: true`, labelled on the Risk page.
   riskView: { snapshot: SAMPLE_RISKVIEW, loading: false, error: null, refresh: noop },
   catalog: { exchanges: SAMPLE_EXCHANGES, error: null, retry: () => undefined },
@@ -1003,7 +1019,7 @@ export const SAMPLE_DESK_CONTEXT: DeskContextValue = {
     binanceFuturesBase: "https://fapi.binance.com",
     binanceIsProduction: true,
   },
-  version: "0.4.1",
+  version: "0.4.3",
   keyedExchanges: SAMPLE_EXCHANGES,
   accountExchanges: ["binance"],
   accountExchange: "binance",
@@ -1024,6 +1040,7 @@ export const SAMPLE_FIRST_LAUNCH_CONTEXT: DeskContextValue = {
   ...SAMPLE_SIGNED_OUT_CONTEXT,
   vault: { ...SAMPLE_VAULT, status: { ...SAMPLE_VAULT.status, credentialCount: 0 }, credentials: [] },
   risk: FIRST_RISK,
+  dailyStop: { view: { scope: "simulated", todayPnl: 0, limitPct: 2, balance: 1000, limit: 20, room: 20 }, failed: false },
   strategy: {
     ...SAMPLE_STRATEGY,
     risk: null,

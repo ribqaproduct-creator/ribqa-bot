@@ -40,11 +40,15 @@ async fn fetch_price(client: &Client, market: &MarketSpec, symbol: &str) -> Opti
         Some(body) => client.post(url).header("Content-Type", "application/json").body(body),
         None => client.get(url),
     };
-    let res = req.send().await.ok()?;
-    if !res.status().is_success() {
-        return None;
-    }
-    let body: Value = res.json().await.ok()?;
+    let body: Value = if market.url.starts_with(crate::app::endpoints::DEFAULT_BINANCE_FUTURES_BASE) {
+        serde_json::from_str(&super::binance_http::public_send(req).await.ok()?).ok()?
+    } else {
+        let res = req.send().await.ok()?;
+        if !res.status().is_success() {
+            return None;
+        }
+        res.json().await.ok()?
+    };
     extract(&body, market.price_path, &formatted).and_then(value_to_f64)
 }
 

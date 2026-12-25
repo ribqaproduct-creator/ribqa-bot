@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Button } from "@/components/ui/Button/Button";
+import { DraftRestored } from "@/components/ui/DraftRestored/DraftRestored";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
 import type { Fact } from "@/components/ui/Panel/Panel";
 import { Section } from "@/components/ui/Section/Section";
 import { formatUsdt } from "@/lib/format";
+import { useFormDraft } from "@/lib/formDraft";
 import { localeForLanguage } from "@/i18n";
 import { botMode, type BotConfig, type TradeMode } from "@/lib/ipc/bot/bot";
 import { errorMessage } from "@/lib/ipc/bridge";
@@ -81,10 +83,11 @@ export function PineBotPage() {
   // The stored bot (or the server's defaults for a new one) is the base;
   // re-seeded only when the stored bot itself changes.
   const cfgKey = JSON.stringify(cfg);
+  const draft = useFormDraft({ key: "pine", form, setForm, saved: formFromConfig(cfg) });
   useEffect(() => {
+    if (desk.loaded) draft.seed();
     if (cfg) {
       setBase(cfg);
-      setForm(formFromConfig(cfg));
       setChosen(botMode(cfg));
       return;
     }
@@ -98,7 +101,10 @@ export function PineBotPage() {
     };
   }, [desk.loaded, cfgKey]);
 
-  const set = (patch: Partial<PineBotForm>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<PineBotForm>) => {
+    draft.touch();
+    setForm((f) => ({ ...f, ...patch }));
+  };
   const invalid = (key: string) => (v: boolean) => setBad((b) => ({ ...b, [key]: v }));
   const inputsBad = inputs.some((i) => inputProblem(i, inputValue(i, form.inputs)) !== null);
   const formErr = formError(form, compile.info, maxLeverage, chosen === "live");
@@ -119,6 +125,7 @@ export function PineBotPage() {
     setError(null);
     const err = await desk.configure(next);
     if (err) setError(err);
+    else draft.forget();
   };
 
   /**
@@ -138,6 +145,7 @@ export function PineBotPage() {
     }
     const saved = await desk.configure(next);
     if (saved) return saved;
+    draft.forget();
     return desk.start("pine");
   };
 
@@ -175,6 +183,7 @@ export function PineBotPage() {
         />
         <ControlMessageLine botId="pine" />
       </div>
+      {draft.restored ? <DraftRestored onDiscard={draft.discard} /> : null}
       <ModePanel config={cfg} chosen={chosen} onChoose={setChosen} busy={desk.busy} live={live.control} />
       {live.dialog}
       <MarketDataSignIn />

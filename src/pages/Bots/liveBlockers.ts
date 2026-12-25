@@ -21,7 +21,7 @@ export function useLiveBlockers(): LiveBlocker[] {
   const out: LiveBlocker[] = [];
   for (const v of views.filter(isLiveView)) {
     const bot = strategy.bots?.find((b) => b.id === v.botId);
-    out.push({ name: bot?.name ?? v.botId, path: `/bots/${v.botId}` });
+    out.push({ name: bot?.name ?? v.label?.name ?? v.botId, path: `/bots/${v.botId}` });
   }
   if (desk.loaded) {
     const realKinds = new Set(desk.status.openPositions.filter((p) => p.live).map((p) => p.botKind));

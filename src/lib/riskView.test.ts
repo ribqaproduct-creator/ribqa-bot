@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_SNAPSHOT } from "@/lib/ipc/riskview/riskview.mock";
 import type { RiskViewSnapshot } from "@/lib/ipc/riskview/riskview";
-import { activeBooks, crossedChecks, lossPct, scenarioAt, worstLevel } from "./riskView";
+import { activeBooks, crossedChecks, scenarioAt, worstLevel } from "./riskView";
 
 describe("risk view readers", () => {
-  it("picks the scenario and turns its result into a loss share", () => {
+  it("picks the scenario", () => {
     const sc = scenarioAt(SAMPLE_SNAPSHOT.paper, -20);
     expect(sc?.btcMovePct).toBe(-20);
-    expect(lossPct(sc)).toBeCloseTo(25.0, 1);
-    // A gain is no loss; a missing figure stays missing.
-    expect(lossPct(scenarioAt(SAMPLE_SNAPSHOT.paper, 10))).toBe(0);
-    expect(lossPct(scenarioAt(SAMPLE_SNAPSHOT.real, -20))).toBeNull();
     expect(scenarioAt(SAMPLE_SNAPSHOT.paper, -50)).toBeNull();
   });
 

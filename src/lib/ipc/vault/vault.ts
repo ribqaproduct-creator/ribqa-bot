@@ -164,6 +164,11 @@ export function vaultEd25519Discard(): Promise<void> {
   return inTauri() ? invoke<void>("vault_ed25519_discard") : devMock(() => import("./vault.mock"), (m) => m.mock.ed25519Discard());
 }
 
+/** Cancel in a key form: the waiting pair goes. A failure is harmless: the pair is only in memory. */
+export function discardPendingKeyPair(): void {
+  void vaultEd25519Discard().catch(() => undefined);
+}
+
 /**
  * The stored key, secret and passphrase of (exchange, label). Rust checks the
  * vault password again; the third wrong one locks the vault.

@@ -123,14 +123,14 @@ describe("Before you trade page (live fixture of 17 Oct 2026)", () => {
     expect(window.location.hash).toBe("#/bots/dca/new?preset=dca_long_classic");
   });
 
-  it("ghost and farm are measuring and unranked; similar days says why it is absent", async () => {
+  it("ghost and farm are measuring and unranked; there is no similar-days row", async () => {
     const el = await mount();
     expect(el.querySelector('[data-testid="byt-ghost"]')!.textContent).toContain("Measuring: 8.9 of 30 days.");
     const farm = el.querySelector('[data-testid="byt-farm"]')!;
     expect(farm.textContent).toContain("Paper, simulated fills");
     expect(el.querySelector('[data-testid="byt-farm-ranking"]')).toBeNull();
     expect(el.querySelector('[data-testid="byt-farm-noranking"]')!.textContent).toContain("0.02 of 30 days since T0");
-    expect(el.querySelector('[data-testid="byt-similar"]')!.textContent).toContain("a pre-registered test of choosing templates by market regime failed");
+    expect(el.querySelector('[data-testid="byt-similar"]')).toBeNull();
   });
 
   it("says each news impact with its n and the random-hours baseline", async () => {
@@ -235,7 +235,6 @@ describe("Before you trade in Turkish: no English prose from the payload", () =>
       expect(text).toContain("DataHub'da bybit mumları yok");
       expect(text).toContain("Hiç başarıyla okunamadı, bu yüzden burada yok: upbit.");
       expect(el.querySelector('[data-testid="byt-farm-noranking"]')!.textContent).toContain("T0'dan bu yana 30 günün 0,02 günü");
-      expect(el.querySelector('[data-testid="byt-similar"]')!.textContent).toContain("Hesaplanmadı.");
       expect(text).toContain("upbit (HTTP hatası)");
       // Third-party digest lines stay as quoted, marked as English.
       expect(el.querySelectorAll('[lang="en"]').length).toBe(payload.news.lines.length);
@@ -342,7 +341,7 @@ describe("Before you trade layout", () => {
     expect(rows).toEqual(["byt-regime", "byt-chart-read", "byt-vol", "byt-funding"]);
     for (const r of el.querySelectorAll(".ae-byt__row")) expect(r.parentElement!.classList.contains("ae-byt__block")).toBe(true);
     const models = [...blocks[1].querySelectorAll(":scope > .ae-byt__row")].map((r) => r.getAttribute("data-testid"));
-    expect(models).toEqual([null, "byt-ghost", "byt-farm", "byt-similar"]);
+    expect(models).toEqual([null, "byt-ghost", "byt-farm"]);
   });
 });
 

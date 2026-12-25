@@ -23,11 +23,12 @@
   gap: var(--space-1);
   font-size: var(--text-2xs);
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* A long label takes a second line: cut off, it loses the part that says
+     which money it counts ("(Paper)", "(real)"). */
+  overflow-wrap: anywhere;
 }
 .ae-kpi__warn {
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 14px;
@@ -64,6 +65,9 @@
   /* Notes carry figures (cap, free, split); they wrap rather than hide them. */
   line-height: 1.4;
   text-wrap: pretty;
+}
+.ae-kpi__note > span:not(.ae-meter) {
+  display: block;
 }
 .ae-kpi__skel {
   display: block;

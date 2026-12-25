@@ -9,7 +9,6 @@
  */
 
 import { devMock, inTauri, invoke } from "../bridge";
-import type { BotKind } from "../bot/bot";
 import type { StrategyConfig } from "../strategy/strategy";
 
 type Mock = typeof import("./riskview.mock");
@@ -142,23 +141,11 @@ export interface ReplayReport {
   windows: ReplayWindow[];
 }
 
-/** What the New trade preview already holds (bot_preview_trade). */
-export interface TradeCandidate {
-  botKind: BotKind;
-  symbol: string;
-  direction: "long" | "short";
-  entry: number;
-  takeProfit: number;
-  stopLoss: number;
-  capital: number;
-  notionalUsdt: number;
-  effectiveLeverage: number;
-  leverage: number;
+/** A DCA / Grid config about to start, at its reference price. */
+export interface WhatIfCandidate {
+  config: StrategyConfig;
+  price: number;
 }
-
-export type WhatIfCandidate =
-  | { type: "strategy"; config: StrategyConfig; price: number }
-  | { type: "trade"; trade: TradeCandidate };
 
 export interface WhatIfBrief {
   pnl: number;

@@ -11,12 +11,15 @@
 //! until the user saves the risk settings again (`app::data_health`).
 
 mod commands;
+mod daily_stop;
 pub mod model;
 
 pub use commands::{
     risk_get, risk_set_balance, risk_set_close_on_stop, risk_set_daily_loss, risk_set_level,
     risk_set_view_thresholds,
 };
+
+pub use daily_stop::risk_daily_stop;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -29,7 +32,13 @@ pub struct RiskManager {
     /// copy ("" when even that could not be written). Cleared by the next
     /// successful save, which the user makes on the risk page.
     unreadable: Mutex<Option<String>>,
+    /// One change at a time, held over its write; `config` is not, so the
+    /// engine's reads never wait for the disk.
+    saving: Mutex<()>,
 }
+
+/// The settings file could not be written: the change was not made.
+pub const NOT_SAVED: &str = "riskNotSaved";
 
 /// What the stored settings file held at load (pure input of `load`).
 #[derive(Debug)]
@@ -87,6 +96,7 @@ impl RiskManager {
         Self {
             config: Mutex::new(config),
             unreadable: Mutex::new(unreadable),
+            saving: Mutex::new(()),
         }
     }
 
@@ -122,7 +132,7 @@ impl RiskManager {
     }
 
     /// Sets (or clears, with `None`) the user's own daily-loss tolerance.
-    pub fn set_daily_loss_override(&self, dir: &Path, pct: Option<f64>) -> RiskState {
+    pub fn set_daily_loss_override(&self, dir: &Path, pct: Option<f64>) -> Result<RiskState, &'static str> {
         self.update(dir, |c| c.daily_loss_override_pct = pct)
     }
 
@@ -134,7 +144,7 @@ impl RiskManager {
     /// Stores new view thresholds after their range check (Err = i18n code).
     pub fn set_view_thresholds(&self, dir: &Path, t: ViewThresholds) -> Result<RiskState, &'static str> {
         t.check()?;
-        Ok(self.update(dir, |c| c.view_thresholds = t))
+        self.update(dir, |c| c.view_thresholds = t)
     }
 
     pub fn state(&self) -> RiskState {
@@ -143,36 +153,34 @@ impl RiskManager {
         s
     }
 
-    pub fn set_level(&self, dir: &Path, level: RiskLevel) -> RiskState {
+    pub fn set_level(&self, dir: &Path, level: RiskLevel) -> Result<RiskState, &'static str> {
         self.update(dir, |c| c.level = level)
     }
 
     /// Sets the simulated balance (clamped to a sane positive minimum).
-    pub fn set_balance(&self, dir: &Path, balance: f64) -> RiskState {
+    pub fn set_balance(&self, dir: &Path, balance: f64) -> Result<RiskState, &'static str> {
         self.update(dir, |c| c.balance = balance.max(1.0))
     }
 
-    pub fn set_close_on_stop(&self, dir: &Path, close: bool) -> RiskState {
+    pub fn set_close_on_stop(&self, dir: &Path, close: bool) -> Result<RiskState, &'static str> {
         self.update(dir, |c| c.close_on_stop = close)
     }
 
-    /// Applies a mutation, persists atomically, and returns the fresh state.
-    /// Persistence failure doesn't undo the in-memory change; it only means
-    /// the choice won't survive a restart (and an unreadable file stays
-    /// flagged). A successful save is the user's answer to an unreadable
-    /// file: the flag clears, the kept copy stays.
-    fn update(&self, dir: &Path, mutate: impl FnOnce(&mut RiskConfig)) -> RiskState {
-        let mut g = self.config.lock().expect("risk mutex");
-        mutate(&mut g);
-        let snapshot = g.clone();
-        drop(g);
-        let saved = serde_json::to_vec_pretty(&snapshot)
-            .ok()
-            .is_some_and(|json| crate::vault::secure_file::write_private_atomic(&config_path(dir), &json).is_ok());
-        if saved {
-            *self.unreadable.lock().expect("risk mutex") = None;
-        }
-        self.state()
+    /// Persists a changed copy atomically, then puts it in force. A failed
+    /// write is `NOT_SAVED` and changes nothing: the page keeps showing the
+    /// settings the bots really run on, not a choice that is gone after a
+    /// restart (and an unreadable file stays flagged). A successful save is
+    /// the user's answer to an unreadable file: the flag clears, the kept
+    /// copy stays.
+    fn update(&self, dir: &Path, mutate: impl FnOnce(&mut RiskConfig)) -> Result<RiskState, &'static str> {
+        let _one = self.saving.lock().expect("risk mutex");
+        let mut next = self.config.lock().expect("risk mutex").clone();
+        mutate(&mut next);
+        let json = serde_json::to_vec_pretty(&next).map_err(|_| NOT_SAVED)?;
+        crate::vault::secure_file::write_private_atomic(&config_path(dir), &json).map_err(|_| NOT_SAVED)?;
+        *self.config.lock().expect("risk mutex") = next;
+        *self.unreadable.lock().expect("risk mutex") = None;
+        Ok(self.state())
     }
 }
 
@@ -232,7 +240,7 @@ mod load_tests {
         // Defaults run in memory (never a riskier level than the file's).
         assert_eq!(m.state().limits.level, RiskLevel::Cautious);
         // The user's save clears the flag and writes a whole, readable file.
-        m.set_level(&d, RiskLevel::Balanced);
+        m.set_level(&d, RiskLevel::Balanced).unwrap();
         assert_eq!(m.unreadable(), None);
         let back = RiskManager::load(Some(d.clone()));
         assert_eq!(back.state().limits.level, RiskLevel::Balanced);
@@ -250,10 +258,25 @@ mod load_tests {
     }
 
     #[test]
+    fn a_failed_save_is_an_error_and_the_old_setting_stays_in_force() {
+        let d = scratch();
+        let m = RiskManager::load(Some(d.clone()));
+        m.set_level(&d, RiskLevel::Balanced).unwrap();
+        // A folder where the file belongs: the write cannot land.
+        std::fs::remove_file(d.join("config.json")).unwrap();
+        std::fs::create_dir_all(d.join("config.json").join("x")).unwrap();
+        assert_eq!(m.set_level(&d, RiskLevel::Cautious).unwrap_err(), NOT_SAVED);
+        assert_eq!(m.set_daily_loss_override(&d, Some(2.0)).unwrap_err(), NOT_SAVED);
+        assert_eq!(m.state().limits.level, RiskLevel::Balanced);
+        assert_eq!(m.limits().level, RiskLevel::Balanced);
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn a_save_leaves_no_temp_file_and_reads_back() {
         let d = scratch();
         let m = RiskManager::load(Some(d.clone()));
-        m.set_balance(&d, 2_500.0);
+        m.set_balance(&d, 2_500.0).unwrap();
         let names: Vec<String> = std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         assert_eq!(names, vec!["config.json".to_string()], "atomic write, no leftovers");
         assert_eq!(RiskManager::load(Some(d.clone())).balance(), 2_500.0);

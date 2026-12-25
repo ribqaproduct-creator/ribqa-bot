@@ -43,17 +43,19 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  flex: 0 1000 auto;
   color: var(--text-muted);
 }
 .ae-facts dd {
-  /* The value keeps its own width (a short "Off" is never split into
-     "Of / f") up to 70% of the row; the label wraps first. */
-  flex: 0 0 auto;
+  /* The label wraps first. Only when its longest word still leaves no room
+     does the value wrap, between words (a short "Off" is never split into
+     "Of / f"), so the row never leaves the panel. */
+  flex: 0 1 auto;
   max-width: 70%;
   color: var(--text);
   font-family: var(--font-mono);
   text-align: right;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* Prose values (isTextFact): below the label, full width, start-aligned,
    muted body text rather than the mono figure style. */

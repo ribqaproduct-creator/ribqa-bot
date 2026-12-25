@@ -134,6 +134,8 @@ pub struct StrategyManager {
     /// Stop commands not finished yet, counted per bot ("" = every bot).
     stop_requests: Mutex<HashMap<BotId, u32>>,
     pub(crate) client: reqwest::Client,
+    /// Bar results the store refused, per bot in order (`engine::write_ticks`).
+    unsaved: Mutex<HashMap<BotId, Vec<engine::OwnedTick>>>,
 }
 
 /// Open-cycle summary for the views.
@@ -221,7 +223,12 @@ impl StrategyManager {
                 .timeout(std::time::Duration::from_secs(8))
                 .build()
                 .unwrap_or_default(),
+            unsaved: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub(crate) fn unsaved(&self) -> std::sync::MutexGuard<'_, HashMap<BotId, Vec<engine::OwnedTick>>> {
+        self.unsaved.lock().expect("unsaved mutex")
     }
 
     /// Announces a stop of one bot (None = all). Hold it until the stopped
@@ -258,8 +265,9 @@ impl StrategyManager {
             }
             g.bots.insert(b.id.clone(), b);
         }
-        for c in cycles {
-            if g.bots.contains_key(&c.core.bot_id) && c.is_open() {
+        for mut c in cycles {
+            if let Some(b) = g.bots.get(&c.core.bot_id).filter(|_| c.is_open()) {
+                c.core.dd_floor = driver::dd_floor(b);
                 g.cycles.insert(c.core.bot_id.clone(), c);
             }
         }
@@ -403,6 +411,8 @@ impl StrategyManager {
         g.paused.remove(id);
         g.held.remove(id);
         g.pending_close.remove(id);
+        drop(g);
+        self.unsaved().remove(id);
     }
 
     /// Records the gate (or none) that applied to the bot's last walk.

@@ -48,7 +48,7 @@ use super::live::{self, Lookup};
 use super::reconcile::{self, exchange_state, ExchangeSide};
 use super::tv_trade::{apply_fill, NOT_FOUND_FINAL_MS};
 use super::user_trade::{self, Level, TradeRequest};
-use super::{book, now_ms};
+use super::{book, live_close, now_ms};
 
 /// The records' file in the app data dir.
 pub const FILE_NAME: &str = "inflight-entries.json";
@@ -463,8 +463,6 @@ pub fn adoption_signal(entry: &InflightEntry, fill: &OrderFill) -> Result<Signal
             take_profit: p.tp,
             stop_loss: p.sl,
             mode: TradeMode::Live,
-            confirmation: None,
-            confirmed_margin_usdt: None,
         },
         &p.symbol,
         fill.avg_price,
@@ -585,6 +583,7 @@ async fn adopt(app: &AppHandle, dir: &Path, cred: &crate::vault::model::Exchange
             // the wrong side. Booked flagged unprotected when the flatten
             // does not confirm (the book flattens it every tick).
             if live::flatten_confirmed(&exchange, cred, symbol, rec.long, fill.executed_qty).await {
+                live_close::book_flattened(app, &rec.planned, &fill).await;
                 tell(app, symbol, NOTE_FLATTENED).await;
             } else {
                 let pos = adopted_row(rec, &fill, None, None, rec.tp, rec.sl);
@@ -611,7 +610,10 @@ async fn adopt(app: &AppHandle, dir: &Path, cred: &crate::vault::model::Exchange
             }
         }
         // The stop failed and the emergency flatten confirmed flat.
-        Err(_) => tell(app, symbol, NOTE_FLATTENED).await,
+        Err(_) => {
+            live_close::book_flattened(app, &rec.planned, &fill).await;
+            tell(app, symbol, NOTE_FLATTENED).await
+        }
     }
     let _ = remove(dir, &rec.client_id);
 }

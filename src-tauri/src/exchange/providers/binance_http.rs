@@ -252,6 +252,27 @@ pub async fn public_get(client: &Client, path_and_query: &str) -> Result<String,
     body_or_error(res).await
 }
 
+/// A public read on the futures host that waits during a rate-limit hold and
+/// sets one, like the signed calls: price and bar polls that went on through
+/// a 429 would turn it into an IP ban, and a ban also stops the closes.
+pub async fn public_send(req: reqwest::RequestBuilder) -> Result<String, E> {
+    if refused_now(RequestClass::Other) {
+        return Err(E::RateLimited);
+    }
+    let res = req.send().await.map_err(|_| E::NetworkUnavailable)?;
+    body_or_error(res).await
+}
+
+/// What a failed public read says in the feed.
+pub fn public_error(e: &E) -> String {
+    match e {
+        E::Rejected { code, msg } => format!("{msg} ({code})"),
+        E::RateLimited => "Binance rate limit, waiting".into(),
+        E::NetworkUnavailable => "no connection to Binance".into(),
+        _ => "Binance did not answer".into(),
+    }
+}
+
 async fn body_or_error(res: reqwest::Response) -> Result<String, E> {
     let status = res.status();
     if status == StatusCode::OK {

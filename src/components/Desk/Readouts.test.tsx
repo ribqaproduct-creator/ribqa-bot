@@ -26,8 +26,8 @@ it("names the scope of each limit and links nowhere on the Risk page itself", as
       </DeskContextProvider>,
     ),
   );
-  expect(host.textContent).toContain("Max open positions per bot (TradingView, Pine, New trade)");
-  expect(host.textContent).toContain("Daily stop (TradingView, Pine, New trade)");
+  expect(host.textContent).toContain("Max open positions per bot (TradingView, Pine)");
+  expect(host.textContent).toContain("Daily stop (TradingView, Pine)");
   expect(host.textContent).toContain("DCA/Grid budget cap");
   expect(host.querySelector("a")).toBeNull();
   await act(async () => root.unmount());

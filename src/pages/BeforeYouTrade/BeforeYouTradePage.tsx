@@ -104,20 +104,29 @@ function Reason({ leaf }: { leaf: Pick<Leaf, "status"> & HasReason }) {
 }
 
 function SourceLink({ url, hint, children }: { url: string; hint?: string; children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [failed, setFailed] = useState(false);
   if (!url) return <>{children}</>;
   return (
-    <button
-      type="button"
-      className="ae-link ae-byt__linkbtn"
-      title={failed ? t("byt.linkFailed") : hint || url}
-      onClick={() => {
-        openSourceLink(url).catch(() => setFailed(true));
-      }}
-    >
-      {children}
-    </button>
+    <>
+      <button
+        type="button"
+        className="ae-link ae-byt__linkbtn"
+        title={hint || url}
+        onClick={() => {
+          setFailed(false);
+          openSourceLink(url, i18n.resolvedLanguage).catch(() => setFailed(true));
+        }}
+      >
+        {children}
+      </button>
+      {failed ? (
+        <span className="ae-error" role="alert">
+          {" "}
+          {t("byt.linkFailed")}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -463,7 +472,7 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
         <p>
           {ghost.days_running === null
             ? t("byt.noData")
-            : t("byt.ghost.measuring", { days: num(ghost.days_running, locale, 1), min: ghost.min_days_for_ranking })}
+            : runningText(t, ghost.days_running, ghost.min_days_for_ranking, "byt.ghost.measuring", locale, 1)}
         </p>
         <Reason leaf={ghost} />
         <p className="ae-subtle">
@@ -477,7 +486,7 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           <>
             <FactList
               rows={[
-                { label: t("byt.farm.days"), value: farm.days_running === undefined ? NO_VALUE : t("byt.farm.daysValue", { days: num(farm.days_running, locale, 2), min: ranking?.min_days ?? 30 }) },
+                { label: t("byt.farm.days"), value: farm.days_running === undefined ? NO_VALUE : runningText(t, farm.days_running, ranking?.min_days ?? 30, "byt.farm.daysValue", locale, 2) },
                 { label: t("byt.farm.mode"), value: t("byt.farm.paperSimulated") },
                 { label: t("byt.farm.bots"), value: farm.bot_count ?? NO_VALUE },
                 { label: t("byt.farm.refused"), value: farm.refused_count ?? NO_VALUE },
@@ -511,11 +520,13 @@ function BotModelsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           </>
         )}
       </Row>
-      <Row title={t("byt.similar.title")} leaf={p.similar_days} now={now} testId="byt-similar">
-        <Reason leaf={p.similar_days} />
-      </Row>
     </Panel>
   );
+}
+
+/** "X of 30 days" while the minimum is open; once it is reached, only how long it has run. */
+function runningText(t: TFunction, days: number, min: number, openKey: "byt.ghost.measuring" | "byt.farm.daysValue", locale: string, digits: number): string {
+  return days < min ? t(openKey, { days: num(days, locale, digits), min }) : t("byt.runningFor", { days: num(Math.floor(days), locale, 0) });
 }
 
 // ---------------------------------------------------------------- News
@@ -591,17 +602,18 @@ function NewsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
   ];
   return (
     <Panel id="byt-news" title={t("byt.news.title")} aside={<LeafHead leaf={n} now={now} />} className="ae-byt__block ae-byt__anchor">
+      {lines.length === 0 ? (
+        <p className="ae-byt__row" data-testid="byt-news-none">
+          {t("byt.news.none")}
+        </p>
+      ) : (
       <div className="ae-byt__row">
         {n.newer_run_code ? (
           <p className="ae-byt__reason" data-testid="byt-news-newer-run">
             {sayText(t, n.newer_run_code, null, { time: n.newer_run_at ? formatTableTime(n.newer_run_at, locale, now) : NO_VALUE })}
           </p>
         ) : null}
-        {n.status === "ok" || lines.length ? (
-          <DataTable label={t("byt.news.title")} columns={lineCols} rows={lines} rowKey={(l) => l.url || l.text} empty={<p className="ae-subtle">{t("byt.noData")}</p>} />
-        ) : (
-          <Reason leaf={n} />
-        )}
+        <DataTable label={t("byt.news.title")} columns={lineCols} rows={lines} rowKey={(l) => l.url || l.text} />
         <p className="ae-subtle">
           {t("byt.news.count", { shown: lines.length, total: n.lines_total })}
           {n.withheld_lines > 0 ? ` ${t("byt.news.withheld", { count: n.withheld_lines })}` : ""} {shownTranslated ? `${translatedNote} ` : ""}
@@ -609,6 +621,7 @@ function NewsBlock({ v, now }: { v: BeforeYouTradeView; now: number }) {
           {sayText(t, n.disclosure_code, n.disclosure)}
         </p>
       </div>
+      )}
       <Row title={t("byt.news.impactTitle", { days: n.impact.window_days })} leaf={n.impact} now={now} testId="byt-impact">
         {n.impact.status === "ok" || types.length ? (
           <ul className="ae-byt__impact">

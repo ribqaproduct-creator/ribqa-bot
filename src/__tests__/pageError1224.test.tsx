@@ -42,9 +42,11 @@ afterEach(async () => {
 });
 
 describe("a page that cannot be drawn", () => {
-  it("Before you trade opens when ribqa.com has no news lines, and says why", async () => {
+  it("Before you trade opens when ribqa.com has no news lines, and says so in one sentence", async () => {
     await show(<BeforeYouTradePage />);
-    expect(host.querySelector("#byt-news")!.textContent).toMatch(/36/);
+    expect(host.querySelector('[data-testid="byt-news-none"]')!.textContent).toBe("No news summary is available right now.");
+    // No line count, no language note, no word about an older digest.
+    expect(host.querySelector("#byt-news")!.textContent).not.toMatch(/lines shown|previous digest|English/);
     expect(host.querySelector("#byt-listings")).not.toBeNull();
   });
 

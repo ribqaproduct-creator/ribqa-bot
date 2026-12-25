@@ -48,3 +48,13 @@
   color: var(--text-subtle);
   line-height: 1.4;
 }
+
+.ae-field__input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.ae-field__error {
+  font-size: var(--text-2xs);
+  color: var(--danger-text);
+  line-height: 1.4;
+}

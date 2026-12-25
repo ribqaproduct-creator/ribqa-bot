@@ -8,7 +8,7 @@ import { localeForLanguage } from "@/i18n";
 import { exchangeName } from "@/lib/ipc/exchange/exchange";
 import { useExchangeCatalog } from "@/lib/ipc/exchange/useExchangeCatalog";
 import { collapseTransition, SPRING } from "@/lib/motion";
-import type { AddCredentialInput, CredentialMeta, KeyType } from "@/lib/ipc/vault/vault";
+import { discardPendingKeyPair, type AddCredentialInput, CredentialMeta, KeyType } from "@/lib/ipc/vault/vault";
 import { ControlMessageLine } from "@/components/BotControls/BotControls";
 import { setControlMessage } from "@/lib/botControl";
 import { errorMessage } from "@/lib/ipc/bridge";
@@ -62,7 +62,7 @@ type Edit = { key: string; mode: "renew" | "rename" } | null;
 /** Stored credentials: metadata only; secrets never leave the Rust core. */
 export function KeyList({ credentials: all, busy, error, onRemove, liveBlockers = [], onRenew, onRename, onRecheck, onShowKey }: KeyListProps) {
   const { t, i18n } = useTranslation();
-  const locale = localeForLanguage(i18n.language);
+  const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { exchanges } = useExchangeCatalog(t("common.exchangeListFailed"));
   const [edit, setEdit] = useState<Edit>(null);
   const [rechecked, setRechecked] = useState<{ key: string; failed: boolean } | null>(null);
@@ -312,7 +312,15 @@ function RenewForm({ cred, busy, error, onCancel, onDone, onRenew }: EditProps &
       ) : null}
       {tried && error ? <p className="ae-error" role="alert">{error}</p> : null}
       <div className="ae-keylist__formactions">
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            if (edReady) discardPendingKeyPair();
+            onCancel();
+          }}
+          disabled={busy}
+        >
           {t("states.cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={!can}>

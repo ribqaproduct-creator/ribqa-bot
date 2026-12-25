@@ -5,7 +5,6 @@
  */
 
 import type { TakeProfitTarget } from "@/lib/ipc/bot/bot";
-import type { Signal } from "@/lib/ipc/signal/signal";
 
 /** Bounds for a custom target, in percent — mirror MIN/MAX_CUSTOM_TP_PCT in bot/model.rs. */
 export const MIN_CUSTOM_TP_PCT = 0.1;
@@ -26,14 +25,6 @@ export const TARGET_KINDS: TargetKind[] = ["tp1", "tp2", "tp3", "custom"];
 
 export function customPctValid(pct: number): boolean {
   return Number.isFinite(pct) && pct >= MIN_CUSTOM_TP_PCT && pct <= MAX_CUSTOM_TP_PCT;
-}
-
-/** Distances (%) of each published target from the signal's entry, TP1 first. */
-export function signalTpDistances(sig: Signal): number[] {
-  if (!(sig.entry > 0)) return [];
-  return sig.tp
-    .filter((v) => Number.isFinite(v) && v > 0)
-    .map((v) => (Math.abs(v - sig.entry) / sig.entry) * 100);
 }
 
 /**

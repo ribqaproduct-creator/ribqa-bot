@@ -15,6 +15,7 @@ pub mod live_terms;
 pub mod model;
 pub(crate) mod pinebot;
 pub(crate) mod strategy;
+pub mod live_costs;
 pub mod strategy_live;
 pub(crate) mod venue_dryrun;
 
@@ -23,7 +24,7 @@ pub use commands::LIVE_CONFIRMATION;
 pub use commands::{close_position_as, TRIGGER_EXIT_REASON};
 pub use commands::{
     bot_close_live_and_paper, bot_close_position, bot_configure, bot_default_config, bot_end_pilot, bot_live_terms, bot_set_live,
-    bot_start, bot_status, bot_stop, bot_delete, bot_open_trade, bot_preview_trade, live_stop_all,
+    bot_start, bot_status, bot_stop, bot_delete, live_stop_all,
 };
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -393,7 +394,12 @@ impl BotManager {
                 if *rx.borrow() {
                     break;
                 }
-                engine::tick(&app).await;
+                // Its own task: a panic in one pass ends that pass, not the
+                // loop that closes positions and moves stops.
+                let pass = app.clone();
+                if tauri::async_runtime::spawn(async move { engine::tick(&pass).await }).await.is_err() {
+                    engine::report_failed_pass(&app).await;
+                }
                 tokio::select! {
                     _ = tokio::time::sleep(TICK_INTERVAL) => {},
                     _ = rx.changed() => { if *rx.borrow() { break; } }
@@ -450,14 +456,6 @@ impl BotManager {
             .lock()
             .expect("bot mutex")
             .clear_settings_verdicts(kind)
-    }
-
-    /// Final decision for `kind`: the signal is never evaluated again.
-    pub fn judge(&self, kind: BotKind, signal_id: &str) {
-        self.ledger
-            .lock()
-            .expect("bot mutex")
-            .judge(kind, signal_id);
     }
 
     /// Pushes a skip note only the first time this (bot, signal, reason)

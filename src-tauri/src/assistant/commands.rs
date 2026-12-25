@@ -183,9 +183,13 @@ pub fn assistant_restore_prompt(app: AppHandle, saved_at_ms: u64) -> Result<Assi
     Ok(status(&app))
 }
 
+/// Refused while a reply is on its way: it is saved with the conversation it
+/// was asked in, which would bring the deleted messages back.
 #[tauri::command]
-pub fn assistant_clear_conversation(app: AppHandle) -> Result<AssistantStatus, String> {
+pub fn assistant_clear_conversation(app: AppHandle, mgr: State<'_, AssistantManager>) -> Result<AssistantStatus, String> {
+    let turn = BusyGuard::take(mgr.inner())?;
     save_conversation(&app, &[])?;
+    drop(turn);
     Ok(status(&app))
 }
 
@@ -196,6 +200,15 @@ pub fn assistant_open_keys_page(app: AppHandle) -> Result<(), String> {
 
 /// Clears `busy` however the turn ends.
 struct BusyGuard<'a>(&'a AssistantManager);
+
+impl<'a> BusyGuard<'a> {
+    fn take(mgr: &'a AssistantManager) -> Result<Self, String> {
+        if mgr.busy.swap(true, Ordering::SeqCst) {
+            return Err("assistantBusy".into());
+        }
+        Ok(Self(mgr))
+    }
+}
 
 impl Drop for BusyGuard<'_> {
     fn drop(&mut self) {
@@ -217,17 +230,14 @@ pub async fn assistant_send(app: AppHandle, mgr: State<'_, AssistantManager>, te
     let key = read_key(&OsKeychain).ok_or("assistantNoKey")?;
     let settings = load_settings(&app);
     let model = settings.model.clone().ok_or("assistantNoModel")?;
-    if mgr.busy.swap(true, Ordering::SeqCst) {
-        return Err("assistantBusy".into());
-    }
-    let _guard = BusyGuard(mgr.inner());
+    let _guard = BusyGuard::take(mgr.inner())?;
 
     let mut conv = load_conversation(&app);
     let history = context(&conv);
     let user = ChatEntry::user(&text, now_ms());
     let data = AppTools::gather(&app).await;
     let system = prompt::system_message(&settings.prompt.text);
-    let turn = openrouter::run_turn(&OpenRouter { key }, &data, &model, &system, history, &text).await;
+    let turn = openrouter::run_turn(&OpenRouter { key, base: openrouter::BASE.into() }, &data, &model, &system, history, &text).await;
     let answer = match turn {
         Ok(r) => ChatEntry {
             role: "assistant".into(),
@@ -460,5 +470,23 @@ impl ToolData for AppTools {
             .into_iter()
             .map(|v| (v.preset.id.to_string(), v.history_stop_rule.to_string()))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_turn_and_a_clear_exclude_each_other() {
+        let mgr = AssistantManager::new();
+        let turn = BusyGuard::take(&mgr).unwrap();
+        assert_eq!(BusyGuard::take(&mgr).err().as_deref(), Some("assistantBusy"));
+        drop(turn);
+        assert!(BusyGuard::take(&mgr).is_ok());
+        // Clear takes the same guard before it writes.
+        let src = include_str!("commands.rs");
+        let clear = &src[src.find("pub fn assistant_clear_conversation(").unwrap()..];
+        assert!(clear.find("BusyGuard::take(").unwrap() < clear.find("save_conversation(").unwrap());
     }
 }

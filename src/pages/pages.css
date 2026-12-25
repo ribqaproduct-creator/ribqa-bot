@@ -1,88 +1,4 @@
-/* Shared page pieces: dense tables, banners, toolbars. Tokens only. */
-
-.ae-table-wrap {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: auto;
-  max-width: 100%;
-}
-.ae-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--text-sm);
-}
-.ae-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: var(--space-1) var(--space-2);
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.25;
-  vertical-align: bottom;
-}
-.ae-table th[data-num],
-.ae-table td[data-num] {
-  text-align: right;
-}
-.ae-table td {
-  height: var(--row-h);
-  padding: var(--space-1) var(--space-2);
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  white-space: nowrap;
-}
-.ae-table td[data-num] {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.ae-table tbody tr:last-child td {
-  border-bottom: none;
-}
-.ae-table tbody tr:hover td {
-  background: var(--surface-1);
-}
-.ae-table tbody tr[data-selected] td {
-  background: var(--accent-subtle);
-}
-.ae-table tbody tr[data-clickable] {
-  cursor: pointer;
-}
-.ae-table td[data-tone="up"] {
-  color: var(--pnl-up);
-}
-.ae-table td[data-tone="down"] {
-  color: var(--pnl-down);
-}
-.ae-table td[data-tone="muted"] {
-  color: var(--text-subtle);
-}
-.ae-table__sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font: inherit;
-  color: inherit;
-}
-.ae-table__sort[aria-pressed="true"] {
-  color: var(--text);
-}
-.ae-table__rowerror td {
-  height: auto;
-  padding-top: 0;
-  color: var(--danger-text);
-  font-size: var(--text-xs);
-  white-space: normal;
-}
-.ae-table--compact td {
-  height: var(--row-h-compact);
-}
+/* Shared page pieces: banners, toolbars. Tokens only. */
 
 .ae-link {
   color: var(--link);
@@ -236,29 +152,6 @@
   }
 }
 
-.ae-typecard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-.ae-typecard h2 {
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-.ae-typecard__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.ae-typecard .ae-btn {
-  margin-top: auto;
-  align-self: flex-start;
-}
-
 .ae-switchrow {
   display: flex;
   align-items: center;
@@ -341,13 +234,6 @@ kbd.ae-kbd {
 button.ae-link {
   align-self: flex-start;
   font-size: var(--text-xs);
-}
-
-.ae-table td .ae-toolbar {
-  flex-wrap: nowrap;
-}
-.ae-detail-card {
-  max-width: 560px;
 }
 
 /* Cost warning under a 15m / 30m timeframe choice (lib/timeframeCost.tsx). */

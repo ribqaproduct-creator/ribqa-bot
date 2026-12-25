@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { localeForLanguage } from "@/i18n";
 import { osContext } from "@/lib/platform";
 import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { FactList, Panel, type Fact } from "@/components/ui/Panel/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
 import { StatusChip, type StatusKind } from "@/components/ui/StatusChip/StatusChip";
@@ -77,12 +79,17 @@ export function TelegramPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The last background read failed; the next good one clears it. */
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setSt(await telegramStatus());
+      setPollError(null);
     } catch (e) {
-      setError(errorMessage(e, t("settings.telegram.failed")));
+      setPollError(errorMessage(e, t("settings.telegram.failed")));
     }
   }, [t]);
 
@@ -135,12 +142,12 @@ export function TelegramPanel() {
   if (!st) {
     return (
       <Panel title={t("settings.telegram.title")}>
-        {error ? <p className="ae-error" role="alert">{error}</p> : <p className="ae-muted">{t("settings.telegram.loading")}</p>}
+        {pollError ? <p className="ae-error" role="alert">{pollError}</p> : <p className="ae-muted">{t("settings.telegram.loading")}</p>}
       </Panel>
     );
   }
 
-  const locale = i18n.language;
+  const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const officialBot = `@${st.official.bot}`;
   const chip = official ? (
     <StatusChip status={OFFICIAL_CHIP[officialPhaseOf(st)]} label={t(`settings.telegram.officialState.${officialPhaseOf(st)}`)} />
@@ -216,7 +223,7 @@ export function TelegramPanel() {
         />
       )}
 
-      {error ? <p className="ae-error" role="alert">{error}</p> : null}
+      {(error ?? pollError) ? <p className="ae-error" role="alert">{error ?? pollError}</p> : null}
       {notice ? <p className="ae-subtle" role="status">{notice}</p> : null}
 
       {official ? (
@@ -230,7 +237,7 @@ export function TelegramPanel() {
             >
               {t("settings.telegram.sendTest")}
             </Button>
-            <Button variant="danger" size="sm" disabled={busy || st.official.signedIn === false} onClick={() => void run(telegramOfficialUnlink)}>
+            <Button variant="danger" size="sm" disabled={busy || st.official.signedIn === false} onClick={() => setConfirmUnlink(true)}>
               {t("settings.telegram.disconnect")}
             </Button>
           </div>
@@ -242,11 +249,36 @@ export function TelegramPanel() {
               {t("settings.telegram.sendTest")}
             </Button>
           ) : null}
-          <Button variant="danger" size="sm" disabled={busy} onClick={() => void run(telegramRemove)}>
+          <Button variant="danger" size="sm" disabled={busy} onClick={() => setConfirmRemove(true)}>
             {t("settings.telegram.remove")}
           </Button>
         </div>
       ) : null}
+      <ConfirmDialog
+        open={confirmUnlink}
+        title={t("settings.telegram.disconnectTitle")}
+        body={t("settings.telegram.disconnectBody")}
+        confirmLabel={t("settings.telegram.disconnect")}
+        danger
+        busy={busy}
+        onConfirm={() => {
+          setConfirmUnlink(false);
+          void run(telegramOfficialUnlink);
+        }}
+        onCancel={() => setConfirmUnlink(false)}
+      />
+      <ConfirmDialog
+        open={confirmRemove}
+        title={t("settings.telegram.removeTitle")}
+        body={t("settings.telegram.removeBody")}
+        confirmLabel={t("settings.telegram.remove")}
+        danger
+        onConfirm={() => {
+          setConfirmRemove(false);
+          void run(telegramRemove);
+        }}
+        onCancel={() => setConfirmRemove(false)}
+      />
     </Panel>
   );
 }

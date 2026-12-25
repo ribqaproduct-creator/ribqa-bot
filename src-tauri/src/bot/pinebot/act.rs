@@ -202,8 +202,6 @@ async fn open_leg(
         take_profit,
         stop_loss,
         mode: cfg.mode,
-        confirmation: None,
-        confirmed_margin_usdt: None,
     };
     match user_entry::open(app, BotKind::Pine, &req, &row.key, levels).await {
         Ok(open) => {

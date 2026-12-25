@@ -14,6 +14,7 @@ import { BackupTab, exportStamp, sizeText } from "./BackupTab";
 const hooks = vi.hoisted(() => ({
   report: null as ImportReport | null,
   exportPath: null as string | null,
+  skipped: [] as string[],
   stamps: [] as string[],
 }));
 vi.mock("@/lib/ipc/app/backup", async (orig) => {
@@ -23,7 +24,7 @@ vi.mock("@/lib/ipc/app/backup", async (orig) => {
     settingsImport: (json: string) => (hooks.report ? Promise.resolve(hooks.report) : real.settingsImport(json)),
     settingsExportFile: (stamp: string) => {
       hooks.stamps.push(stamp);
-      return hooks.exportPath ? Promise.resolve(hooks.exportPath) : real.settingsExportFile(stamp);
+      return hooks.exportPath ? Promise.resolve({ path: hooks.exportPath, skipped: hooks.skipped }) : real.settingsExportFile(stamp);
     },
   };
 });
@@ -69,6 +70,7 @@ beforeEach(() => {
   reset();
   hooks.report = null;
   hooks.exportPath = null;
+  hooks.skipped = [];
   hooks.stamps = [];
 });
 afterEach(async () => {
@@ -143,6 +145,16 @@ describe("BackupTab", () => {
     expect(hooks.stamps[0]).toMatch(/^\d{8}-\d{4}$/);
     expect(el.querySelector('[role="status"]')?.textContent).toBe(`Saved to ${hooks.exportPath}`);
     expect(button(el.querySelector(".ae-backup__path")!.parentElement!, "Open folder")).toBeTruthy();
+  });
+
+  it("names a retired bot whose settings could not be read, and still exports", async () => {
+    hooks.exportPath = "C:/x/aleph-edge-bots-20261225-1200.json";
+    hooks.skipped = ["futures"];
+    const el = await mount();
+    await click(button(el, "Export settings"));
+    expect(el.textContent).toContain(`Saved to ${hooks.exportPath}`);
+    expect(el.textContent).toContain("Not in the file, because the saved settings could not be read: Futures signal bot");
+    expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("the browser preview has no data folder to export into", async () => {

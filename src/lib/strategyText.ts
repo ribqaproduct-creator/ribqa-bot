@@ -63,6 +63,10 @@ export function strategyErrorText(t: TFunction, raw: string): string {
   if ((code === "liveTpBelowTakerFees" || code === "liveGridStepBelowTakerFees") && min !== undefined && price !== undefined) {
     return t(`strategy.errors.${code}At`, { value: min, min: price });
   }
+  // "liveStopPastLiquidation|<leverage>|<highest that works>".
+  if (code === "liveStopPastLiquidation" && min !== undefined && price !== undefined) {
+    return t("strategy.errors.liveStopPastLiquidation", { lev: min, max: price });
+  }
   // "stopMarginPastLiquidation|<field>|<max L>": the largest L at this leverage.
   const [, , maxL] = raw.split("|");
   if (code === "stopMarginPastLiquidation" && maxL !== undefined) {

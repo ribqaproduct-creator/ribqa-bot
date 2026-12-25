@@ -13,6 +13,7 @@ import { Section } from "@/components/ui/Section/Section";
 import { SegmentedControl } from "@/components/ui/SegmentedControl/SegmentedControl";
 import { TextField } from "@/components/ui/TextField/TextField";
 import { localeForLanguage } from "@/i18n";
+import { parseDecimal } from "@/lib/decimal";
 import { formatNumber, formatPnl, formatPrice, formatTableTime, formatUsdt, NO_VALUE, pnlToneAttr } from "@/lib/format";
 import type { Check, CheckLevel, Contribution, ExposureRow, Scenario } from "@/lib/ipc/riskview/riskview";
 import type { ViewThresholds } from "@/lib/ipc/risk/risk";
@@ -167,9 +168,15 @@ export function PortfolioRisk() {
       {!membership.view.authenticated && s?.exposures.some((r) => needsSignIn(r.betaError)) ? (
         <SignInLine>{t("membership.needs.beta")}</SignInLine>
       ) : null}
-      {riskView.error && !s ? <p className="ae-error">{`${t("riskview.failed")} ${riskView.error}`}</p> : null}
+      {riskView.error ? (
+        <p className="ae-error" role="alert">
+          {`${t("riskview.failed")} ${riskView.error}`}
+          {s ? ` ${t("riskview.oldFigures", { time: formatTableTime(s.computedAt, locale) })}` : null}
+        </p>
+      ) : null}
       {!s ? (
-        <p className="ae-subtle">{riskView.loading ? t("riskview.loading") : t("workspace.loading")}</p>
+        // A failed first read is the error above, never an endless "loading".
+        riskView.error ? null : <p className="ae-subtle">{t("riskview.loading")}</p>
       ) : books.length === 0 ? (
         <EmptyState title={t("riskview.empty")} />
       ) : (
@@ -252,6 +259,8 @@ export function sourceLabel(t: TFunction, source: ExposureRow["source"], label: 
   return `${t(`riskview.source.${source}`)} · ${t(`bots.kind.${label}`)}`;
 }
 
+const THRESHOLD_MIN: Record<keyof ViewThresholds, number> = { sameDirectionPct: 50, singleCoinPct: 10, stress20Pct: 1 };
+
 /** The three alert thresholds, stored with the risk settings. */
 function ThresholdsForm() {
   const { t } = useTranslation();
@@ -272,22 +281,23 @@ function ThresholdsForm() {
 
   if (!current || !draft) return null;
   const parsed: ViewThresholds = {
-    sameDirectionPct: Number(draft.sameDirectionPct),
-    singleCoinPct: Number(draft.singleCoinPct),
-    stress20Pct: Number(draft.stress20Pct),
+    sameDirectionPct: parseDecimal(draft.sameDirectionPct),
+    singleCoinPct: parseDecimal(draft.singleCoinPct),
+    stress20Pct: parseDecimal(draft.stress20Pct),
   };
+  // The bounds of risk/model.rs `ViewThresholds::check`; an empty field is never sent as 0.
+  const valid = (key: keyof ViewThresholds) => parsed[key] >= THRESHOLD_MIN[key] && parsed[key] <= 100;
+  const allValid = valid("sameDirectionPct") && valid("singleCoinPct") && valid("stress20Pct");
   const changed =
     parsed.sameDirectionPct !== current.sameDirectionPct ||
     parsed.singleCoinPct !== current.singleCoinPct ||
     parsed.stress20Pct !== current.stress20Pct;
-  const field = (key: keyof ViewThresholds, min: number) => (
+  const field = (key: keyof ViewThresholds) => (
     <TextField
       label={t(`riskview.thresholds.${key}`)}
-      type="number"
+      type="text"
       inputMode="decimal"
-      min={min}
-      max={100}
-      step={1}
+      error={valid(key) ? null : t("riskview.thresholds.range", { min: THRESHOLD_MIN[key], max: 100 })}
       value={draft[key]}
       onChange={(e) => {
         setSaved(false);
@@ -298,14 +308,14 @@ function ThresholdsForm() {
   return (
     <Panel title={t("riskview.thresholds.title")}>
       <div className="ae-riskview-thresholds">
-        {field("sameDirectionPct", 50)}
-        {field("singleCoinPct", 10)}
-        {field("stress20Pct", 1)}
+        {field("sameDirectionPct")}
+        {field("singleCoinPct")}
+        {field("stress20Pct")}
       </div>
       <div className="ae-toolbar">
         <Button
           size="sm"
-          disabled={!changed || risk.busy}
+          disabled={!changed || !allValid || risk.busy}
           onClick={async () => {
             await risk.setViewThresholds(parsed);
             setSaved(true);

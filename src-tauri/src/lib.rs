@@ -50,7 +50,7 @@ use bot::strategy::StrategyManager;
 use bot::{
     bot_close_live_and_paper, bot_close_position, bot_configure, bot_default_config, bot_end_pilot, bot_live_terms, bot_set_live,
     bot_start, live_stop_all,
-    bot_status, bot_stop, bot_delete, bot_open_trade, bot_preview_trade, BotManager,
+    bot_status, bot_stop, bot_delete, BotManager,
 };
 use exchange::{
     exchange_account, exchange_close_all, exchange_close_position, exchange_list, exchange_status,
@@ -62,7 +62,7 @@ use membership::{
     MembershipManager,
 };
 use risk::{
-    risk_get, risk_set_balance, risk_set_close_on_stop, risk_set_daily_loss, risk_set_level,
+    risk_daily_stop, risk_get, risk_set_balance, risk_set_close_on_stop, risk_set_daily_loss, risk_set_level,
     risk_set_view_thresholds, RiskManager,
 };
 use riskview::{riskview_get, riskview_replay, riskview_whatif, RiskViewManager};
@@ -88,11 +88,7 @@ pub fn run() {
         // before any other plugin or the setup below runs. Keyed on the app
         // identifier, so TESTNET and release still run side by side.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
+            app::tray::show_main(app);
         }))
         .plugin(tauri_plugin_opener::init())
         // The window's X hides the window to the tray; the bots keep running
@@ -172,6 +168,8 @@ pub fn run() {
             // keys past that budget.
             vault::restore_idle_minutes(app.handle());
             spawn_idle_watchdog(app.handle().clone());
+            // The membership's billing status, asked for again until it is known.
+            membership::spawn(app.handle());
             // Optional Telegram notifications: idle until the user sets a
             // token and links a chat (Settings, Notifications).
             telegram::spawn(app.handle());
@@ -243,6 +241,7 @@ pub fn run() {
             get_endpoints,
             app_version,
             app::tray::app_quit,
+            app::tray::app_prompt_shown,
             app::tray::app_hide_to_tray,
             app::tray::app_tray_labels,
             app::tray::app_running_counts,
@@ -294,6 +293,7 @@ pub fn run() {
             cockpit_exchange,
             cockpit_server,
             risk_get,
+            risk_daily_stop,
             risk_set_level,
             risk_set_balance,
             risk_set_close_on_stop,
@@ -319,8 +319,6 @@ pub fn run() {
             bot_status,
             bot_close_position,
             bot_close_live_and_paper,
-            bot_open_trade,
-            bot_preview_trade,
             strategy_list,
             strategy_detail,
             strategy_default,
@@ -351,6 +349,8 @@ pub fn run() {
             app::foreign_fill::foreign_fill_set_enabled,
             app::market_trend::market_trend,
             app::presets_live::presets_live,
+            app::deal_life::deal_life,
+            app::report::send_report,
             app::before_you_trade::before_you_trade,
             app::before_you_trade::byt_open_link,
             assistant::commands::assistant_status,

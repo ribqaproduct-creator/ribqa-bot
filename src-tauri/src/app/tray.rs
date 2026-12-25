@@ -7,12 +7,17 @@
 //! - Quit (tray menu, macOS Cmd+Q, any exit the user asks for) with bots
 //!   running first shows the UI's warning listing what stops
 //!   (`QUIT_EVENT`, then `app_quit`). With none running, it quits at once.
+//! - Both questions need the UI. It answers each one with `app_prompt_shown`;
+//!   when it does not (a blank page, a hung webview) the X hides the window
+//!   anyway after `UI_WAIT`, and a second Quit after that goes through.
 //! - Every quit still waits (at most 10 s) for a real entry between its
 //!   market order and its booking (`exit_hold`, audit H2).
 //!
 //! `on_close` and `on_quit` hold the decisions; they are pure and tested.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::image::Image;
@@ -77,6 +82,20 @@ pub struct TrayReady;
 /// Set once the user confirmed the quit (or nothing was running): the exit
 /// that follows passes without a second warning.
 static CONFIRMED: AtomicBool = AtomicBool::new(false);
+
+/// How long the UI has to show a question before it counts as not answering.
+const UI_WAIT: Duration = Duration::from_secs(3);
+
+/// The quit warning the UI was asked for and has not shown yet: since when.
+static QUIT_UNSHOWN: Mutex<Option<Instant>> = Mutex::new(None);
+/// The press of the X whose tray notice the UI has not shown yet (0: none).
+static CLOSE_UNSHOWN: AtomicU64 = AtomicU64::new(0);
+static CLOSE_PRESSES: AtomicU64 = AtomicU64::new(0);
+
+/// Whether the UI left the last quit warning unshown for too long (pure).
+pub fn ui_silent(unshown_for: Option<Duration>) -> bool {
+    unshown_for.is_some_and(|d| d >= UI_WAIT)
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum CloseStep {
@@ -173,8 +192,24 @@ pub fn app_running_counts(app: AppHandle) -> RunningCounts {
     count_by_mode(&running_bots(&app))
 }
 
+/// Tells WebView2 whether it can be seen. A hidden window alone does not: the
+/// page went on drawing and running its timers in the tray. The bots, alerts
+/// and Telegram run in Rust and are not touched, and events still reach a
+/// hidden page. macOS does this itself for a window that is ordered out.
+#[cfg(windows)]
+fn set_webview_visible(w: &tauri::WebviewWindow, visible: bool) {
+    let page: &tauri::Webview = w.as_ref();
+    let _ = if visible { page.show() } else { page.hide() };
+}
+
+#[cfg(not(windows))]
+fn set_webview_visible(_w: &tauri::WebviewWindow, _visible: bool) {}
+
+/// The one way to bring the window back: showing the window without its
+/// webview would leave it blank.
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
+        set_webview_visible(&w, true);
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -184,6 +219,7 @@ pub fn show_main(app: &AppHandle) {
 fn hide_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
+        set_webview_visible(&w, false);
     }
 }
 
@@ -196,11 +232,22 @@ fn notice_seen(app: &AppHandle) -> bool {
 pub fn close_requested(app: &AppHandle) {
     match on_close(notice_seen(app)) {
         CloseStep::Hide => hide_main(app),
-        // No UI to answer (the event cannot be sent): hide anyway.
         CloseStep::Notice => {
+            let press = CLOSE_PRESSES.fetch_add(1, Ordering::SeqCst) + 1;
+            CLOSE_UNSHOWN.store(press, Ordering::SeqCst);
+            // No UI to answer (the event cannot be sent): hide anyway.
             if app.emit(CLOSE_EVENT, ()).is_err() {
                 hide_main(app);
+                return;
             }
+            // Sent, but nobody may be listening: the X must still work.
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(UI_WAIT).await;
+                if CLOSE_UNSHOWN.compare_exchange(press, 0, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
+                    hide_main(&handle);
+                }
+            });
         }
     }
 }
@@ -209,10 +256,15 @@ pub fn close_requested(app: &AppHandle) {
 pub fn request_quit(app: &AppHandle) {
     let bots = running_bots(app);
     // No window left to show the warning in (no tray, the X closed it):
-    // nobody can answer, so the quit goes on.
-    let confirmed = CONFIRMED.load(Ordering::SeqCst) || app.get_webview_window("main").is_none();
+    // nobody can answer, so the quit goes on. The same when the UI never
+    // showed the warning the last quit asked for.
+    let unshown_for = QUIT_UNSHOWN.lock().expect("quit mutex").map(|at| at.elapsed());
+    let confirmed = CONFIRMED.load(Ordering::SeqCst) || app.get_webview_window("main").is_none() || ui_silent(unshown_for);
     match on_quit(confirmed, !bots.is_empty(), exit_hold::hold_close()) {
         QuitStep::Ask => {
+            // Before the event: the answer may come at once. A repeated press
+            // does not start the wait again.
+            QUIT_UNSHOWN.lock().expect("quit mutex").get_or_insert_with(Instant::now);
             show_main(app);
             let _ = app.emit(QUIT_EVENT, QuitSummary { bots });
         }
@@ -291,6 +343,16 @@ fn install_app_menu(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The UI put a question on the screen: "quit" or "close".
+#[tauri::command]
+pub fn app_prompt_shown(prompt: String) {
+    match prompt.as_str() {
+        "quit" => *QUIT_UNSHOWN.lock().expect("quit mutex") = None,
+        "close" => CLOSE_UNSHOWN.store(0, Ordering::SeqCst),
+        _ => {}
+    }
+}
+
 /// The user confirmed the quit warning (or chose Quit in the tray notice).
 #[tauri::command]
 pub fn app_quit(app: AppHandle) {
@@ -345,6 +407,36 @@ mod tests {
     fn a_quit_with_bots_running_asks_first() {
         assert_eq!(on_quit(false, true, false), QuitStep::Ask);
         assert_eq!(on_quit(false, true, true), QuitStep::Ask, "the warning comes before the entry wait");
+    }
+
+    #[test]
+    fn a_second_quit_goes_through_when_the_ui_never_showed_the_warning() {
+        assert!(!ui_silent(None), "nothing asked, or the UI showed it");
+        assert!(!ui_silent(Some(Duration::from_secs(1))), "still time to answer");
+        assert!(ui_silent(Some(UI_WAIT)));
+        // It then counts as confirmed: the entry wait still holds.
+        assert_eq!(on_quit(ui_silent(Some(UI_WAIT)), true, true), QuitStep::Wait);
+        assert_eq!(on_quit(ui_silent(Some(UI_WAIT)), true, false), QuitStep::Exit);
+    }
+
+    #[test]
+    fn a_shown_warning_takes_the_quit_back_to_asking() {
+        *QUIT_UNSHOWN.lock().unwrap() = Some(Instant::now());
+        app_prompt_shown("close".into());
+        assert!(QUIT_UNSHOWN.lock().unwrap().is_some(), "the other question");
+        app_prompt_shown("quit".into());
+        assert!(QUIT_UNSHOWN.lock().unwrap().is_none());
+        CLOSE_UNSHOWN.store(4, Ordering::SeqCst);
+        app_prompt_shown("close".into());
+        assert_eq!(CLOSE_UNSHOWN.load(Ordering::SeqCst), 0);
+    }
+
+    // A window shown without its webview is blank on Windows.
+    #[test]
+    fn the_window_is_shown_and_hidden_only_here() {
+        let lib = include_str!("../lib.rs");
+        assert_eq!(lib.matches(".show()").count(), 0);
+        assert_eq!(lib.matches("app::tray::show_main(").count(), 2, "second launch, macOS Dock");
     }
 
     #[test]

@@ -41,9 +41,11 @@ use crate::exchange::providers::binance_requests::Side;
 use crate::exchange::providers::binance_rules::{close_parts, quantize_qty, quantize_price, LotStep};
 use crate::exchange::ExchangeManager;
 use crate::exchange::venue::caps::StopMove;
+use crate::store::strategy::BotLabel;
 use crate::store::StoreManager;
 use crate::vault::VaultManager;
 
+use super::live_costs::{self, Costs};
 use super::model::LIVE_TRADING_ENABLED;
 use super::strategy::model::{BotRunState, ExitReason, MarketKind, StrategyConfig, StrategyParams};
 use super::strategy::StrategyManager;
@@ -99,6 +101,15 @@ pub struct LiveState {
     /// Since when passes could not act (vault locked, Binance unreadable).
     #[serde(default)]
     pub blind_since: Option<u64>,
+    /// Close time of the last 1m bar the simulation had walked when the
+    /// mirror last compared the two (`walk_gap`). None while the bot has
+    /// nothing to mirror: no open cycle and not running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen_bar_ms: Option<u64>,
+    /// `last_sync_ms` as it was before this pass: a position that left did so
+    /// after it. Memory only.
+    #[serde(skip)]
+    pub prev_sync_ms: u64,
     /// Consecutive rejected orders.
     #[serde(default)]
     pub fail_count: u32,
@@ -259,6 +270,7 @@ pub fn book_closed_state(cur: LiveState) -> LiveState {
         unprotected: false,
         closed_seq: None,
         blind_since: None,
+        seen_bar_ms: None,
         exposure_since_ms: None,
         stale_stops: Vec::new(),
         reduce_only_seq: None,
@@ -369,11 +381,18 @@ pub struct LiveView {
     pub stale_stops: Vec<i64>,
     /// The symbol the mirror trades (kept after a bot is removed).
     pub symbol: Option<String>,
+    /// The bot's name, kind and side, a deleted bot's too (History).
+    pub label: Option<BotLabel>,
     pub last_sync_ms: u64,
     /// Closed-cycle cash flow from the recorded fills (USDT), before fees.
     pub realized_gross_usdt: f64,
-    /// Taker fee estimate on every recorded fill (0.05% of notional).
+    /// Commission over every recorded fill: Binance's own for settled
+    /// cycles, the 0.05% taker estimate for the rest.
     pub fees_est_usdt: f64,
+    /// No part of `fees_est_usdt` is an estimate.
+    pub fees_real: bool,
+    /// Funding received (+) or paid (-) over the settled cycles.
+    pub funding_usdt: f64,
     pub fills: u32,
     /// The real result of each mirrored cycle, newest first (`real_cycles`).
     pub cycles: Vec<RealCycle>,
@@ -399,6 +418,8 @@ pub struct StrategyLiveManager {
     /// Which bots' stored mode is unread: everything before `restore` ran,
     /// then only what it could not read (`mode_of`).
     unread: Mutex<Unread>,
+    /// Real fills the store refused, in order (`store_fills`).
+    unsaved_fills: Mutex<Vec<FillRow>>,
 }
 
 /// Bots whose stored Paper / Live mode is not known.
@@ -531,7 +552,11 @@ fn save(app: &AppHandle) {
     let Some(d) = dir(app) else { return };
     let snap = app.state::<StrategyLiveManager>().snapshot();
     if let Ok(v) = serde_json::to_string(&snap) {
-        let _ = app.state::<StoreManager>().set_meta(&d, META_KEY, &v);
+        // The state in memory stays right and the next save writes all of it;
+        // a restart before that would read an older one, so it is said.
+        if let Err(e) = app.state::<StoreManager>().set_meta(&d, META_KEY, &v) {
+            app.state::<StrategyManager>().note("", "—", "storeWriteFailed", Some(e), now_ms());
+        }
     }
 }
 
@@ -636,7 +661,7 @@ pub fn restore(app: &AppHandle) {
     }
 }
 
-fn ensure_table(c: &rusqlite::Connection) -> Result<(), String> {
+pub(crate) fn ensure_table(c: &rusqlite::Connection) -> Result<(), String> {
     c.execute_batch(
         "CREATE TABLE IF NOT EXISTS strategy_live_fills (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -654,24 +679,82 @@ fn ensure_table(c: &rusqlite::Connection) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// One real fill as `strategy_live_fills` stores it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct FillRow {
+    bot_id: String,
+    seq: u32,
+    ts: u64,
+    client_id: Option<String>,
+    order_id: i64,
+    kind: String,
+    signed_qty: f64,
+    price: f64,
+}
+
+/// Writes `rows` in order and stops at the first refusal: how many went in
+/// and why it stopped.
+fn write_fills(c: &rusqlite::Connection, rows: &[FillRow]) -> (usize, Option<String>) {
+    for (i, f) in rows.iter().enumerate() {
+        let res = c.execute(
+            "INSERT INTO strategy_live_fills(bot_id, seq, ts, client_id, order_id, kind, signed_qty, price) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+            rusqlite::params![f.bot_id, f.seq, f.ts as i64, f.client_id, f.order_id, f.kind, f.signed_qty, f.price],
+        );
+        if let Err(e) = res {
+            return (i, Some(e.to_string()));
+        }
+    }
+    (rows.len(), None)
+}
+
+/// Writes the fills the store refused earlier, then `new`. What it refuses
+/// now waits in memory for the next pass: a lost fill would leave the
+/// cycle's real result wrong for good.
+fn store_fills(app: &AppHandle, new: Option<FillRow>) -> Result<(), String> {
+    let lmgr = app.state::<StrategyLiveManager>();
+    let mut waiting = lmgr.unsaved_fills.lock().expect("unsaved fills mutex");
+    waiting.extend(new);
+    if waiting.is_empty() {
+        return Ok(());
+    }
+    let (done, error) = match dir(app) {
+        None => (0, Some("app data dir unavailable".to_string())),
+        Some(d) => app
+            .state::<StoreManager>()
+            .strategy(&d, |c| {
+                ensure_table(c)?;
+                Ok(write_fills(c, &waiting))
+            })
+            .unwrap_or_else(|e| (0, Some(e))),
+    };
+    waiting.drain(..done);
+    error.map_or(Ok(()), Err)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn record_fill(app: &AppHandle, bot_id: &str, seq: u32, client_id: Option<&str>, order_id: i64, kind: &str, signed_qty: f64, price: f64) {
-    let Some(d) = dir(app) else { return };
-    let ts = now_ms();
-    let _ = app.state::<StoreManager>().strategy(&d, |c| {
-        ensure_table(c)?;
-        c.execute(
-            "INSERT INTO strategy_live_fills(bot_id, seq, ts, client_id, order_id, kind, signed_qty, price) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-            rusqlite::params![bot_id, seq, ts as i64, client_id, order_id, kind, signed_qty, price],
-        )
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-    });
+    let row = FillRow {
+        bot_id: bot_id.to_string(),
+        seq,
+        ts: now_ms(),
+        client_id: client_id.map(str::to_string),
+        order_id,
+        kind: kind.to_string(),
+        signed_qty,
+        price,
+    };
+    if let Err(e) = store_fills(app, Some(row)) {
+        let smgr = app.state::<StrategyManager>();
+        let sym = smgr.bot(bot_id).map(|b| b.cfg.symbol).unwrap_or_default();
+        smgr.note(bot_id, &sym, "storeWriteFailed", Some(e), now_ms());
+    }
 }
 
 /// The recorded fills of one cycle: their signed sum, and whether the order
 /// `client_id` is among them. None when the store cannot be read.
 fn cycle_net(app: &AppHandle, bot_id: &str, seq: u32, client_id: &str) -> Option<(f64, bool)> {
+    // A fill still waiting for the store would be missing from the sum.
+    store_fills(app, None).ok()?;
     let d = dir(app)?;
     app.state::<StoreManager>()
         .strategy(&d, |c| {
@@ -686,9 +769,58 @@ fn cycle_net(app: &AppHandle, bot_id: &str, seq: u32, client_id: &str) -> Option
         .ok()
 }
 
-/// (realized gross over flat cycles, fee estimate, fill count, per-cycle results).
-fn fill_summary(app: &AppHandle, bot_id: &str) -> (f64, f64, u32, Vec<RealCycle>) {
-    let Some(d) = dir(app) else { return (0.0, 0.0, 0, Vec::new()) };
+/// Every mirrored cycle of a bot, summed.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct FillTotals {
+    /// Cash flow of the closed cycles, before costs.
+    gross: f64,
+    /// Commission over all fills: Binance's own where the cycle is settled,
+    /// else the taker estimate.
+    fees: f64,
+    /// Funding of the settled cycles.
+    funding: f64,
+    /// Every recorded cycle is settled: no figure here is an estimate.
+    fees_real: bool,
+    fills: u32,
+}
+
+/// Pure: `summarize` with the settled cycles' own figures in place of what
+/// the app recorded for them.
+fn totals(rows: &[(u32, f64, f64)], costs: &HashMap<u32, Costs>) -> FillTotals {
+    let (open, settled): (Vec<_>, Vec<_>) = rows.iter().copied().partition(|(s, _, _)| !costs.contains_key(s));
+    let (gross, fees, _) = summarize(&open);
+    let seen: std::collections::HashSet<u32> = settled.iter().map(|r| r.0).collect();
+    let mut t = FillTotals { gross, fees, funding: 0.0, fees_real: open.is_empty() && !rows.is_empty(), fills: rows.len() as u32 };
+    for c in seen.iter().filter_map(|s| costs.get(s)) {
+        t.gross += c.gross;
+        t.fees += c.fees;
+        t.funding += c.funding;
+        t.fees_real &= c.fee_asset.is_none();
+    }
+    t
+}
+
+/// Pure: puts a settled cycle's own figures into its result.
+fn apply_costs(cycles: &mut [RealCycle], costs: &HashMap<u32, Costs>) {
+    for c in cycles {
+        let Some(k) = costs.get(&c.seq) else { continue };
+        c.gross_usdt = k.gross;
+        c.fees_est_usdt = k.fees;
+        c.funding_usdt = Some(k.funding);
+        c.fees_real = k.fee_asset.is_none();
+        c.fee_asset = k.fee_asset.clone();
+        c.net_usdt = k.net();
+    }
+}
+
+/// The settled cycles of one bot by cycle number.
+fn costs_of(c: &rusqlite::Connection, bot_id: &str) -> Result<HashMap<u32, Costs>, String> {
+    Ok(live_costs::settled(c, Some(bot_id))?.into_iter().map(|((_, s), k)| (s, k)).collect())
+}
+
+/// The bot's totals and its newest cycles.
+fn fill_summary(app: &AppHandle, bot_id: &str) -> (FillTotals, Vec<RealCycle>) {
+    let Some(d) = dir(app) else { return Default::default() };
     app.state::<StoreManager>()
         .strategy(&d, |c| {
             ensure_table(c)?;
@@ -701,8 +833,10 @@ fn fill_summary(app: &AppHandle, bot_id: &str) -> (f64, f64, u32, Vec<RealCycle>
                 .filter_map(Result::ok)
                 .collect();
             let flat: Vec<(u32, f64, f64)> = rows.iter().map(|(s, q, p, _)| (*s, *q, *p)).collect();
-            let (realized, fees, n) = summarize(&flat);
+            let costs = costs_of(c, bot_id)?;
+            let sums = totals(&flat, &costs);
             let mut cycles = real_cycles(&rows);
+            apply_costs(&mut cycles, &costs);
             // The simulated close of each mirrored cycle (the decision book):
             // why and when it closed, and the app's full-size figure.
             let mut st = c
@@ -723,9 +857,9 @@ fn fill_summary(app: &AppHandle, bot_id: &str) -> (f64, f64, u32, Vec<RealCycle>
                     })
                     .ok();
             }
-            Ok((realized, fees, n, cycles))
+            Ok((sums, cycles))
         })
-        .unwrap_or((0.0, 0.0, 0, Vec::new()))
+        .unwrap_or_default()
 }
 
 /// How many cycles `real_cycles` returns (the newest).
@@ -757,11 +891,14 @@ pub fn real_cycles_of(c: &rusqlite::Connection, bot_id: &str, seqs: &std::collec
         .filter_map(Result::ok)
         .filter(|(s, _, _, _)| seqs.contains(s))
         .collect();
-    Ok(real_cycles(&rows))
+    let mut cycles = real_cycles(&rows);
+    apply_costs(&mut cycles, &costs_of(c, bot_id)?);
+    Ok(cycles)
 }
 
-/// One mirrored cycle's real fills, summed (strategy_live_fills). The fees
-/// are the 0.05% taker estimate: the exchange's own fee is not read back.
+/// One mirrored cycle's real fills, summed (strategy_live_fills). Once the
+/// cycle is settled (`live_costs`) its figures are Binance's own; before that
+/// the fees are the 0.05% taker estimate and funding is unknown.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RealCycle {
@@ -773,8 +910,15 @@ pub struct RealCycle {
     pub last_fill_ms: u64,
     /// Cash flow of the fills before fees (USDT): the result once `closed`.
     pub gross_usdt: f64,
+    /// The commission: Binance's own when `fees_real`, else the estimate.
     pub fees_est_usdt: f64,
-    /// Gross minus the fee estimate.
+    pub fees_real: bool,
+    /// Settled, but part of the commission was charged in this asset (BNB):
+    /// that part is an estimate in USDT.
+    pub fee_asset: Option<String>,
+    /// Funding received (+) or paid (-); None until the cycle is settled.
+    pub funding_usdt: Option<f64>,
+    /// Gross minus the fees, plus the funding once known.
     pub net_usdt: f64,
     /// Peak real position notional at the fill prices (USDT).
     pub max_notional_usdt: f64,
@@ -809,6 +953,9 @@ pub fn real_cycles(rows: &[(u32, f64, f64, u64)]) -> Vec<RealCycle> {
                         last_fill_ms: 0,
                         gross_usdt: 0.0,
                         fees_est_usdt: 0.0,
+                        fees_real: false,
+                        fee_asset: None,
+                        funding_usdt: None,
                         net_usdt: 0.0,
                         max_notional_usdt: 0.0,
                         fills: 0,
@@ -866,7 +1013,7 @@ pub fn day_realized_quote(app: &AppHandle, day_start_ms: u64) -> f64 {
                 .map_err(|e| e.to_string())?
                 .filter_map(Result::ok)
                 .collect();
-            Ok(summarize_day(&rows, day_start_ms))
+            Ok(summarize_day(&rows, day_start_ms) + settled_today(&rows, &live_costs::settled(c, None)?, day_start_ms))
         })
         .unwrap_or(0.0)
 }
@@ -892,6 +1039,21 @@ pub fn summarize_day(rows: &[(String, u32, f64, f64, u64)], day_start_ms: u64) -
         .map(|(_, cash, _)| cash)
         .sum();
     realized - fees
+}
+
+/// Pure: what settling changes in `summarize_day`: for each settled cycle that
+/// closed today, Binance's own net minus the app's recorded one.
+fn settled_today(rows: &[(String, u32, f64, f64, u64)], costs: &HashMap<(String, u32), Costs>, day_start_ms: u64) -> f64 {
+    let mut per: HashMap<(&str, u32), (f64, u64)> = HashMap::new();
+    for (bot, seq, q, p, ts) in rows {
+        let e = per.entry((bot.as_str(), *seq)).or_default();
+        e.0 += -q * p - (q * p).abs() * live_costs::TAKER_EST;
+        e.1 = e.1.max(*ts);
+    }
+    costs
+        .iter()
+        .filter_map(|((bot, seq), k)| per.get(&(bot.as_str(), *seq)).filter(|(_, last)| *last >= day_start_ms).map(|(net, _)| k.net() - net))
+        .sum()
 }
 
 /// Pure: cash flow of every cycle whose fills net to zero (closed), the
@@ -998,6 +1160,28 @@ pub fn blind_guard(blind_since: Option<u64>, now: u64, step: &Step) -> BlindGuar
     }
 }
 
+/// Pure: the blind spell a jump of the simulation stands for. The PC slept,
+/// or the 1m bars stopped coming: no pass failed, yet the bars missed are
+/// walked at once when they arrive, and the mirror would send their orders at
+/// today's price. `seen` = the last bar's close at the previous comparison,
+/// `bar` = now. Returns (blind since, the new `seen`).
+///
+/// `active` = the bot runs or has an open cycle. A bot that had nothing to
+/// mirror starts from `now`: old bars before its start are no missed orders.
+pub fn walk_gap(seen: Option<u64>, bar: u64, active: bool, now: u64) -> (Option<u64>, Option<u64>) {
+    if !active {
+        return (None, None);
+    }
+    let Some(seen) = seen else { return (None, Some(now)) };
+    if bar <= seen {
+        return (None, Some(seen));
+    }
+    // The next bar closes one minute after the last one.
+    let due = seen + 60_000;
+    let gap = now.saturating_sub(due) > BLIND_GRACE_MS;
+    (gap.then_some(due), Some(bar))
+}
+
 /// Pure: whether the mirror may send an opening order for cycle `seq`. A
 /// stopped bot (Stop, Stop all live, or back from a restart) gets no new
 /// real exposure: no safety order, no grid entry, no new cycle. Its open
@@ -1102,6 +1286,7 @@ pub async fn sync_all(app: &AppHandle) {
         return;
     }
     let lmgr = app.state::<StrategyLiveManager>();
+    let _ = store_fills(app, None);
     let ids: Vec<String> = lmgr
         .snapshot()
         .into_iter()
@@ -1435,6 +1620,49 @@ fn side_price(trades: &[UserTrade], buy: bool) -> Option<f64> {
     (q > 0.0).then(|| v / q)
 }
 
+/// Pure: the average price of the newest trades on one side that add up to
+/// `qty`: what a position of that size really left at. None when the trades
+/// read so far do not cover it.
+fn exit_price(trades: &[UserTrade], buy: bool, qty: f64, tol: f64) -> Option<f64> {
+    let side = if buy { Side::Buy } else { Side::Sell };
+    let mut own: Vec<&UserTrade> = trades.iter().filter(|t| t.side == side && t.qty > 0.0).collect();
+    own.sort_by_key(|t| std::cmp::Reverse((t.time, t.id)));
+    let (mut left, mut value) = (qty.abs(), 0.0);
+    for t in own {
+        let q = t.qty.min(left);
+        value += q * t.price;
+        left -= q;
+        if left < tol {
+            return Some(value / (qty.abs() - left));
+        }
+    }
+    None
+}
+
+/// The price the held position (`signed`) left the account at, from the
+/// account's own trades since the last pass that still saw it. None when they
+/// cannot be read or do not cover it.
+async fn read_exit_price(app: &AppHandle, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &LiveState, signed: f64, tol: f64) -> Option<f64> {
+    let since = st.prev_sync_ms.max(now_ms().saturating_sub(EXIT_TRADES_MS)).saturating_sub(5_000); // the clocks may differ
+    let trades = app.state::<ExchangeManager>().user_trades(cred, symbol, since).await.ok()?;
+    exit_price(&trades, signed < 0.0, signed, tol)
+}
+
+/// How far back `read_exit_price` looks at most.
+const EXIT_TRADES_MS: u64 = 86_400_000;
+
+/// Books the exit of a position that left while the bot was halted or already
+/// removed (the user closed it, or its stop fired): without it the cycle would
+/// stay open in the records and its result missing from every total.
+async fn book_exit(app: &AppHandle, id: &str, cred: &crate::vault::model::ExchangeCredential, symbol: &str, st: &LiveState, price: f64, tol: f64) {
+    let Some((net, _)) = cycle_net(app, id, st.seq, "") else { return };
+    if net.abs() < tol {
+        return;
+    }
+    let px = read_exit_price(app, cred, symbol, st, net, tol).await.or(st.stop_px).unwrap_or(price);
+    record_fill(app, id, st.seq, None, 0, "external", -net, px);
+}
+
 /// Records the difference between the real position and the cycle's fills
 /// after an order without an answer, at the account's own trade price (or
 /// `price` when the trades cannot be read).
@@ -1603,6 +1831,17 @@ async fn settle_stop<V: StopVenue>(v: &V, st: &mut LiveState, now: u64) -> bool 
         Err(_) => {}
     }
     false
+}
+
+/// Pure: whether the cycle that just ended was a real pilot cycle of this
+/// Live period.
+fn finished_pilot_cycle(st: &LiveState) -> bool {
+    st.pilot_cycles_left > 0 && st.order_n > 0 && st.cycle_factor > 0.0
+}
+
+/// Pure: whether a stop of this bot may still rest on the exchange.
+fn holds_own_stop(st: &LiveState) -> bool {
+    st.stop_algo_id.is_some() || !st.stale_stops.is_empty() || st.stop_sent.is_some()
 }
 
 /// Records a stop that took over from the current one; the id of the old one
@@ -1900,6 +2139,7 @@ async fn run_stop(
                 match bot {
                     Some(b) => position_left(app, id, cred, symbol, st, b, price, tol).await,
                     None => {
+                        book_exit(app, id, cred, symbol, st, price, tol).await;
                         st.synced_qty = 0.0;
                         clear_symbol(app, cred, symbol, st).await;
                     }
@@ -1968,7 +2208,12 @@ async fn position_left(
     let own_stop = matches!(closer, Closer::OwnStop(_));
     let was_running = super::strategy::driver::is_running(bot.state);
     let own_exit_filled = own_stop_filled(own_stop, bot, st.seq);
-    let exit_px = if let Closer::OwnStop(px) = closer { px } else { None }.unwrap_or(price);
+    // What it really sold or bought at: a stop fills past its trigger in a
+    // fast move. The trigger, then today's price, only when it is unreadable.
+    let exit_px = match read_exit_price(app, cred, symbol, st, st.synced_qty, tol).await {
+        Some(px) => px,
+        None => if let Closer::OwnStop(px) = closer { px } else { None }.unwrap_or(price),
+    };
     // What the resting stop stood for: a DCA stop loss, a grid stop,
     // or the drawdown stop (which ends the bot, as on paper).
     let own_exit = smgr.live_stop_exit(id).unwrap_or(ExitReason::Sl);
@@ -2081,6 +2326,7 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
         save(app);
         return;
     };
+    st.prev_sync_ms = st.last_sync_ms;
     (st.last_real_qty, st.last_entry_price, st.last_unrealized, st.last_sync_ms) = (real, entry, unreal, now);
     let Ok(rules) = exchange.symbol_rules(cred, &symbol).await else {
         note("liveExchangeCheckFailed", None);
@@ -2137,6 +2383,9 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
     // still read and kept under a stop; once the user has closed it on
     // Binance the bot can go back to paper.
     if st.halted.is_some() || bot.is_none() {
+        if real.abs() < tol && st.synced_qty.abs() >= tol {
+            book_exit(app, id, cred, &symbol, &st, price, tol).await;
+        }
         st.synced_qty = real;
         // A position left without a stop after a failed close: close it now.
         if st.unprotected {
@@ -2169,6 +2418,10 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             // Removed bot: nothing will manage this position. Close it.
             let _ = exchange.reduce_market_all(cred, &symbol, real > 0.0, real.abs()).await;
             if let Some((q, _, _)) = real_position(&exchange, cred, &symbol).await {
+                if q.abs() < tol {
+                    st.prev_sync_ms = now;
+                    book_exit(app, id, cred, &symbol, &st, price, tol).await;
+                }
                 st.synced_qty = q;
                 st.last_real_qty = q;
             }
@@ -2218,7 +2471,9 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
             // A finished real cycle counts toward the pilot; the new one gets
             // its size ratio now and keeps it to the end (changing it mid-cycle
             // would buy or sell the difference at an unrelated price).
-            if st.order_n > 0 && st.pilot_cycles_left > 0 {
+            // `cycle_factor` is 0 until the first cycle after the Live switch:
+            // `order_n` may still count orders of an earlier Live period.
+            if finished_pilot_cycle(&st) {
                 st.pilot_cycles_left -= 1;
             }
             st.cycle_factor = if st.pilot_cycles_left > 0 {
@@ -2263,6 +2518,15 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
     if withheld_stopped && st.reduce_only_seq != Some(seq) {
         st.reduce_only_seq = Some(seq);
         note("liveStoppedNoOpens", None);
+    }
+    // The PC slept or the bars stalled: the simulation has just walked the
+    // missed bars in one go.
+    let active = running || smgr.cycle_last_close_ms(id).is_some();
+    let bar_ms = smgr.feed(MarketKind::Futures, &symbol).map_or(0, |f| f.last_close_ms);
+    let (gap, seen) = walk_gap(st.seen_bar_ms, bar_ms, active, now);
+    st.seen_bar_ms = seen;
+    if let Some(since) = gap {
+        st.blind_since = Some(st.blind_since.map_or(since, |b| b.min(since)));
     }
     // While the mirror could not act, the simulation kept trading. Sending
     // the whole difference now would buy or sell at today's price, not at
@@ -2320,7 +2584,22 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                     }
                     Err(_) => {
                         note("liveExchangeCheckFailed", None);
+                        st.blind_since.get_or_insert(now);
                         lmgr.put(id, st);
+                        save(app);
+                        return;
+                    }
+                }
+                // A stop of this bot whose cancel failed is not the user's
+                // order: cancel it first, and wait a pass if it stays.
+                if st.synced_qty.abs() < tol && holds_own_stop(&st) {
+                    let venue = LiveStops { app, bot_id: id, seq: st.seq, exchange: &exchange, cred, symbol: &symbol };
+                    let _ = keep_stop(&venue, &mut st, 0.0, None, price, rules.tick, now_ms()).await;
+                    if holds_own_stop(&st) {
+                        note("liveExchangeCheckFailed", None);
+                        st.blind_since.get_or_insert(now);
+                        lmgr.put(id, st);
+                        save(app);
                         return;
                     }
                 }
@@ -2338,7 +2617,9 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                     }
                     Err(_) => {
                         note("liveExchangeCheckFailed", None);
+                        st.blind_since.get_or_insert(now);
                         lmgr.put(id, st);
+                        save(app);
                         return;
                     }
                 }
@@ -2498,8 +2779,12 @@ async fn sync_bot(app: &AppHandle, id: &str, cred: &crate::vault::model::Exchang
                 save(app);
                 return;
             }
-            st.synced_qty = q;
-            st.pending_check = unknown;
+            // The account can answer from before a fill it has confirmed: a
+            // read that disagrees is not taken as final, the next pass reads
+            // again and adopts that (`settle_pending`).
+            let disagrees = !unknown && (q - held).abs() > tol;
+            st.synced_qty = if disagrees { held } else { q };
+            st.pending_check = unknown || disagrees;
         } else {
             note("liveExchangeCheckFailed", None);
             st.synced_qty = held;
@@ -2792,11 +3077,15 @@ pub fn views(app: &AppHandle) -> Vec<LiveView> {
     states
         .into_iter()
         .map(|(id, s)| {
-            let (realized, fees, fills, cycles) = fill_summary(app, &id);
+            let (sums, cycles) = fill_summary(app, &id);
             let (pilot_cycles_left, cycle_factor) = pilot_display(&s, smgr.live_target(&id).map(|t| t.0));
             let armed = s.enabled && lmgr.is_armed(&id);
             let venue = s.venue().to_string();
+            let label = dir(app)
+                .and_then(|d| app.state::<StoreManager>().strategy(&d, |c| crate::store::strategy::bot_label(c, &id)).ok())
+                .flatten();
             LiveView {
+                label,
                 bot_id: id,
                 enabled: s.enabled,
                 halted: s.halted,
@@ -2809,9 +3098,11 @@ pub fn views(app: &AppHandle) -> Vec<LiveView> {
                 stale_stops: s.stale_stops.clone(),
                 symbol: s.symbol.clone(),
                 last_sync_ms: s.last_sync_ms,
-                realized_gross_usdt: realized,
-                fees_est_usdt: fees,
-                fills,
+                realized_gross_usdt: sums.gross,
+                fees_est_usdt: sums.fees,
+                fees_real: sums.fees_real,
+                funding_usdt: sums.funding,
+                fills: sums.fills,
                 cycles,
                 pilot_cycles_left,
                 cycle_factor,
@@ -2957,6 +3248,13 @@ async fn go_live_checks(
         .ok_or_else(|| "priceUnavailable".to_string())?;
     let min_order = rules.live_min_order_usdt(price).ok_or_else(|| "liveExchangeCheckFailed".to_string())?;
     below_symbol_minimum(cfg, min_order, price)?;
+    // The coin's own maintenance margin: on thin coins Binance liquidates
+    // earlier than the simulation's rate says.
+    let notional = cfg.budget * f64::from(cfg.leverage.max(1));
+    let maint = exchange.maint_rate(&cred, &cfg.symbol, notional).await.map_err(|_| "liveExchangeCheckFailed".to_string())?;
+    if let Some(code) = maint.and_then(|m| super::strategy::stop_rule::live_margin_refusal(cfg, m)) {
+        return Err(code);
+    }
     // The symbol must be flat on the account: the mirror only ever trades
     // the difference from what it sent itself.
     let held = real_position(&exchange, &cred, &cfg.symbol)
@@ -2992,6 +3290,7 @@ fn fresh_live_state(cur: LiveState, symbol: &str, venue: String) -> LiveState {
         pending_check: false,
         closed_seq: None,
         blind_since: None,
+        seen_bar_ms: None,
         fail_count: 0,
         symbol: Some(symbol.to_string()),
         unprotected: false,
@@ -3393,13 +3692,14 @@ mod tests {
                 assert!(hold < at, "{c} before the hold in sync_bot");
             }
         }
+        assert!(hold < sync.find("LiveStops {").expect("own leftover stop"), "the stop seam before the hold in sync_bot");
         // sync_all checks the hold before the key lookup and sync_bot.
         let all = body("sync_all");
         let pre = all.find("held_by_key_reset(&st, reset_at)").expect("hold in sync_all");
         assert!(pre < all.find("vault.credential(").unwrap() && pre < all.find("sync_bot(").unwrap());
         // Helpers are reached only from guarded functions.
         for (helper, allowed) in [
-            ("keep_stop(", &["run_stop"][..]),
+            ("keep_stop(", &["run_stop", "sync_bot"][..]),
             ("close_unprotected(", &["run_stop"][..]),
             ("run_stop(", &["sync_bot", "finish_off", "strategy_set_live"][..]),
             ("finish_off(", &["sync_bot"][..]),
@@ -3411,7 +3711,7 @@ mod tests {
             ("settle_pending(", &["sync_bot"][..]),
             ("book_difference(", &["settle_pending"][..]),
             // The live stop seam is built only after sync_bot's hold.
-            ("LiveStops {", &["run_stop", "position_left"][..]),
+            ("LiveStops {", &["run_stop", "position_left", "sync_bot"][..]),
         ] {
             for (name, b) in &fns {
                 let def = format!("fn {helper}");
@@ -3616,6 +3916,50 @@ mod tests {
     /// Owner's testnet, 14 Dec 2026: a closed Live cycle showed no result.
     /// Each mirrored cycle's real result is its own fills' cash flow less
     /// the fee estimate; a cycle still holding a position is not closed.
+    // Settled cycles show Binance's own figures; the others keep the estimate
+    // and no total claims to be exact while one of them is in it.
+    #[test]
+    fn settled_cycles_replace_the_estimate() {
+        let day = 86_400_000u64;
+        let flat = [(1, 1.0, 100.0), (1, -1.0, 110.0), (2, 1.0, 100.0), (2, -1.0, 90.0)];
+        let cost = Costs { gross: 9.5, fees: 0.2, fee_asset: None, funding: -0.3 };
+        let costs = HashMap::from([(1, cost.clone())]);
+        let t = totals(&flat, &costs);
+        assert!((t.gross - (9.5 - 10.0)).abs() < 1e-9);
+        assert!((t.fees - (0.2 + 0.095)).abs() < 1e-9);
+        assert_eq!((t.funding, t.fees_real, t.fills), (-0.3, false, 4));
+        assert!(totals(&flat[..2], &costs).fees_real);
+        assert!(!totals(&[], &costs).fees_real);
+
+        let rows: Vec<(u32, f64, f64, u64)> = flat.iter().map(|(s, q, p)| (*s, *q, *p, day)).collect();
+        let mut cycles = real_cycles(&rows);
+        apply_costs(&mut cycles, &costs);
+        let (two, one) = (&cycles[0], &cycles[1]);
+        assert!((one.net_usdt - 9.0).abs() < 1e-9);
+        assert_eq!((one.fees_real, one.funding_usdt), (true, Some(-0.3)));
+        assert_eq!((two.fees_real, two.funding_usdt), (false, None));
+
+        // The day's figure moves by exactly what settling changed.
+        let by_bot: Vec<(String, u32, f64, f64, u64)> = rows.iter().map(|(s, q, p, ts)| ("b".to_string(), *s, *q, *p, *ts)).collect();
+        let all = HashMap::from([(("b".to_string(), 1), cost)]);
+        let sum = summarize_day(&by_bot, day) + settled_today(&by_bot, &all, day);
+        assert!((sum - (9.0 - 10.0 - 0.095)).abs() < 1e-9);
+        assert_eq!(settled_today(&by_bot, &all, 2 * day), 0.0, "closed on another day");
+    }
+
+    // A fill the store refused is written later, once and in order.
+    #[test]
+    fn a_refused_fill_is_written_later() {
+        let row = |q: f64| FillRow { bot_id: "b".into(), seq: 1, ts: 5, client_id: None, order_id: 7, kind: "open".into(), signed_qty: q, price: 10.0 };
+        let c = rusqlite::Connection::open_in_memory().unwrap();
+        let rows = [row(1.0), row(-1.0)];
+        assert_eq!(write_fills(&c, &rows).0, 0);
+        ensure_table(&c).unwrap();
+        assert_eq!(write_fills(&c, &rows), (2, None));
+        let net: f64 = c.query_row("SELECT SUM(signed_qty) FROM strategy_live_fills", [], |r| r.get(0)).unwrap();
+        assert_eq!(net, 0.0);
+    }
+
     #[test]
     fn real_cycles_give_each_closed_cycle_its_own_result() {
         let rows = vec![
@@ -4287,6 +4631,55 @@ mod tests {
         // A restart counts as a long spell from the first pass.
         let restored = restored_blind_since(now - 10, now);
         assert_eq!(blind_guard(Some(restored), now, &Step::Open { long: true, qty: 0.01 }), BlindGuard::Halt);
+    }
+
+    // The PC slept three hours with an open cycle: no pass failed, but the
+    // missed bars are walked at once on waking.
+    #[test]
+    fn a_jump_of_the_simulation_is_a_blind_spell() {
+        let t = 10_000_000;
+        let wake = t + 3 * 3_600_000;
+        let (gap, seen) = walk_gap(Some(t), wake - 20_000, true, wake);
+        assert_eq!((gap, seen), (Some(t + 60_000), Some(wake - 20_000)));
+        assert_eq!(blind_guard(gap, wake, &Step::Open { long: true, qty: 0.1 }), BlindGuard::Halt);
+        assert_eq!(blind_guard(gap, wake, &Step::Reduce { long: true, qty: 0.1 }), BlindGuard::Halt);
+        // First pass after waking, before the bars arrive: nothing is settled yet.
+        assert_eq!(walk_gap(Some(t), t, true, wake), (None, Some(t)));
+        // Normal minutes, and one late bar.
+        assert_eq!(walk_gap(Some(t), t + 60_000, true, t + 64_000), (None, Some(t + 60_000)));
+        assert_eq!(walk_gap(Some(t), t + 120_000, true, t + 125_000), (None, Some(t + 120_000)));
+        // A bot started after days of rest has missed nothing.
+        assert_eq!(walk_gap(None, t - 9_000_000, true, t), (None, Some(t)));
+        assert_eq!(walk_gap(Some(t), t + 30_000, true, t + 32_000), (None, Some(t + 30_000)));
+        assert_eq!(walk_gap(Some(t), wake, false, wake), (None, None));
+    }
+
+    #[test]
+    fn an_exit_is_priced_from_the_newest_trades_of_its_size() {
+        let tr = |id: i64, side: Side, qty: f64, price: f64| UserTrade { id, order_id: id, side, price, qty, commission: 0.0, commission_asset: "USDT".into(), time: id as u64 };
+        // An earlier reduce at 110 is not part of the stop's fill at 99.2.
+        let trades = [tr(1, Side::Sell, 1.0, 110.0), tr(2, Side::Buy, 5.0, 50.0), tr(3, Side::Sell, 1.0, 99.4), tr(4, Side::Sell, 1.0, 99.0)];
+        assert!((exit_price(&trades, false, 2.0, 1e-9).unwrap() - 99.2).abs() < 1e-9);
+        assert!((exit_price(&trades, true, -5.0, 1e-9).unwrap() - 50.0).abs() < 1e-9);
+        assert_eq!(exit_price(&trades, false, 4.0, 1e-9), None, "trades not all there yet");
+        assert_eq!(exit_price(&[], false, 1.0, 1e-9), None);
+    }
+
+    #[test]
+    fn a_second_live_period_gets_all_its_pilot_cycles() {
+        let used = LiveState { order_n: 5, cycle_factor: 1.0, ..Default::default() };
+        let mut st = fresh_live_state(used, "BTCUSDT", default_venue());
+        assert!(!finished_pilot_cycle(&st), "orders of the earlier period do not count");
+        st.cycle_factor = 0.5;
+        assert!(finished_pilot_cycle(&st));
+    }
+
+    #[test]
+    fn own_stops_are_told_apart_from_a_clean_symbol() {
+        let mut st = LiveState::default();
+        assert!(!holds_own_stop(&st));
+        st.stale_stops = vec![7];
+        assert!(holds_own_stop(&st));
     }
 
     // M2 (owner's option a): a stopped live bot sends no opening order; its

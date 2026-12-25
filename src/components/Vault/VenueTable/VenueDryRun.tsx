@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localeForLanguage } from "@/i18n";
 import { Button } from "@/components/ui/Button/Button";
 import { StatusChip } from "@/components/ui/StatusChip/StatusChip";
 import { localizeError } from "@/lib/errorText";
@@ -108,7 +109,7 @@ function StepView({ s }: { s: DryRunStep }) {
       <div className="ae-dryrun__stepHead">
         <span>{label}</span>
         <StatusChip status={s.passed ? "ok" : "error"} label={s.passed ? t("venues.dryRun.pass") : t("venues.dryRun.fail")} />
-        <span className="ae-subtle">{when(s.startedMs, i18n.language)}</span>
+        <span className="ae-subtle">{when(s.startedMs, localeForLanguage(i18n.resolvedLanguage ?? "en"))}</span>
       </div>
       <ul className="ae-dryrun__facts">
         {s.checks.map((c, i) => (
@@ -142,7 +143,7 @@ export function DryRunReportView({ name, report }: { name: string; report: DryRu
   return (
     <details className="ae-dryrun">
       <summary>
-        {t("venues.dryRun.reportTitle", { venue: name, passed: passedSteps(report), total: DRY_RUN_STEPS, when: when(report.startedMs, i18n.language) })}
+        {t("venues.dryRun.reportTitle", { venue: name, passed: passedSteps(report), total: DRY_RUN_STEPS, when: when(report.startedMs, localeForLanguage(i18n.resolvedLanguage ?? "en")) })}
       </summary>
       <p className="ae-subtle ae-dryrun__meta">
         {t("venues.dryRun.meta", {

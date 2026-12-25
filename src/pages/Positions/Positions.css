@@ -41,3 +41,10 @@
 .ae-closedtoday__title {
   font-weight: 600;
 }
+
+/* One keyed exchange: its account card, then its orders. */
+.ae-positions__account {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}

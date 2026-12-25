@@ -5,7 +5,7 @@ import { Panel } from "@/components/ui/Panel/Panel";
 import { TextField } from "@/components/ui/TextField/TextField";
 import { exchangeName as catalogName, type ExchangeInfo } from "@/lib/ipc/exchange/exchange";
 import { useExchangeCatalog } from "@/lib/ipc/exchange/useExchangeCatalog";
-import type { AddCredentialInput, CredentialPermission, KeyType } from "@/lib/ipc/vault/vault";
+import { discardPendingKeyPair, type AddCredentialInput, CredentialPermission, KeyType } from "@/lib/ipc/vault/vault";
 import { venueNotDryRun } from "@/lib/venues";
 import { ED25519_EXCHANGES, Ed25519Setup, KeyTypeSwitch } from "../Ed25519Setup/Ed25519Setup";
 import { MAX_LABEL_CHARS } from "../KeyList/KeyList";
@@ -108,7 +108,15 @@ export function AddKeyForm({ onAdd, busy, error, onCancel }: AddKeyFormProps) {
       title={t("vault.addKeyTitle")}
       aside={
         onCancel ? (
-          <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (edReady) discardPendingKeyPair();
+              onCancel();
+            }}
+            disabled={busy}
+          >
             {t("vault.closeAddKey")}
           </Button>
         ) : null

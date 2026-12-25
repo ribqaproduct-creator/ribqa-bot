@@ -4,6 +4,7 @@ import { Link } from "@/app/router/router";
 import { Button } from "@/components/ui/Button/Button";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
 import { localizeError } from "@/lib/errorText";
+import { useAction } from "@/lib/useAction";
 import { openHelpLink, type HelpLink } from "@/lib/ipc/app/about";
 import "./TermsScreen.css";
 
@@ -28,6 +29,7 @@ export function TermsScreen({ onAccept }: TermsScreenProps) {
   const { t } = useTranslation();
   const ids = useId();
   const box = useRef<HTMLInputElement>(null);
+  const doc = useAction();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,12 +53,13 @@ export function TermsScreen({ onAccept }: TermsScreenProps) {
         <ul className="ae-terms__docs">
           {DOCS.map((d) => (
             <li key={d.link}>
-              <button type="button" className="ae-link" onClick={() => void openHelpLink(d.link)}>
+              <button type="button" className="ae-link" onClick={() => doc.run(() => openHelpLink(d.link), t("membership.linkFailed"))}>
                 {t(d.key)}
               </button>
             </li>
           ))}
         </ul>
+        {doc.error}
         <p className="ae-muted">{t("terms.risk")}</p>
         <div className="ae-terms__check">
           <input

@@ -7,7 +7,7 @@ import { withQuery } from "@/app/router/routes";
 import { PnlPanel } from "@/components/PnlPanel/PnlPanel";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber/AnimatedNumber";
 import { Button } from "@/components/ui/Button/Button";
-import { Chip } from "@/components/ui/Chip/Chip";
+import { Chip, LiveChip } from "@/components/ui/Chip/Chip";
 import { DataTable, type DataColumn } from "@/components/ui/DataTable/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { FilterGroup, listParam, SearchField } from "@/components/ui/FilterPanel/FilterPanel";
@@ -20,7 +20,9 @@ import { localeForLanguage } from "@/i18n";
 import { useArrivals } from "@/lib/motionHooks";
 import { formatNumber, formatPercent, formatPnl, formatSignedPercent, formatTableTime, NO_VALUE, pnlToneAttr } from "@/lib/format";
 import { errorMessage } from "@/lib/ipc/bridge";
-import type { ClosedCycleRow, StrategyPnl } from "@/lib/ipc/strategy/strategy";
+import { cycleTotals, paperHistoryCycle, realHistoryCycles, type HistoryCycle } from "@/lib/cycleResult";
+import type { StrategyPnlTotals } from "@/lib/ipc/strategy/strategy";
+import { useStrategyLive } from "@/pages/Bots/strategy/useStrategyLive";
 import { isLiveTrade, skipsExportCsv, tradesList, type TradeRecord } from "@/lib/ipc/trades/trades";
 import { sideText } from "@/lib/strategyText";
 import { aggregateTrades, breakdown, cumulative, dailyNet, DAY_MS, streaks, utcDayStart, type Bucket } from "@/lib/tradeStats";
@@ -45,14 +47,17 @@ function countBy<T>(items: T[], key: (x: T) => string): [string, number][] {
  * only the selected scope's money: real and simulated are never mixed.
  */
 function useAllTrades(split: boolean, scope: "simulated" | "real"): TradeRecord[] | null {
-  const [rows, setRows] = useState<TradeRecord[] | null>(null);
+  // The rows keep the scope they were read for: another scope's rows are
+  // never shown while the new ones load.
+  const key = split ? scope : "all";
+  const [read, setRead] = useState<{ key: string; rows: TradeRecord[] } | null>(null);
   useEffect(() => {
     let alive = true;
     let timer: number | undefined;
     const tick = async () => {
       try {
         const all = await tradesList(HISTORY_LIMIT);
-        if (alive) setRows(split ? all.filter((tr) => isLiveTrade(tr) === (scope === "real")) : all);
+        if (alive) setRead({ key, rows: split ? all.filter((tr) => isLiveTrade(tr) === (scope === "real")) : all });
       } catch {
         /* keep last-good */
       }
@@ -63,8 +68,8 @@ function useAllTrades(split: boolean, scope: "simulated" | "real"): TradeRecord[
       alive = false;
       if (timer) window.clearTimeout(timer);
     };
-  }, [split, scope]);
-  return rows;
+  }, [split, scope, key]);
+  return read?.key === key ? read.rows : null;
 }
 
 /**
@@ -85,9 +90,19 @@ export function HistoryPage() {
     }
   };
   const { pnl, strategy } = useDeskContext();
+  const { views } = useStrategyLive();
   const { route } = useRouter();
   const now = useNow();
   const q = route.query;
+  // An alert opens the page on the scope its row is in (?scope=real).
+  const wanted = q.get("scope");
+  const { split, setScope } = pnl;
+  useEffect(() => {
+    if (!split || (wanted !== "real" && wanted !== "simulated")) return;
+    setScope(wanted);
+    // Applied once: the address drops it, so the same alert works again later.
+    navigate("/history", { replace: true });
+  }, [split, wanted, setScope]);
   const f = {
     q: q.get("q") ?? "",
     kind: listParam(q.get("kind")),
@@ -132,16 +147,31 @@ export function HistoryPage() {
   const bySymbol = useMemo(() => breakdown(trades, (x) => x.symbol).slice(0, SYMBOL_ROWS), [trades]);
   const run = useMemo(() => streaks(trades), [trades]);
 
-  // Closed DCA / Grid cycles are paper money: shown with the paper scope only.
-  const cycleMoney = !pnl.split || pnl.scope === "simulated" ? strategy.pnl : null;
-  const cycles = (cycleMoney?.recent ?? []).filter((c) => (!needle || c.symbol.toLowerCase().includes(needle)) && c.closedAt >= since);
-  const kinds = countBy(all, (x) => x.botKind);
-  const exits = countBy(all, (x) => x.exitReason);
+  // Closed DCA / Grid cycles of the chosen scope: paper ones from the desk's
+  // record, real ones from the mirror's fills. Never both in one list.
+  const realScope = pnl.split && pnl.scope === "real";
+  const allCycles = useMemo<HistoryCycle[] | null>(
+    () => (realScope ? realHistoryCycles(views, strategy.bots) : strategy.pnl ? strategy.pnl.recent.map(paperHistoryCycle) : null),
+    [realScope, views, strategy.bots, strategy.pnl],
+  );
+  const cycles = (allCycles ?? []).filter(
+    (c) =>
+      (!needle || c.symbol.toLowerCase().includes(needle)) &&
+      (!f.kind.length || (c.kind !== null && f.kind.includes(c.kind))) &&
+      (!f.side.length || (c.side !== null && f.side.includes(c.side))) &&
+      (!f.exit.length || (c.exitReason !== null && f.exit.includes(c.exitReason))) &&
+      c.closedAt >= since,
+  );
+  const kinds = [...countBy(all, (x) => x.botKind), ...countBy((allCycles ?? []).filter((c) => c.kind !== null), (c) => c.kind!)];
+  const exits = countBy([...all, ...(allCycles ?? []).filter((c) => c.exitReason !== null)], (x) => x.exitReason!);
   const longs = trades.filter((x) => x.direction !== "short").length;
   const gains = trades.filter((x) => x.pnlQuote > 0).length;
   const lossesN = trades.filter((x) => x.pnlQuote < 0).length;
   const first = trades.length ? Math.min(...trades.map((x) => x.closedAt)) : null;
   const last = trades.length ? Math.max(...trades.map((x) => x.closedAt)) : null;
+
+  // Trades and cycles share the filter; a reason only cycles have uses their words.
+  const exitText = (k: string) => t(`pnl.exit.${k}`, { defaultValue: t(`strategy.exit.${k}`, { defaultValue: k }) });
 
   const left = (
     <>
@@ -160,7 +190,7 @@ export function HistoryPage() {
       />
       <FilterGroup
         label={t("filters.bot")}
-        options={kinds.map(([k, n]) => ({ value: k, label: t(`bots.kind.${k}`, { defaultValue: k }), count: n }))}
+        options={kinds.map(([k, n]) => ({ value: k, label: k === "dca" || k === "grid" ? t(`botsList.type.${k}`) : t(`bots.kind.${k}`, { defaultValue: k }), count: n }))}
         selected={f.kind}
         onChange={(v) => set({ kind: v })}
       />
@@ -173,7 +203,7 @@ export function HistoryPage() {
       {exits.length > 0 ? (
         <FilterGroup
           label={t("filters.exitReason")}
-          options={exits.map(([k, n]) => ({ value: k, label: t(`pnl.exit.${k}`, { defaultValue: k }), count: n }))}
+          options={exits.map(([k, n]) => ({ value: k, label: exitText(k), count: n }))}
           selected={f.exit}
           onChange={(v) => set({ exit: v })}
         />
@@ -186,7 +216,7 @@ export function HistoryPage() {
     </>
   );
 
-  const dayText = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+  const dayText = (ms: number) => new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const streakText =
     run.current === null
       ? NO_VALUE
@@ -257,7 +287,7 @@ export function HistoryPage() {
           </>
         ) : null}
       </PnlPanel>
-      {cycleMoney ? <CyclesSection money={cycleMoney} rows={cycles} /> : null}
+      {allCycles ? <CyclesSection real={realScope} all={allCycles} rows={cycles} filtered={anyFilter} paperTotals={strategy.pnl?.totals ?? null} dayStart={today} /> : null}
     </PageShell>
   );
 }
@@ -305,35 +335,58 @@ function BreakdownTable({ title, rows, name }: { title: string; rows: Bucket[]; 
 /**
  * Closed DCA / Grid cycles: their own totals and rows, deleted bots included.
  * Signal trades and cycles are different units (a cycle holds many fills),
- * so they sit in two sections rather than one mixed list.
+ * so they sit in two sections rather than one mixed list. The real scope
+ * lists what the exchange fills booked, marked LIVE on every row.
  */
-function CyclesSection({ money, rows }: { money: StrategyPnl; rows: ClosedCycleRow[] }) {
+function CyclesSection({
+  real,
+  all,
+  rows,
+  filtered,
+  paperTotals,
+  dayStart,
+}: {
+  real: boolean;
+  all: HistoryCycle[];
+  rows: HistoryCycle[];
+  filtered: boolean;
+  paperTotals: StrategyPnlTotals | null;
+  dayStart: number;
+}) {
   const { t, i18n } = useTranslation();
   const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const usdt = (n: number) => formatPnl(n, locale).text;
-  const { totals } = money;
+  // Paper, unfiltered: Rust's totals over every cycle (the list is capped).
+  const own = cycleTotals(rows, dayStart);
+  const totals =
+    !real && !filtered && paperTotals
+      ? { cycles: paperTotals.cycles, net: paperTotals.netQuote, today: paperTotals.todayQuote, pending: 0 }
+      : own;
+  const note = totals.pending > 0 ? t("history.cycles.pendingNote", { count: totals.pending }) : null;
   // A cycle that closed since the page opened (the unfiltered list).
-  const fresh = useArrivals(money.recent.map((c) => `${c.botId}:${c.seq}`));
-  const columns: DataColumn<ClosedCycleRow>[] = [
+  const fresh = useArrivals(all.map((c) => `${c.botId}:${c.seq}`));
+  const columns: DataColumn<HistoryCycle>[] = [
     { id: "closed", header: t("table.closedAt"), cell: (c) => formatTableTime(c.closedAt, locale) },
     {
       id: "bot",
       header: t("table.bot"),
-      cell: (c) =>
-        c.archived ? (
-          <span className="ae-namecell">
-            {c.botName}
-            <Chip>{t("history.cycles.deleted")}</Chip>
-          </span>
-        ) : (
-          <Link to={`/bots/${c.botId}`} className="ae-link">
-            {c.botName}
-          </Link>
-        ),
+      cell: (c) => (
+        <span className="ae-namecell">
+          {c.archived ? (
+            c.botName
+          ) : (
+            <Link to={`/bots/${c.botId}`} className="ae-link">
+              {c.botName}
+            </Link>
+          )}
+          {c.real ? <LiveChip /> : null}
+          {c.archived ? <Chip>{t("history.cycles.deleted")}</Chip> : null}
+        </span>
+      ),
     },
-    { id: "type", header: t("table.type"), priority: 2, cell: (c) => t(`botsList.type.${c.kind}`) },
+    { id: "type", header: t("table.type"), priority: 2, cell: (c) => (c.kind ? t(`botsList.type.${c.kind}`) : NO_VALUE) },
     { id: "symbol", header: t("table.symbol"), cell: (c) => c.symbol },
-    { id: "side", header: t("table.side"), priority: 3, cell: (c) => sideText(t, c.side) },
+    { id: "side", header: t("table.side"), priority: 3, cell: (c) => (c.side ? sideText(t, c.side) : NO_VALUE) },
     {
       id: "exit",
       header: t("table.exitReason"),
@@ -344,26 +397,32 @@ function CyclesSection({ money, rows }: { money: StrategyPnl; rows: ClosedCycleR
       id: "pnlUsdt",
       header: t("table.pnlUsdt"),
       numeric: true,
-      cell: (c) => formatPnl(c.pnlQuote, locale, { unit: "none" }).text,
-      tone: (c) => pnlToneAttr(c.pnlQuote),
+      cell: (c) => (c.net === null ? t("history.cycles.pending") : formatPnl(c.net, locale, { unit: "none" }).text),
+      tone: (c) => (c.net === null ? "muted" : pnlToneAttr(c.net)),
     },
   ];
+  const title = t(real ? "history.cycles.titleReal" : "history.cycles.title");
   return (
-    <Section title={t("history.cycles.title")} count={totals.cycles}>
+    <Section title={title} count={totals.cycles}>
       {totals.cycles > 0 ? (
         <KpiGrid minTile={140}>
           <KpiTile
             label={t("pnl.net")}
-            tone={pnlToneAttr(totals.netQuote)}
-            value={<AnimatedNumber value={totals.netQuote} format={usdt} />}
-            note={t("history.cycles.netNote")}
+            tone={pnlToneAttr(totals.net)}
+            value={<AnimatedNumber value={totals.net} format={usdt} />}
+            note={
+              <>
+                <span>{t(real ? "history.cycles.netNoteReal" : filtered ? "history.cycles.netNoteListed" : "history.cycles.netNote")}</span>
+                {note ? <span>{note}</span> : null}
+              </>
+            }
           />
-          <KpiTile label={t("pnl.today")} tone={pnlToneAttr(totals.todayQuote)} value={<AnimatedNumber value={totals.todayQuote} format={usdt} />} />
+          <KpiTile label={t("pnl.today")} tone={pnlToneAttr(totals.today)} value={<AnimatedNumber value={totals.today} format={usdt} />} />
           <KpiTile label={t("strategy.col.cycles")} value={formatNumber(totals.cycles, locale)} />
         </KpiGrid>
       ) : null}
       <DataTable
-        label={t("history.cycles.title")}
+        label={title}
         columns={columns}
         rows={rows}
         rowKey={(c) => `${c.botId}:${c.seq}`}

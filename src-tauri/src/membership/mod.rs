@@ -42,6 +42,9 @@ struct MemState {
     checked_at_ms: Option<i64>,
     /// A password step the server answered with a two-factor challenge.
     pending_challenge: Option<String>,
+    /// The access token was refused and a new one could not be fetched: the
+    /// last billing status stands, and `spawn` asks again.
+    recheck: bool,
     /// See `MembershipView::session_ended`.
     session_ended: bool,
     /// See `MembershipView::resume_pending`.
@@ -57,6 +60,44 @@ fn set_status(g: &mut MemState, status: Option<BillingStatus>) {
             .unwrap_or(0)
     });
     g.last_status = status;
+    g.recheck = false;
+}
+
+/// How often `spawn` looks whether the membership still has to be read.
+const CHECK_EVERY: Duration = Duration::from_secs(5);
+/// The longest wait between two reads that failed.
+const RETRY_MAX: Duration = Duration::from_secs(300);
+
+/// The wait after `failures` failed reads in a row (pure): 5 s, doubling, at
+/// most 5 minutes.
+pub fn retry_wait(failures: u32) -> Duration {
+    CHECK_EVERY.saturating_mul(1u32 << failures.saturating_sub(1).min(8)).min(RETRY_MAX)
+}
+
+/// Reads the billing status again, with back-off, while a session exists and
+/// its status is unknown. Without this, one failed read at launch kept real
+/// money blocked until the user pressed Refresh.
+pub fn spawn(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut failures = 0u32;
+        let mut last = Instant::now();
+        loop {
+            tokio::time::sleep(CHECK_EVERY).await;
+            let mgr = app.state::<MembershipManager>();
+            if !mgr.status_wanted() {
+                failures = 0;
+                continue;
+            }
+            if failures > 0 && last.elapsed() < retry_wait(failures) {
+                continue;
+            }
+            let _ = mgr.refresh_status().await;
+            failures += 1;
+            last = Instant::now();
+        }
+    });
 }
 
 /// Tauri-managed membership state.
@@ -93,6 +134,7 @@ impl MembershipManager {
                 last_status: None,
                 checked_at_ms: None,
                 pending_challenge: None,
+                recheck: false,
                 session_ended: false,
                 resume_pending: false,
             }),
@@ -308,6 +350,7 @@ impl MembershipManager {
     /// Stores the session the server issued and reads billing (best-effort).
     async fn open_session(&self, base: &str, resp: LoginResponse) -> MembershipView {
         let token = resp.access_token.clone();
+        let email = resp.user.email.clone();
         persist_session(&PersistedSession::from_session(
             resp.refresh_token.clone(),
             &resp.user,
@@ -324,11 +367,27 @@ impl MembershipManager {
             g.resume_pending = false;
             set_status(&mut g, None);
         }
-        let status = client::billing_status(&self.client, base, &token)
-            .await
-            .ok();
-        set_status(&mut self.state.lock().expect("membership mutex"), status);
+        // A read that failed leaves the status unknown; `spawn` tries again.
+        if let Ok(status) = client::billing_status(&self.client, base, &token).await {
+            self.store_status(&email, status);
+        }
         self.view()
+    }
+
+    /// Whether a session waits for its billing status. Admins skip the
+    /// subscription gate, so theirs is not chased.
+    pub fn status_wanted(&self) -> bool {
+        let g = self.state.lock().expect("membership mutex");
+        g.session.as_ref().is_some_and(|s| !s.user.is_admin()) && (g.last_status.is_none() || g.recheck)
+    }
+
+    /// Stores a status the server answered for `email`, unless that account
+    /// signed out (or another one signed in) while the read was on its way.
+    fn store_status(&self, email: &str, status: BillingStatus) {
+        let mut g = self.state.lock().expect("membership mutex");
+        if g.session.as_ref().is_some_and(|s| s.user.email == email) {
+            set_status(&mut g, Some(status));
+        }
     }
 
     fn has_session(&self) -> bool {
@@ -407,6 +466,7 @@ impl MembershipManager {
             &user,
         ));
         let access = tokens.access_token.clone();
+        let email = user.email.clone();
         {
             let mut g = self.state.lock().expect("membership mutex");
             g.session_ended = false;
@@ -418,10 +478,10 @@ impl MembershipManager {
                 access_expires: expiry_from(tokens.expires_in),
             });
         }
-        let status = client::billing_status(&self.client, &base, &access)
-            .await
-            .ok();
-        set_status(&mut self.state.lock().expect("membership mutex"), status);
+        // A read that failed leaves the status unknown; `spawn` tries again.
+        if let Ok(status) = client::billing_status(&self.client, &base, &access).await {
+            self.store_status(&email, status);
+        }
         self.view()
     }
 
@@ -438,17 +498,20 @@ impl MembershipManager {
 
     /// Re-fetch billing status, refreshing the access token once on 401.
     ///
-    /// A 401 that a refresh cannot cure clears the cached billing status: the
-    /// gate then reads "unknown" (not active) instead of trading on the last
-    /// answer a now-dead session received.
+    /// The cached billing status goes only when the server refuses: a refused
+    /// refresh token (the session ends with it), or a 401 for a token it has
+    /// just issued. The gate then reads "unknown" (not active). An access
+    /// token that merely ran out while the server is out of reach proves
+    /// nothing: the last status stands and `spawn` asks again.
     pub async fn refresh_status(&self) -> Result<MembershipView, String> {
-        let (base, access, refresh_tok) = {
+        let (base, access, refresh_tok, email) = {
             let g = self.state.lock().expect("membership mutex");
             match g.session.as_ref() {
                 Some(s) => (
                     g.base_url.clone(),
                     s.access_token.clone(),
                     s.refresh_token.clone(),
+                    s.user.email.clone(),
                 ),
                 // `g` is held here: `self.view()` would lock it twice.
                 None => return Ok(build_view(&g)),
@@ -456,10 +519,10 @@ impl MembershipManager {
         };
         match client::billing_status(&self.client, &base, &access).await {
             Ok(status) => {
-                set_status(&mut self.state.lock().expect("membership mutex"), Some(status));
+                self.store_status(&email, status);
                 Ok(self.view())
             }
-            Err(ClientError::Unauthorized) => self.refresh_and_retry(&base, &refresh_tok).await,
+            Err(ClientError::Unauthorized) => self.refresh_and_retry(&base, &refresh_tok, &email).await,
             Err(e) => Err(e.into_message()),
         }
     }
@@ -468,17 +531,21 @@ impl MembershipManager {
         &self,
         base: &str,
         refresh_tok: &str,
+        email: &str,
     ) -> Result<MembershipView, String> {
         let new_access = match self.refresh_tokens(refresh_tok).await {
             Ok(access) => access,
             Err(e) => {
-                set_status(&mut self.state.lock().expect("membership mutex"), None);
+                // Refused: `refresh_tokens` already ended the session.
+                if matches!(e, RefreshError::Unavailable(_)) {
+                    self.state.lock().expect("membership mutex").recheck = true;
+                }
                 return Err(e.into_message());
             }
         };
         match client::billing_status(&self.client, base, &new_access).await {
             Ok(status) => {
-                set_status(&mut self.state.lock().expect("membership mutex"), Some(status));
+                self.store_status(email, status);
                 Ok(self.view())
             }
             Err(e) => {

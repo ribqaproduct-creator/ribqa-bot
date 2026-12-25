@@ -11,16 +11,15 @@ import { LiveUnreadableNotice } from "@/components/LiveMode/DataNotices";
 import { FactList, Panel } from "@/components/ui/Panel/Panel";
 import { Section } from "@/components/ui/Section/Section";
 import { Tabs } from "@/components/ui/Tabs/Tabs";
-import { Button } from "@/components/ui/Button/Button";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber/AnimatedNumber";
 import { localeForLanguage } from "@/i18n";
 import { formatPercent, formatPnl, formatUsdt, NO_VALUE, pnlToneAttr } from "@/lib/format";
 import { ALL_KINDS } from "@/lib/ipc/bot/bot";
+import { openCycleNet } from "@/lib/ipc/strategy/strategy";
 import { useArrivals } from "@/lib/motionHooks";
 import { closedCycleLine, closedToday, closedTodayParts } from "@/lib/cycleResult";
 import { marksByPosition, openPnl } from "@/lib/positionMarks";
 import { SkeletonRows } from "@/pages/Bots/SkeletonRows";
-import { NewTradeForm, NewTradePreview, useNewTrade } from "./NewTrade";
 import { PaperCloseAll } from "./PaperCloseAll";
 import { PositionsTable } from "./PositionsTable";
 import { StrategyCyclesTable } from "./StrategyCyclesTable";
@@ -46,8 +45,6 @@ export function PositionsPage() {
   const kind = listParam(route.query.get("kind"));
   const side = listParam(route.query.get("side"));
   const sym = route.query.get("q") ?? "";
-  // "New trade" open: its terms take the left panel, its preview the center.
-  const newTrade = tab === "paper" && route.query.get("new") === "1";
   const set = (patch: Record<string, string>) =>
     navigate(
       withQuery("/positions", {
@@ -55,12 +52,10 @@ export function PositionsPage() {
         kind: kind.join(","),
         side: side.join(","),
         q: sym,
-        new: newTrade ? "1" : "",
         ...patch,
       }),
       { replace: true },
     );
-  const trade = useNewTrade(desk.status, newTrade);
 
   // Paper only: a LIVE bot's positions are real and show on the Exchange tab.
   const all = desk.status.openPositions.filter((p) => !p.live);
@@ -97,7 +92,7 @@ export function PositionsPage() {
   // Paper money only, like the Dashboard: a Live bot's cycle is simulated at
   // full size here, and its real P&L is on the Exchange tab (counted once).
   const paperCycleBots = cycleBots.filter((b) => !strategyLiveIds.has(b.id));
-  const cyclesPnl = paperCycleBots.reduce((n, b) => n + (b.openCycle?.unrealizedQuote ?? 0), 0);
+  const cyclesPnl = paperCycleBots.reduce((n, b) => n + (b.openCycle ? openCycleNet(b.openCycle) : 0), 0);
   // A cycle that closes leaves the table: what closed today, and the newest
   // one's result, stay under it (owner's testnet, 14 Dec 2026). Paper and
   // Live apart; a Live cycle counts with its real result only.
@@ -163,9 +158,7 @@ export function PositionsPage() {
     <PageShell
       title={t("nav.positions")}
       crumbs={[{ label: t("nav.groups.portfolio") }]}
-      left={tab === "paper" ? (newTrade ? <NewTradeForm ctl={trade} status={desk.status} /> : paperLeft) : undefined}
-      leftLabel={tab === "paper" && newTrade ? t("positions.newTrade.title") : undefined}
-      leftOpen={tab === "paper" && newTrade}
+      left={tab === "paper" ? paperLeft : undefined}
       right={tab === "paper" ? paperRight : undefined}
     >
       <LiveUnreadableNotice />
@@ -192,16 +185,8 @@ export function PositionsPage() {
           ) : (
             <>
               <div className="ae-toolbar ae-positions__emergency">
-                {/* New trade opens on a saved Futures or Spot bot's book; a desk
-                    without one (signal bots were retired) has no New trade. */}
-                {newTrade || (desk.status.futures === null && desk.status.spot === null) ? null : (
-                  <Button variant="secondary" size="sm" onClick={() => set({ new: "1" })}>
-                    {t("positions.newTrade.button")}
-                  </Button>
-                )}
                 <PaperCloseAll />
               </div>
-              {newTrade ? <NewTradePreview ctl={trade} status={desk.status} onClose={() => set({ new: "" })} /> : null}
               <Section title={t("table.openPositions")} count={rows.length}>
                 <PositionsTable positions={rows} showBot onClose={desk.closePosition} fresh={freshPositions} />
               </Section>
@@ -256,7 +241,7 @@ function ExchangeAccounts() {
   ) : (
     <Panel tone="live" title={t("positions.realZone")}>
       {accountExchanges.map((id) => (
-        <div key={id}>
+        <div key={id} className="ae-positions__account">
           <AccountPanel exchangeId={id} />
           {id === "binance" ? (
             <ExchangeOrders exchangeId={id} />

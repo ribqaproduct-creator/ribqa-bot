@@ -490,6 +490,14 @@ impl VaultManager {
             .cloned()
     }
 
+    /// The exchanges a key is stored for, without counting as a use (see
+    /// `credential_quiet`). Empty while locked.
+    pub fn keyed_quiet(&self) -> Vec<String> {
+        let mut guard = self.session.lock().expect("vault mutex");
+        self.expire_if_idle(&mut guard);
+        guard.as_ref().map(|s| s.creds.iter().map(|c| c.exchange_id.clone()).collect()).unwrap_or_default()
+    }
+
     /// Remove a credential by (exchange, label) and re-seal.
     pub fn remove(&self, path: &Path, exchange_id: &str, label: &str) -> Result<(), String> {
         let mut guard = self.use_session();

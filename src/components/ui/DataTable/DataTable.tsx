@@ -72,6 +72,9 @@ interface DataTableProps<R> {
   fresh?: ReadonlySet<string>;
 }
 
+/** Beside the row, stacked beside it, or on a line of their own under it. */
+type ActionsPlace = "side" | "stack" | "below";
+
 const OWN_CONTROLS = "a, button, input, select, textarea, label, [role=button]";
 
 /**
@@ -79,9 +82,10 @@ const OWN_CONTROLS = "a, button, input, select, textarea, label, [role=button]";
  * low-priority columns fold into a per-row detail expander when the
  * container is narrow, and if the shown columns still overflow (a phone,
  * long localized text) more fold, lowest priority and rightmost first.
- * Headers never wrap (short label + `headerTip`); numeric columns are
- * right-aligned tabular figures; the actions column is pinned to the right
- * edge; rows have one height and single hairline borders.
+ * Headers never wrap (short label + `headerTip`) unless nothing is left to
+ * fold; numeric columns are right-aligned tabular figures; the actions column
+ * is pinned to the right edge, or under its row when it would cover a figure;
+ * rows have one height and single hairline borders.
  *
  *   const columns: DataColumn<Bot>[] = [
  *     { id: "name", header: t("table.name"), cell: (b) => <Link to={…} className="ae-link">{b.name}</Link> },
@@ -117,12 +121,12 @@ export function DataTable<R>({
   const { t } = useTranslation();
   const wrapRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  // The measured width, how many extra columns fold to fit it and, as the
-  // last step, whether the row actions stack; a new width starts over.
-  const [fit, setFit] = useState<{ width: number | null; fold: number; stack: boolean }>({
+  // The measured width, how many extra columns fold to fit it and where the
+  // row actions sit; a new width starts over.
+  const [fit, setFit] = useState<{ width: number | null; fold: number; place: ActionsPlace }>({
     width: null,
     fold: 0,
-    stack: false,
+    place: "side",
   });
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -130,13 +134,13 @@ export function DataTable<R>({
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    setFit({ width: el.clientWidth, fold: 0, stack: false });
+    setFit({ width: el.clientWidth, fold: 0, place: "side" });
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect.width;
       if (w === undefined) return;
       const width = Math.round(w);
-      setFit((prev) => (prev.width === width ? prev : { width, fold: 0, stack: false }));
+      setFit((prev) => (prev.width === width ? prev : { width, fold: 0, place: "side" }));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -144,17 +148,22 @@ export function DataTable<R>({
 
   const { visible, hidden, canFold } = splitColumns(columns, fit.width, breakpoints, fit.fold);
 
-  // Still wider than the frame: fold one more column, before paint; with
-  // nothing left to fold, stack the row actions (a phone, long labels).
+  // Still wider than the frame: fold one more column, before paint. With
+  // nothing left to fold the row actions stack, and if even that covers a
+  // figure they move to a line of their own under the row, which gives the
+  // folded columns their room back.
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el || fit.width === null || el.scrollWidth <= el.clientWidth + 1) return;
     if (canFold) setFit((prev) => ({ ...prev, fold: prev.fold + 1 }));
-    else if (actions && !fit.stack) setFit((prev) => ({ ...prev, stack: true }));
+    else if (actions && fit.place === "side") setFit((prev) => ({ ...prev, place: "stack" }));
+    else if (actions && fit.place === "stack") setFit((prev) => ({ ...prev, fold: 0, place: "below" }));
   });
 
   const expandable = hidden.length > 0;
-  const span = visible.length + (expandable ? 1 : 0) + (actions ? 1 : 0);
+  const sideActions = actions && fit.place !== "below" ? actions : undefined;
+  const belowActions = actions && fit.place === "below" ? actions : undefined;
+  const span = visible.length + (expandable ? 1 : 0) + (sideActions ? 1 : 0);
   const keys = rows.map(rowKey);
   const selectedKey = isSelected ? keys.find((_, i) => isSelected(rows[i])) : undefined;
   const tabKey = focusKey !== null && keys.includes(focusKey) ? focusKey : (selectedKey ?? keys[0]);
@@ -232,7 +241,8 @@ export function DataTable<R>({
       className="ae-dt"
       data-bare={bare || undefined}
       data-compact={compact || undefined}
-      data-stack-actions={fit.stack || undefined}
+      data-stack-actions={fit.place === "stack" || undefined}
+      data-tight={fit.place !== "side" || undefined}
     >
       <table className="ae-dt__table" aria-label={label} aria-busy={loading || undefined}>
         <thead>
@@ -256,7 +266,7 @@ export function DataTable<R>({
                 </th>
               );
             })}
-            {actions ? (
+            {sideActions ? (
               <th className="ae-dt__actions" scope="col" data-align="right">
                 <span className="ae-visually-hidden">{t("table.actions")}</span>
               </th>
@@ -294,7 +304,7 @@ export function DataTable<R>({
                   data-tone={tone}
                   data-clickable={onRowActivate ? true : undefined}
                   data-open={isOpen || undefined}
-                  data-has-note={note ? true : undefined}
+                  data-has-note={note || belowActions ? true : undefined}
                   tabIndex={onRowActivate ? (key === tabKey ? 0 : -1) : undefined}
                   onFocus={onRowActivate ? (e) => e.target === e.currentTarget && setFocusKey(key) : undefined}
                   onKeyDown={onRowActivate ? (e) => onRowKey(e, row, index) : undefined}
@@ -336,12 +346,19 @@ export function DataTable<R>({
                       {c.cell(row)}
                     </td>
                   ))}
-                  {actions ? (
+                  {sideActions ? (
                     <td className="ae-dt__actions" data-align="right">
-                      <span className="ae-dt__actionsinner">{actions(row)}</span>
+                      <span className="ae-dt__actionsinner">{sideActions(row)}</span>
                     </td>
                   ) : null}
                 </tr>
+                {belowActions ? (
+                  <tr className="ae-dt__actrow" data-has-note={note || isOpen ? true : undefined}>
+                    <td colSpan={span}>
+                      <span className="ae-dt__actionsinner">{belowActions(row)}</span>
+                    </td>
+                  </tr>
+                ) : null}
                 {isOpen ? (
                   <tr className="ae-dt__detail">
                     <td colSpan={span}>

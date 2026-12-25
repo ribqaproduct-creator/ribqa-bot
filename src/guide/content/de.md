@@ -125,7 +125,7 @@ Allgemeine Regeln:
 
 ## Vorlagen und ihre Testergebnisse {#templates}
 
-Jede Vorlage unter [Vorlagen](#/presets) wurde mit demselben Simulator auf 2 Jahren Binance-Futures-Daten getestet. Gebühren, Slippage und die ungünstigste Reihenfolge der Bewegungen innerhalb jeder Kerze sind eingerechnet. Jede Zahl gilt pro Bot-Monat: jeden Monat ein neuer 1000-USDT-Bot pro Paar; ein Zyklus, der am Monatsende noch offen ist, läuft weiter, bis er schließt. Es ist nicht ein einzelner Bot, der monatelang läuft. Die Ergebnisse sind in drei Zeiträume geteilt:
+Jede Vorlage unter [Vorlagen](#/presets) wurde mit demselben Simulator auf 2 Jahren Binance-Futures-Daten getestet. Gebühren, Slippage und die ungünstigste Reihenfolge der Bewegungen innerhalb jeder Kerze sind eingerechnet. Jede Zahl gilt pro Bot und Monat: jeden Monat ein neuer 1000-USDT-Bot pro Paar; ein Zyklus, der am Monatsende noch offen ist, läuft weiter, bis er schließt. Es ist nicht ein einzelner Bot, der monatelang läuft. Die Ergebnisse sind in drei Zeiträume geteilt:
 
 - **Training (TRAIN):** Oktober 2024 bis Juni 2025.
 - **Validierung (VALID):** Juli 2025 bis Januar 2026.
@@ -133,7 +133,7 @@ Jede Vorlage unter [Vorlagen](#/presets) wurde mit demselben Simulator auf 2 Jah
 
 Eine Vorlage erhält **Prüfungen bestanden** nur, wenn Folgendes gilt:
 
-1. Die durchschnittliche Rendite pro Bot-Monat ist in allen drei Zeiträumen positiv.
+1. Die durchschnittliche Rendite pro Bot und Monat ist in allen drei Zeiträumen positiv.
 2. Im Testzeitraum liegt das untere Ende des 95-%-Konfidenzintervalls über null.
 3. Alle 8 Testmonate sind positiv.
 4. Nichts wurde liquidiert.
@@ -146,16 +146,16 @@ Eine Vorlage, die auch nur einen Punkt verfehlt, erhält **Nicht bestanden**, zu
 
 **2 von 12** Vorlagen haben alle vier Prüfungen bestanden:
 
-| Vorlage | Testzeitraum, pro Bot-Monat | Schlechtester Drawdown eines Bots |
+| Vorlage | Testzeitraum, pro Bot und Monat | Schlechtester Drawdown eines Bots |
 |---|---|---|
 | DCA Long Klassisch | +1,90 % | −20,7 % |
 | DCA Long Weit | +1,45 % | −15,8 % |
 
-**Wiederholt am 9. Oktober 2026.** Im selben Testfenster (bis 27. September) bestehen beide weiterhin; die Zahlen oben stammen aus dieser Wiederholung. Mit dem Oktober verfehlen beide eine Prüfung, „jeder Testmonat positiv“: In den ersten 8,5 Tagen des Oktobers, als die großen Coins um 1 bis 15 % fielen und jeder Zyklus noch offen war, lag Klassisch bei −0,44 % und Weit bei −0,14 % pro Bot-Monat. Beide stehen auf **In Prüfung**, und die Prüfungen werden am 1. November erneut ausgewertet, wenn der Oktober vollständig ist. Keine andere Vorlage hat bestanden, und keiner der sechs neuen Kandidaten, die an diesem Tag getestet wurden, wurde zur Vorlage.
+**Wiederholt am 9. Oktober 2026.** Im selben Testfenster (bis 27. September) bestehen beide weiterhin; die Zahlen oben stammen aus dieser Wiederholung. Mit dem Oktober verfehlen beide eine Prüfung, „jeder Testmonat positiv“: In den ersten 8,5 Tagen des Oktobers, als die großen Coins um 1 bis 15 % fielen und jeder Zyklus noch offen war, lag Klassisch bei −0,44 % und Weit bei −0,14 % pro Bot und Monat. Beide stehen auf **In Prüfung**, und die Prüfungen werden am 1. November erneut ausgewertet, wenn der Oktober vollständig ist. Keine andere Vorlage hat bestanden, und keiner der sechs neuen Kandidaten, die an diesem Tag getestet wurden, wurde zur Vorlage.
 
 Die anderen Vorlagen:
 
-- **DCA Long Schnell** schnitt im Testzeitraum sehr gut ab (+5,63 % pro Bot-Monat), verlor in der Validierung aber 6,84 % pro Bot-Monat. Eine kurze Leiter verbraucht das Budget bei einem heftigen Rückgang früh.
+- **DCA Long Schnell** schnitt im Testzeitraum sehr gut ab (+5,63 % pro Bot und Monat), verlor in der Validierung aber 6,84 % pro Bot und Monat. Eine kurze Leiter verbraucht das Budget bei einem heftigen Rückgang früh.
 - **DCA Long BTC** verdiente in zwei Zeiträumen Geld und verlor in der Validierung leicht.
 - **DCA Long Altcoins** verlor im Test Geld; ihr schlechtester Bot verlor 97 % seines Budgets.
 - **DCA Long mit Stop** verkaufte wegen des Stops am Tief und verpasste die Erholung; in der Validierung verlor sie.
@@ -166,12 +166,12 @@ Die anderen Vorlagen:
 
 | Spalte | Bedeutung |
 |---|---|
-| Test pro Bot-Monat | Durchschnittliche Rendite pro Bot-Monat im Testzeitraum, in % des Budgets |
+| Test pro Bot und Monat | Durchschnittliche Rendite pro Bot und Monat im Testzeitraum, in % des Budgets |
 | 95-%-Intervall | Das Konfidenzintervall dieses Durchschnitts. Je schmaler und je weiter von null entfernt, desto verlässlicher |
 | Positive Monate | Profitable Testmonate / alle Testmonate |
 | Drawdown | Der tiefste Drawdown des schlechtesten Bots im Testzeitraum |
 | Ergebnis | Prüfungen bestanden oder Nicht bestanden |
-| Schattenverlauf seit 8. Okt. | Die Vorlage, seit dem 8. Okt. 2026 auf dem Server vorwärts gerechnet, simuliert, ohne Geld. Gesamtrendite seit dem Start, nicht pro Monat. Vor 30 Tagen keine Rangfolge |
+| Simuliert seit 8. Okt. | Die Vorlage, seit dem 8. Okt. 2026 auf dem Server vorwärts gerechnet, simuliert, ohne Geld. Gesamtrendite seit dem Start, nicht pro Monat. Vor 30 Tagen keine Rangfolge |
 
 **Eine Vorlage bleibt nur verknüpft, solange Ihr Bot ihr entspricht.** Name und Budget können Sie frei ändern; jede andere Änderung löst die Verknüpfung, und das Formular sagt das. Das Banner nennt die Paare, auf denen die Vorlage getestet wurde. Reine BTC-Vorlagen brauchen BTCUSDT. Bei Vorlagen, die auf einer Rangliste getestet wurden (die Top 5 nach Volumen oder die Paare der Altcoin-Vorlage auf den Rängen 6 bis 15), sagt das Banner, dass Ihr Paar nicht gegen diese Liste geprüft wird.
 
@@ -305,7 +305,7 @@ Jeder Bot läuft in der **Simulation** oder **Live**; das wählen Sie im Bereich
 **Was nötig ist**
 
 1. Wählen Sie **Live** im Bereich Modus; die Option erscheint nur, wenn die folgenden Punkte erfüllt sind, und listet auf, was fehlt.
-2. Ein verifizierter **Binance-Handelsschlüssel** unter [Einstellungen → Börsenschlüssel](#/settings?tab=keys): Futures an, Auszahlungen aus. Schlüssel, die Auszahlungen erlauben, werden abgelehnt. Echtgeld gibt es vorerst nur bei Binance: Die anderen 8 Order-Börsen haben noch keinen vollständigen Durchlauf in ihren eigenen Testnetzen bestanden, daher lässt sich Echtgeld für sie nicht einschalten. Ihre Schlüssel funktionieren weiterhin für die Kontoansicht und zum Schließen von Positionen. Sechs weitere Börsen liefern nur Kursdaten und Simulationshandel.
+2. Ein verifizierter **Binance-Handelsschlüssel** unter [Einstellungen → Börsenschlüssel](#/settings?tab=keys): Futures an, Auszahlungen aus. Schlüssel, die Auszahlungen erlauben, werden abgelehnt. Echtgeld gibt es vorerst nur bei Binance: Die anderen 6 Order-Börsen haben noch keinen vollständigen Durchlauf in ihren eigenen Testnetzen bestanden, daher lässt sich Echtgeld für sie nicht einschalten. Ihre Schlüssel funktionieren weiterhin für die Kontoansicht und zum Schließen von Positionen. Sieben weitere Börsen liefern nur Kursdaten und Simulationshandel.
 3. Der Markt des Bots muss **Futures** sein.
 4. Ein Schutzniveau: der Hebel-Stop (standardmäßig an), ein Stop-Loss bei DCA, ein Stop außerhalb des Bereichs bei Grid oder ein Drawdown-Stop bei beiden. Der Börsen-Stop liegt auf diesem Niveau.
 5. Kein offener Simulationszyklus und keine Position auf dem Symbol in Ihrem Binance-Konto.

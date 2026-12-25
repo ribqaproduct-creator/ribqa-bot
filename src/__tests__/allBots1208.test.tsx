@@ -116,8 +116,11 @@ describe("All bots page: bulk bar and Hide retired bots", () => {
 
   it("with all five selected: Stop is off (0 running); Delete selected (5) deletes with one click, Undo first", async () => {
     const remove = await render(ownerStatus);
-    const selectAll = [...host!.querySelectorAll("label")].find((l) => l.textContent === "Select all bots")!.querySelector("input")!;
+    const selectAll = [...host!.querySelectorAll("label")].find((l) => l.textContent === "Select all")!.querySelector("input")!;
     await act(async () => selectAll.click());
+    // It sits on the retired bots and takes those rows only; the others are ticked one by one.
+    expect(button(/^Delete selected/)!.textContent).toBe("Delete selected (3)");
+    for (const box of [...host!.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].filter((b) => !b.checked)) await act(async () => box.click());
     expect(button(/^Stop selected/)?.disabled).toBe(true);
     const del = button(/^Delete selected/)!;
     // Two of the five are Live: the label says they go back to paper first.

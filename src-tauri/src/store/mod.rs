@@ -75,6 +75,12 @@ impl StoreManager {
             // for holes.
             crate::vault::secure_file::restrict_to_owner(&db)
                 .map_err(|_| "storePermissionsFailed".to_string())?;
+            // Deleted and replaced rows are overwritten with zeros: the
+            // Assistant's conversation lives here, and one the user deleted (or
+            // a pasted key that was masked later) must not stay readable in
+            // the file. Per connection; this is the only one that writes.
+            conn.query_row("PRAGMA secure_delete = ON", [], |_| Ok(()))
+                .map_err(|_| "storeOpenFailed".to_string())?;
             migrate_all(&conn)?;
             *guard = Some(conn);
         }

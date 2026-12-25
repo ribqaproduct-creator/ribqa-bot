@@ -253,13 +253,77 @@ fn note_unreadable(app: &AppHandle, rows: &crate::store::restore_check::Unreadab
     lost
 }
 
-pub fn save_bot(app: &AppHandle, bot: &StrategyBot) {
+/// One bot's results of one pass, owned so a refused write can wait.
+#[derive(Debug)]
+pub struct OwnedTick {
+    pub bot: StrategyBot,
+    pub cycles: Vec<CycleState>,
+    pub orders: Vec<(u32, super::model::SimOrder)>,
+    pub fills: Vec<(u32, super::model::Fill)>,
+    pub equity: Vec<EquityPoint>,
+}
+
+impl OwnedTick {
+    fn write(&self, c: &rusqlite::Connection, now: u64) -> Result<(), String> {
+        let w = db::TickWrite {
+            bot: &self.bot,
+            cycles: self.cycles.iter().collect(),
+            orders: self.orders.clone(),
+            fills: self.fills.clone(),
+            equity: self.equity.clone(),
+        };
+        db::persist_tick(c, &w, now)
+    }
+}
+
+/// Writes `queue` in order, each entry in its own transaction, and stops at
+/// the first refusal. Returns how many went in and why it stopped.
+pub fn write_in_order(c: &rusqlite::Connection, queue: &[OwnedTick], now: u64) -> (usize, Option<String>) {
+    for (i, t) in queue.iter().enumerate() {
+        if let Err(e) = t.write(c, now) {
+            return (i, Some(e));
+        }
+    }
+    (queue.len(), None)
+}
+
+/// Writes a bot's results, whatever the store refused before first: a bot row
+/// that already counts a closed cycle must never reach the disk without that
+/// cycle, or a restart would restore the cycle open and count it twice.
+fn write_ticks(app: &AppHandle, id: &str, tick: Option<OwnedTick>) -> Result<(), String> {
     let mgr = app.state::<StrategyManager>();
-    let res = dir(app)
-        .ok_or_else(|| "app data dir unavailable".to_string())
-        .and_then(|d| app.state::<StoreManager>().strategy(&d, |c| db::save_bot(c, bot, now_ms())));
-    if let Err(e) = res {
-        mgr.note(&bot.id, &bot.cfg.symbol, "storeWriteFailed", Some(e), now_ms());
+    let mut queue = mgr.unsaved().remove(id).unwrap_or_default();
+    queue.extend(tick);
+    if queue.is_empty() {
+        return Ok(());
+    }
+    let (done, error) = match dir(app) {
+        None => (0, Some("app data dir unavailable".to_string())),
+        Some(d) => app
+            .state::<StoreManager>()
+            .strategy(&d, |c| Ok(write_in_order(c, &queue, now_ms())))
+            .unwrap_or_else(|e| (0, Some(e))),
+    };
+    queue.drain(..done);
+    if !queue.is_empty() {
+        mgr.unsaved().insert(id.to_string(), queue);
+    }
+    error.map_or(Ok(()), Err)
+}
+
+/// Retries what the store refused earlier (silent: the refusal was noted).
+fn retry_unsaved(app: &AppHandle, mgr: &StrategyManager) {
+    let ids: Vec<BotId> = mgr.unsaved().keys().cloned().collect();
+    for id in ids {
+        let _ = write_ticks(app, &id, None);
+    }
+}
+
+pub fn save_bot(app: &AppHandle, bot: &StrategyBot) {
+    let tick = OwnedTick { bot: bot.clone(), cycles: Vec::new(), orders: Vec::new(), fills: Vec::new(), equity: Vec::new() };
+    if let Err(e) = write_ticks(app, &bot.id, Some(tick)) {
+        app.state::<StrategyManager>()
+            .note(&bot.id, &bot.cfg.symbol, "storeWriteFailed", Some(e), now_ms());
     }
 }
 
@@ -282,21 +346,10 @@ pub fn save_breaker(app: &AppHandle, mgr: &StrategyManager) {
 
 fn persist(app: &AppHandle, bot: &StrategyBot, venue: &mut PaperVenue, open: Option<&CycleState>, batch: Batch) {
     let orders = walk::sync_orders(venue, open, &batch.fills, batch.market_orders);
-    let mut cycles: Vec<&CycleState> = batch.cycles.iter().collect();
-    if let Some(c) = open {
-        cycles.push(c);
-    }
-    let w = db::TickWrite {
-        bot,
-        cycles,
-        orders,
-        fills: batch.fills,
-        equity: batch.equity,
-    };
-    let res = dir(app)
-        .ok_or_else(|| "app data dir unavailable".to_string())
-        .and_then(|d| app.state::<StoreManager>().strategy(&d, |c| db::persist_tick(c, &w, now_ms())));
-    if let Err(e) = res {
+    let mut cycles = batch.cycles;
+    cycles.extend(open.cloned());
+    let tick = OwnedTick { bot: bot.clone(), cycles, orders, fills: batch.fills, equity: batch.equity };
+    if let Err(e) = write_ticks(app, &bot.id, Some(tick)) {
         app.state::<StrategyManager>()
             .note(&bot.id, &bot.cfg.symbol, "storeWriteFailed", Some(e), now_ms());
     }
@@ -344,6 +397,10 @@ async fn attach_funding(mgr: &StrategyManager, symbol: &str, bars: &mut [Bar]) {
 /// One engine pass over every strategy bot.
 pub async fn strategy_phase(app: &AppHandle) {
     let mgr = app.state::<StrategyManager>();
+    {
+        let _guard = mgr.op_lock.lock().await;
+        retry_unsaved(app, &mgr);
+    }
     if !mgr.any_active() {
         return;
     }

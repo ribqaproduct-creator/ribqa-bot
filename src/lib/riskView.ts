@@ -36,9 +36,3 @@ export function worstLevel(s: RiskViewSnapshot | null): CheckLevel | null {
   const rank: CheckLevel[] = ["danger", "warn", "ok", "unavailable"];
   return rank.find((l) => all.some((c) => c.level === l)) ?? null;
 }
-
-/** The loss at a scenario as a positive share of capital, or null. */
-export function lossPct(sc: Scenario | null): number | null {
-  const p = sc?.book.pctOfCapital;
-  return p === null || p === undefined ? null : Math.max(0, -p);
-}

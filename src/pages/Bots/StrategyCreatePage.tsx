@@ -15,7 +15,7 @@ import { presetOffered } from "@/pages/Presets/presetUi";
 import { Button } from "@/components/ui/Button/Button";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
-import { errorMessage } from "@/lib/ipc/bridge";
+import { rawError } from "@/lib/ipc/bridge";
 import {
   strategyCreate,
   strategyCreateLive,
@@ -132,7 +132,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
       .catch((e: unknown) => {
         if (!alive) return;
         if (e && typeof e === "object" && "key" in e) setLoadError(e as LoadError);
-        else setLoadError({ key: `strategy.errors.${errorMessage(e, "botUnknown").split("|")[0]}` });
+        else setLoadError({ key: `strategy.errors.${rawError(e, "botUnknown").split("|")[0]}` });
       });
     return () => {
       alive = false;
@@ -184,7 +184,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
         try {
           await strategyStart(id);
         } catch (e) {
-          startErr = errorMessage(e, "botUnknown");
+          startErr = rawError(e, "botUnknown");
         }
       }
       await strategy.refresh();
@@ -206,7 +206,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
       answer.current?.(null);
     } catch (e) {
       setPending(null);
-      answer.current?.(strategyErrorText(t, errorMessage(e, "botUnknown")));
+      answer.current?.(strategyErrorText(t, rawError(e, "botUnknown")));
     } finally {
       setLiveBusy(false);
     }
@@ -222,7 +222,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
             setPending({ cfg, startAfter, terms });
           });
         } catch (e) {
-          return errorMessage(e, "botUnknown");
+          return rawError(e, "botUnknown");
         }
       }
       try {
@@ -232,14 +232,14 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
           try {
             await strategyStart(view.id);
           } catch (e) {
-            startErr = errorMessage(e, "botUnknown");
+            startErr = rawError(e, "botUnknown");
           }
         }
         await strategy.refresh();
         navigate(startErr ? `/bots/${view.id}?err=${encodeURIComponent(startErr)}` : `/bots/${view.id}`);
         return null;
       } catch (e) {
-        return errorMessage(e, "botUnknown");
+        return rawError(e, "botUnknown");
       }
     },
     [strategy, mode, venue],
@@ -369,6 +369,7 @@ export function StrategyCreatePage({ kind }: { kind: StrategyKind }) {
       {initial ? (
         <StrategyForm
           key={`${presetId ?? ""}|${from ?? ""}|${symbol ?? ""}`}
+          draftKey={`new|${linkKey}`}
           kind={kind}
           initial={initial}
           preset={preset}

@@ -17,7 +17,8 @@
 //! - an alert the relay received while the app was offline is
 //!   `tvExpiredOffline`; one older than the bot's stale window on the
 //!   SERVER's clock is `tvExpired`,
-//! - the passphrase, the duplicate guard (same body or `id` within 5 min),
+//! - the passphrase, the duplicate guard (same body, or same `id` for the
+//!   same order, within 5 min),
 //!   the bot's own limits, the price-move guard (`guard.rs`), then the
 //!   plan (open, close, or a strategy flip) against the bot's own position,
 //! - runs it on the TradingView bot (`bot::engine::tv_trade`), or a spot
@@ -202,13 +203,28 @@ impl Stored {
     }
 }
 
-pub fn load_stored(store: &StoreManager, dir: &Path) -> Stored {
-    store
-        .get_meta(dir, STATE_KEY)
-        .ok()
-        .flatten()
-        .and_then(|body| serde_json::from_str(&body).ok())
-        .unwrap_or_default()
+/// What the state row gave at start.
+#[derive(Debug, Default)]
+pub struct Loaded {
+    pub stored: Stored,
+    /// The row could not be read: the `meta` key its text was copied to, ""
+    /// when there was nothing to copy or the copy failed.
+    pub held: Option<String>,
+}
+
+pub fn load_stored(store: &StoreManager, dir: &Path, now_ms: u64) -> Loaded {
+    let held = match store.get_meta(dir, STATE_KEY) {
+        Ok(None) => return Loaded::default(),
+        Ok(Some(body)) => match serde_json::from_str(&body) {
+            Ok(stored) => return Loaded { stored, held: None },
+            Err(_) => {
+                let key = format!("{STATE_KEY}.unreadable.{now_ms}");
+                if store.set_meta(dir, &key, &body).is_ok() { key } else { String::new() }
+            }
+        },
+        Err(_) => String::new(),
+    };
+    Loaded { stored: Stored::default(), held: Some(held) }
 }
 
 pub fn save_stored(store: &StoreManager, dir: &Path, s: &Stored) -> Result<(), String> {
@@ -219,6 +235,9 @@ pub fn save_stored(store: &StoreManager, dir: &Path, s: &Stored) -> Result<(), S
 #[derive(Default)]
 pub(crate) struct Inner {
     pub stored: Stored,
+    /// See `Loaded::held`: nothing is saved over the row until the user sets
+    /// a switch (`tasks::release_hold`).
+    pub held: Option<String>,
     /// Last read failure as a code; cleared by the next good read.
     pub last_error: Option<String>,
     /// Last successful read or stream frame (UNIX ms, app clock: display).
@@ -292,16 +311,32 @@ mod tests {
     fn the_cursor_and_results_survive_a_restart() {
         let dir = temp_dir();
         let store = StoreManager::new();
-        assert_eq!(load_stored(&store, &dir), Stored::default(), "nothing stored yet");
+        let first = load_stored(&store, &dir, 1);
+        assert_eq!((first.stored, first.held), (Stored::default(), None), "nothing stored yet");
         let mut s = Stored { receive: true, execute: true, cursor: Some("41".into()), ..Default::default() };
         s.record(result("41"));
         save_stored(&store, &dir, &s).unwrap();
         // A new process: a fresh store on the same data folder.
         let reopened = StoreManager::new();
-        let back = load_stored(&reopened, &dir);
+        let Loaded { stored: back, held } = load_stored(&reopened, &dir, 1);
+        assert_eq!(held, None);
         assert_eq!(back, s);
         assert!(back.seen("41") && back.seen("12"), "at or before the cursor");
         assert!(!back.seen("42"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_unreadable_state_row_is_copied_before_the_defaults_run() {
+        let dir = temp_dir();
+        let store = StoreManager::new();
+        let broken = r#"{"receive":true,"execute":tru"#;
+        store.set_meta(&dir, STATE_KEY, broken).unwrap();
+        let l = load_stored(&store, &dir, 77);
+        assert_eq!(l.stored, Stored::default());
+        assert_eq!(l.held.as_deref(), Some("tvlink.state.unreadable.77"));
+        assert_eq!(store.get_meta(&dir, "tvlink.state.unreadable.77").unwrap().as_deref(), Some(broken));
+        assert_eq!(store.get_meta(&dir, STATE_KEY).unwrap().as_deref(), Some(broken), "the row itself is untouched");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

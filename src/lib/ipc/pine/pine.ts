@@ -210,24 +210,6 @@ export function pineDefaultConfig(): Promise<BotConfig> {
   return inTauri() ? invoke<BotConfig>("pine_default_config") : mock((m) => m.mock.defaultConfig());
 }
 
-export function pineGetConfig(): Promise<BotConfig | null> {
-  return inTauri() ? invoke<BotConfig | null>("pine_get_config") : mock((m) => m.mock.getConfig());
-}
-
-/** Saves the Pine bot; an edit of the script, triggers, inputs, bars, exits or money disarms a Live bot. */
-export function pineSaveConfig(config: BotConfig): Promise<BotConfig> {
-  return inTauri() ? invoke<BotConfig>("pine_save_config", { config }) : mock((m) => m.mock.saveConfig(config));
-}
-
-/** Starts the bot (a Live one needs its typed LIVE first); a start ends a halt. */
-export function pineStart(): Promise<PineStatus> {
-  return inTauri() ? invoke<PineStatus>("pine_start") : mock((m) => m.mock.start());
-}
-
-export function pineStop(): Promise<PineStatus> {
-  return inTauri() ? invoke<PineStatus>("pine_stop") : mock((m) => m.mock.stop());
-}
-
 export function pineStatus(): Promise<PineStatus> {
   return inTauri() ? invoke<PineStatus>("pine_status") : mock((m) => m.mock.status());
 }

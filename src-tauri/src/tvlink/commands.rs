@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
 use super::api::{with_session, ApiError, CreatedUrl, ServerSettings, ServerStatus, SIGNED_OUT};
-use super::tasks::{pass, save};
+use super::tasks::{pass, release_hold, save};
 use super::{AlertResult, Prefs, TvManager};
 use crate::membership::MembershipManager;
 
@@ -144,6 +144,7 @@ pub async fn tv_set_prefs(
     membership: State<'_, MembershipManager>,
     prefs: Prefs,
 ) -> Result<TvStatus, String> {
+    release_hold(&app)?;
     mgr.lock().stored.set_prefs(prefs);
     save(&app)?;
     Ok(status(&mgr, &membership).await)
@@ -171,6 +172,7 @@ pub async fn tv_set_notice(
     })
     .await
     .map_err(|e| e.code())?;
+    release_hold(&app)?;
     mgr.lock().stored.notify_touched = true;
     save(&app)?;
     Ok(status(&mgr, &membership).await)

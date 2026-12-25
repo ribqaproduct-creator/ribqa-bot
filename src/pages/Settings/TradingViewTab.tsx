@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localeForLanguage } from "@/i18n";
 import type { TFunction } from "i18next";
 import { useDeskContext } from "@/app/DeskProvider";
 import { Link } from "@/app/router/router";
 import { SignInLine } from "@/components/Membership/SignInLine/SignInLine";
 import { Button } from "@/components/ui/Button/Button";
 import { Chip, LiveChip, PaperChip } from "@/components/ui/Chip/Chip";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { DataTable, type DataColumn, type PriorityBreakpoints } from "@/components/ui/DataTable/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState/EmptyState";
 import { FactList, Panel } from "@/components/ui/Panel/Panel";
@@ -28,7 +30,7 @@ import {
   type TvPrefs,
   type TvStatus,
 } from "@/lib/ipc/tvlink/tvlink";
-import { tradeRefusalText } from "@/pages/Positions/NewTrade";
+import { tradeRefusalText } from "@/lib/tradeRefusal";
 import { SwitchRow } from "./TelegramPanel";
 import { TvMessageBuilder } from "./TvMessageBuilder";
 
@@ -53,7 +55,7 @@ const CHIP: Record<Phase, StatusKind> = { signedOut: "notConfigured", unknown: "
 
 const DONE = new Set(["received", "opened", "closed", "flipped", "tvTestOnly"]);
 
-/** An alert's outcome in the user's language: this panel's own codes first, then New trade's chain. */
+/** An alert's outcome in the user's language: this panel's own codes first, then the entry refusals. */
 export function tvOutcomeText(t: TFunction, i18nExists: (key: string) => boolean, raw: string): string {
   const [head, ...rest] = raw.split("|");
   const own = `settings.tv.outcome.${head.trim()}`;
@@ -100,7 +102,7 @@ type Copied = { what: string; ok: boolean } | null;
  */
 export function TradingViewTab() {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language;
+  const locale = localeForLanguage(i18n.resolvedLanguage ?? "en");
   const { desk } = useDeskContext();
   const tvBot = desk.loaded ? (desk.status.tradingview ?? null) : null;
   const tvLive = botMode(tvBot) === "live";
@@ -108,14 +110,19 @@ export function TradingViewTab() {
   const [created, setCreated] = useState<TvCreatedUrl | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The last background read failed; the next good one clears it. */
+  const [pollError, setPollError] = useState<string | null>(null);
+  /** "New URL" / "Revoke" waiting for a yes: the URL in use stops working. */
+  const [confirming, setConfirming] = useState<"rotate" | "revoke" | null>(null);
   const [copied, setCopied] = useState<Copied>(null);
   const [testSent, setTestSent] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       setSt(await tvStatus());
+      setPollError(null);
     } catch (e) {
-      setError(errorMessage(e, t("settings.tv.failed")));
+      setPollError(errorMessage(e, t("settings.tv.failed")));
     }
   }, [t]);
 
@@ -192,9 +199,9 @@ export function TradingViewTab() {
   if (!st) {
     return (
       <Panel title={t("settings.tv.urlTitle")}>
-        {error ? (
+        {pollError ? (
           <p className="ae-error" role="alert">
-            {error}
+            {pollError}
           </p>
         ) : (
           <p className="ae-muted">{t("settings.tv.loading")}</p>
@@ -332,11 +339,11 @@ export function TradingViewTab() {
             ) : null}
 
             <div className="ae-tg__actions">
-              <Button size="sm" variant={server?.active ? "secondary" : "primary"} disabled={busy} onClick={() => void create()}>
+              <Button size="sm" variant={server?.active ? "secondary" : "primary"} disabled={busy} onClick={() => (server?.active ? setConfirming("rotate") : void create())}>
                 {server?.active ? t("settings.tv.rotate") : t("settings.tv.create")}
               </Button>
               {server?.active ? (
-                <Button size="sm" variant="danger" disabled={busy} onClick={() => void revoke()}>
+                <Button size="sm" variant="danger" disabled={busy} onClick={() => setConfirming("revoke")}>
                   {t("settings.tv.revoke")}
                 </Button>
               ) : null}
@@ -360,12 +367,25 @@ export function TradingViewTab() {
             <p className="ae-subtle">{t("settings.tv.paidPlan")}</p>
           </>
         )}
-        {error ? (
+        {(error ?? pollError) ? (
           <p className="ae-error" role="alert">
-            {error}
+            {error ?? pollError}
           </p>
         ) : null}
       </Panel>
+      <ConfirmDialog
+        open={confirming !== null}
+        title={t(confirming === "revoke" ? "settings.tv.confirm.revokeTitle" : "settings.tv.confirm.rotateTitle")}
+        body={t(confirming === "revoke" ? "settings.tv.confirm.revokeBody" : "settings.tv.confirm.rotateBody")}
+        confirmLabel={t(confirming === "revoke" ? "settings.tv.revoke" : "settings.tv.rotate")}
+        danger
+        onConfirm={() => {
+          const call = confirming === "revoke" ? revoke : create;
+          setConfirming(null);
+          void call();
+        }}
+        onCancel={() => setConfirming(null)}
+      />
 
       <Panel title={t("settings.tv.alertsTitle")} aside={tvBot ? tvLive ? <LiveChip /> : <PaperChip /> : null}>
         <FactList

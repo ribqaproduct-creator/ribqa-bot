@@ -1,7 +1,8 @@
 //! Local backups of the user's setup and history, under
 //! `<app_data_dir>/backups/<folder>/`.
 //!
-//! One is taken before every update install (`pre-<from>-to-<to>-<stamp>`),
+//! One is taken before every update install, once the download is verified
+//! (`pre-<from>-to-<to>-<stamp>`),
 //! and on demand from Settings (`manual-<stamp>`). A backup holds:
 //! - `edge.db`: trade history, bot settings, DCA/Grid bots and their cycles,
 //!   copied with SQLite's `VACUUM INTO` through the store's own connection

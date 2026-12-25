@@ -140,7 +140,7 @@ export function Sidebar({ mode, onToggle, onClose }: SidebarProps) {
     >
       <div className="ae-sidebar__brand">
         <span className="ae-sidebar__mark" aria-hidden="true">
-          <LensMark animate={(badges.bots?.count ?? 0) > 0 ? "running" : "static"} />
+          <LensMark />
         </span>
         {!rail ? (
           <>
@@ -402,7 +402,7 @@ function useBadges(): Partial<Record<NavItemId, Badge>> {
 
   const riskDots: Badge["dots"] = [];
   if (s.killSwitchTripped) riskDots.push({ tone: "danger", label: t("nav.badge.killSwitch") });
-  // No reading holds only TradingView, Pine and New trade entries (Rust
+  // No reading holds only TradingView and Pine entries (Rust
   // `btc_break::entry_block`; DCA and Grid wait on "break" alone), so before
   // the first read the dot shows only while one of those bots runs.
   if (s.btcRegime === "break" || (s.btcRegime !== "normal" && running > 0)) riskDots.push({ tone: "warn", label: t("nav.badge.regime") });

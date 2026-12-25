@@ -24,6 +24,9 @@
   box-shadow: var(--shadow-lg);
   animation: ae-dialog-in var(--dur-pop) var(--ease-out);
 }
+.ae-dialog__box:focus {
+  outline: none;
+}
 .ae-dialog__box[data-live] {
   border: 2px solid var(--mode-live);
 }

@@ -97,6 +97,10 @@ pub enum CheckKey {
     Stress20,
 }
 
+impl CheckKey {
+    pub const ALL: [CheckKey; 3] = [CheckKey::SameDirection, CheckKey::SingleCoin, CheckKey::Stress20];
+}
+
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Check {

@@ -20,8 +20,6 @@ fn req(kind: BotKind) -> TradeRequest {
         take_profit: 104.0,
         stop_loss: 98.0,
         mode: TradeMode::Paper,
-        confirmation: None,
-        confirmed_margin_usdt: None,
     }
 }
 

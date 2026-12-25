@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryParam } from "@/app/router/router";
+import { ReportProblem } from "@/components/ReportProblem/ReportProblem";
 import { PageShell } from "@/components/ui/PageShell/PageShell";
 import de from "@/faq/de.md?raw";
 import en from "@/faq/en.md?raw";
@@ -42,13 +43,6 @@ export function FaqPage() {
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
-    if (!zoom) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [zoom]);
-
-  useEffect(() => {
     if (!section) return;
     document.getElementById(section)?.scrollIntoView({ block: "start" });
   }, [section, blocks]);
@@ -79,16 +73,34 @@ export function FaqPage() {
 
   const title = blocks.flatMap((b) => (b.kind === "h1" ? [b.text] : []))[0];
   return (
-    <PageShell title={title ?? t("nav.faq")} crumbs={[{ label: t("nav.groups.research") }]} left={toc}>
+    <PageShell title={title ?? t("nav.faq")} crumbs={[{ label: t("nav.groups.research") }]} left={toc} actions={<ReportProblem />}>
       <article className="ae-guide ae-guide--wide">
         {blocks.map((b, i) => renderBlock(b, i, images, (src, alt) => setZoom({ src, alt })))}
       </article>
-      {zoom ? (
-        <div className="ae-guide__lightbox" role="dialog" aria-modal="true" aria-label={zoom.alt} onClick={() => setZoom(null)}>
-          <img src={zoom.src} alt={zoom.alt} />
-          <p>{zoom.alt}</p>
-        </div>
-      ) : null}
+      {zoom ? <ImageViewer {...zoom} onClose={() => setZoom(null)} /> : null}
     </PageShell>
+  );
+}
+
+/**
+ * One screenshot, full window. A native modal dialog: Esc closes it, the page
+ * behind it is inert, and closing hands the focus back to the image's button.
+ * A click anywhere closes it too.
+ */
+function ImageViewer({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="ae-guide__lightbox" aria-label={alt} onClose={onClose} onClick={() => ref.current?.close()}>
+      <button type="button" className="ae-guide__lightboxclose" autoFocus>
+        {t("report.close")}
+      </button>
+      <img src={src} alt="" />
+      <p>{alt}</p>
+    </dialog>
   );
 }

@@ -374,7 +374,7 @@ crates/aleph-desk-link    desk side of the phone link
 
 ## Licence
 
-[PolyForm Perimeter 1.0.1](LICENSE).
+[PolyForm Perimeter 1.0.1](LICENSE). ribqa bot is source-available, which is not the same as open source under the OSI definition.
 
 In plain words: use it, change it, run it on your own account, keep your changes private or publish them. The one thing the licence does not allow is using it to offer a product that competes with this one, including for free. If you want that, ask: <dev@ribqa.com>.
 

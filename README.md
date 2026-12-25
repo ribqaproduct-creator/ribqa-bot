@@ -280,7 +280,7 @@ Installers are on the [Releases](https://github.com/ribqaproduct-creator/ribqa-b
 
 - **Windows 10 or 11, 64-bit.** The installer is not Authenticode-signed yet. Windows SmartScreen shows a warning: choose **More info**, then **Run anyway**.
 - **macOS 13 or later**, one universal build for Apple Silicon and Intel Macs, signed with an Apple Developer ID and notarized. Open the DMG and drag ribqa bot to Applications.
-- Updates install from inside the app. It checks the feed at launch and every 6 hours, and **Settings → About** has a manual check. An update installs only if its signature matches the public key built into the app. On Windows, 0.2.0 and later update themselves; 0.1.0 needs one manual install. 0.4.0 is the first macOS release, so the in-app update on macOS has not run yet. The TESTNET build never reads the public feed.
+- Updates install from inside the app. It checks the feed at launch and every 6 hours, and **Settings → About** has a manual check. An update installs only if its signature matches the public key built into the app. On Windows, 0.2.0 and later update themselves; 0.1.0 needs one manual install. On macOS, 0.4.0 and later update themselves. The TESTNET build never reads the public feed.
 
 ## Build
 

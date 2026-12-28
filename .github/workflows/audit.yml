@@ -1,14 +1,22 @@
 name: Security audit
 
+# A pull request branch runs once, as a pull request, and not again as a push.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     # Weekly, so a new advisory against an unchanged lockfile still shows up.
     - cron: "17 6 * * 1"
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces the run still waiting for a machine.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cargo-audit:

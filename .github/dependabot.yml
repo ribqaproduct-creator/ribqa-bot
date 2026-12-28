@@ -4,6 +4,11 @@ updates:
     directory: /src-tauri
     schedule:
       interval: weekly
+    # The Tauri build stops when the crate and the npm package differ in
+    # major or minor version, so these two are raised together by hand.
+    ignore:
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: cargo
     directory: /crates/aleph-link
     schedule:
@@ -16,3 +21,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "@tauri-apps/api"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

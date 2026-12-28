@@ -29,7 +29,7 @@ tauri-plugin-updater = { version = "2.14", default-features = false, features = 
 # instead of starting a second engine on the same edge.db. Held below 2.5:
 # the 2.5.4 update (Dependabot #44) failed CI and has not been looked into.
 # The toolchain is no longer the reason (release builds use rustc 1.97).
-tauri-plugin-single-instance = "~2.4.1"
+tauri-plugin-single-instance = "~2.5.5"
 serde = { version = "1", features = ["derive"] }
 # float_roundtrip: strategy cycle state is persisted as JSON and must come
 # back bit-identical, or a restart would move order prices by an ulp.

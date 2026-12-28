@@ -380,4 +380,4 @@ In plain words: use it, change it, run it on your own account, keep your changes
 
 ## Contact
 
-Questions and bug reports: <support@ribqa.com>.
+Questions and ideas: [community.ribqa.com](https://community.ribqa.com). Private matters: <support@ribqa.com>.
